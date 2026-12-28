@@ -205,6 +205,13 @@ Code can prove a fraction answer is right. It can't do that for reading or scien
 - **Settled 3:32 PM, student information:** build it so users can enter their own student information. For testing, the Planner makes an MD file with two made-up student profiles in different grades, with everything Paul has to type in.
 - **Still open:** what counts as good material; who reads online pages if we get to it.
 
+### D26. Two test students, no Lia, and a Setup page
+- **Status:** the goals are Paul's, Dec 28, after he saw the summary of NEXT_PLAN.md. He has not said yes to the whole plan yet, so nothing is built.
+- **Two made-up profiles:** TEST_STUDENTS.md has Kai (grade 4, subtraction, pasted quiz) and Mira (grade 7, percent discounts, described mistakes).
+- **Lia:** Paul wrote "clear Jia from the code completely". The Planner reads this as Lia, the old sample student. She is still in the code, page, checks and plans. Older entries here and in AI_LOG.md stay, because they are history.
+- **Proposed, not confirmed:** "Use the sample student" and the attacks use Kai instead of Lia.
+- **Setup page:** a simple page where people connect their own AI account and do whatever else is needed to get started. Details are being settled one question at a time.
+
 ## Good to know (end of phase 2)
 - **Not tested with real Claude yet:** a wrong answer key (the bad work attack will cover it), an off-topic worksheet, a second try at the week plan, and hitting the usage limit. Code-only checks cover the first three.
 - **Checker mistakes:** if the Checker wrongly calls a good worksheet off-topic, it is thrown away. No scores change, but it costs time and Claude calls. This is in PRD.md's Weaknesses.
