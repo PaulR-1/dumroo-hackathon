@@ -20,7 +20,7 @@
 - 10:17 AM: Paul chose three wrong answers for the bad work attack
 
 ## Now
-- tech-lead is trimming TECH_PLAN.md to two pages with Paul's answers in (D2, D4)
+- TECH_PLAN.md is final at two pages (10:28 AM), with D2 and D4 applied
 - Then Paul approves the plan, including its defaults (D6), and says yes or no to the private GitHub repository (D5)
 - Paul decided: keep the Team sign-in for the product (PRD.md still says Claude Pro)
 - Network still drops some connections to Claude

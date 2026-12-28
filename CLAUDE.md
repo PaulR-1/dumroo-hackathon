@@ -1,6 +1,6 @@
 # Dumroo hackathon
 
-**Current phase: 1 (Plan). TECH_PLAN.md is drafted and waits for Paul's answers and approval (see PROGRESS.md). No product code until he approves it.**
+**Current phase: 1 (Plan). TECH_PLAN.md is final and waits for Paul's approval. No product code until he approves it.**
 
 PRD.md is the source of truth. See comments.md for decisions and why, PROGRESS.md for status and AI_LOG.md for the AI log.
 At the start of a session, read PRD.md, comments.md and PROGRESS.md.
