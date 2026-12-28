@@ -334,9 +334,10 @@ app.include_router(parent)
 async def main():
     port = int(os.environ.get("DUMROO_PORT", "8000"))
     address = f"http://127.0.0.1:{port}"
+    # No line for each request, so the private link stays in view; errors are still printed.
     # A chat call still running can't hold up Ctrl+C.
     server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, access_log=False,
-                                           log_level="warning", timeout_graceful_shutdown=3))
+                                           timeout_graceful_shutdown=3))
     print(f"Parent link (keep it private): {address}/#code={PARENT_CODE}", flush=True)
     serving = asyncio.create_task(server.serve())
     while not server.started and not serving.done():

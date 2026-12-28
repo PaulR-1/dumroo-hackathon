@@ -148,7 +148,9 @@ const canStart = () => job !== undefined && !OPEN_STATUSES.includes(job?.status)
 
 // An answer to a start question.
 function applyFill(value) {
-  if (value && canStart() && putInForm(value).length) nextQuestion();
+  if (!value || !canStart() || !putInForm(value).length) return;
+  if (asking) nextQuestion();
+  else say("Please check the card below, then press Start job.");
 }
 
 // The parent wants to start: no more questions, the card is ready. Only its button starts a job.

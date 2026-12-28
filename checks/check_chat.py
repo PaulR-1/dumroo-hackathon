@@ -162,6 +162,7 @@ for text, minutes in [("1 hour", 60), ("1.5 hours", 90), ("half an hour", 30), (
     assert say(text, "free_minutes")["value"]["free_minutes"]["Sun"] == minutes, text
 for text in ("Mon 1 hour, Tue 30 minutes", "monday: 1h and tue half an hour", "Mon 1h Tue 0.5h"):
     assert did(say(text, "free_minutes")) == ("fill", {"free_minutes": week}), text
+assert did(say("Mon 60, Tue 30", "goal")) == did(say("Mon 1h, Tue 30")) == ("fill", {"free_minutes": week})
 for text, asking in [("Mon 60 Mon 30", "free_minutes"),
                      ("1441", "free_minutes"), ("Mon 1441", "free_minutes"), ("1441", "daily_limit"),
                      ("Mon-Fri 60", "free_minutes"), ("Mon 60 but not Tue 30", "free_minutes"),

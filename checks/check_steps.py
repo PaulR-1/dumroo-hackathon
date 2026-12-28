@@ -368,6 +368,7 @@ async def search_tool_check():
 
     async def keep_tools(*args, tools, **kwargs):
         kept["tool"] = tools[0]
+        return {}
 
     def search(skill, can_send):
         asked.append((skill, can_send))

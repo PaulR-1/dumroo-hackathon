@@ -122,8 +122,7 @@ def plain(text, asking):
             return {"daily_limit": minutes}
         if asking == "free_minutes":
             return {"free_minutes": dict.fromkeys(router.DAYS, minutes)}
-    if asking != "free_minutes":
-        return None
+    # Days with times can only be free time, whatever was asked.
     pair = rf"({'|'.join(DAYS)})\b\s*:?\s*({AMOUNT})"
     between = r"(?:\s*[,;]\s*|\s+)(?:and\s+)?"
     if not re.fullmatch(f"{pair}(?:{between}{pair})*", words):
@@ -223,7 +222,8 @@ ends the job, refuses waiting messages and stops all Claude calls until a new jo
 
 SCHEMA = agents.obj(reply={"type": "string"},
                     action={"type": "string", "enum": ["none", "open", "theme", "fill", "card"]},
-                    value={"type": ["string", "object", "null"]})
+                    value={"anyOf": [{"type": "string"}, {"type": "object"},
+                                     {"type": "null"}]})
 
 
 def check(answer, facts, text):
