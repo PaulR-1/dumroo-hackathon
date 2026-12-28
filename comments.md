@@ -220,6 +220,7 @@ Code can prove a fraction answer is right. It can't do that for reading or scien
 - **Other AIs:** people should be able to use the AI they already have. Paul wants this worked out last.
 - **Risk to know:** Anthropic's documents say other people's products can't offer a Claude account login without approval, and should use an API key. They also say people may sign in to Claude Code themselves. They don't clearly cover a program like ours using that sign-in. So the page has no login of its own, and an API key still works. Source: code.claude.com/docs/en/legal-and-compliance.md
 - **Settled by Paul:** the made-up past jobs and the three attacks stay.
+- **Old saved data (Paul's yes, 4:52 PM):** moved to `dumroo-data-backup-lia` in his user folder. Nothing was deleted. The old data only opens with v1-village: rename the folder back to `dumroo-data` first.
 
 ## Good to know (end of phase 2)
 - **Not tested with real Claude yet:** a wrong answer key (the bad work attack will cover it), an off-topic worksheet, a second try at the week plan, and hitting the usage limit. Code-only checks cover the first three.
