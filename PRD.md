@@ -1,4 +1,4 @@
-# Dumroo hackathon: scope, PRD and build plan
+# Village AI (Dumroo hackathon): scope, PRD and build plan
 
 Dec 28, 2026 · @PaulR.
 

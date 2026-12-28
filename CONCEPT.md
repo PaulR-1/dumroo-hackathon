@@ -1,4 +1,4 @@
-# Concept note: the Village
+# Village AI: concept note
 
 The network of AI agents is shown as a village. This is a new story for the same system: agents, trust rules, checks, attacks and approvals work exactly as before.
 

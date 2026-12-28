@@ -1,4 +1,4 @@
-# The Village: a network of AI helpers for a homeschool
+# Village AI: a network of AI helpers for a homeschool
 
 A homeschooling parent is the teacher, but also the lesson planner, the worksheet maker and the scheduler. This is a small network of AI agents, owned by different people, that shares that work. The agents prove who they are, earn trust through checked work, and lose it when they get caught.
 

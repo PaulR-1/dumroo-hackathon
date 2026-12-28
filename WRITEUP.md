@@ -1,4 +1,4 @@
-# The Village: trusted AI helpers for a school with one teacher
+# Village AI: trusted AI helpers for a school with one teacher
 
 **The problem.** A homeschool is a school with one teacher. The parent plans every lesson, makes every worksheet and manages the week, with no budget for staff. AI agents could share that work, but which ones can the parent trust?
 

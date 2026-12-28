@@ -1,4 +1,4 @@
-# Demo script (about 3 minutes)
+# Village AI: demo script (about 3 minutes)
 
 ## Before recording
 
@@ -14,7 +14,7 @@
 
 | Time | Show | Say |
 | --- | --- | --- |
-| 0:00 | The empty village | "In a homeschool, one parent is the teacher, the lesson planner, the worksheet maker and the scheduler. They can't afford staff. This village gives them a team of AI agents they can trust. The student, families and agent owners in this video are made up." |
+| 0:00 | The empty village | "In a homeschool, one parent is the teacher, the lesson planner, the worksheet maker and the scheduler. They can't afford staff. Village AI gives them a team of AI agents they can trust. The student, families and agent owners in this video are made up." |
 | 0:20 | Setup page, press **Use this account** | "It uses the Claude account already on my computer. It never sees my password." |
 | 0:30 | Type Mira's answers in the chat | "The Mayor asks me about my student. Mira is in grade 7, and she mixes up a discount and the final price." |
 | 0:55 | The summary card, press **Start job** | "I check it, and I start the job. The agents can't start by themselves." |

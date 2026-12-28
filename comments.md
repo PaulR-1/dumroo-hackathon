@@ -239,6 +239,10 @@ Code can prove a fraction answer is right. It can't do that for reading or scien
 - **Consequences:** this is also the way Anthropic's documents recommend for other people's products, so it suits judges. The key stays in memory while the program runs and is never saved or shown. It must be pasted again after each start. Without a real key, a successful call with one can't be tested by the team.
 - **Sound:** Paul said the sound is all good. Locked.
 
+### D30. The project is named Village AI
+- **Status:** accepted, Dec 28, about 6:41 PM. Paul: "We will name the Project, Village AI."
+- **Where:** the page title and the name on the map, README, write-up, demo script, PRD and concept note. The GitHub repository keeps its name and link, and the place in the story is still called the Village.
+
 ## Good to know (end of phase 2)
 - **Not tested with real Claude yet:** a wrong answer key (the bad work attack will cover it), an off-topic worksheet, a second try at the week plan, and hitting the usage limit. Code-only checks cover the first three.
 - **Checker mistakes:** if the Checker wrongly calls a good worksheet off-topic, it is thrown away. No scores change, but it costs time and Claude calls. This is in PRD.md's Weaknesses.

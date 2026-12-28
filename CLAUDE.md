@@ -1,4 +1,4 @@
-# Dumroo hackathon
+# Village AI (Dumroo hackathon)
 
 **Current phase: building the next version. Phase 4 (design) is also open for the map fixes Paul asked for at about 5:40 PM (comments.md D28). NEXT_PLAN.md is approved (Dec 28, about 4:18 PM). Safety net: v1-village on GitHub, submitted if the new version is not solid by 7 PM. Paul makes the decisions (comments.md D17). See PROGRESS.md.**
 
