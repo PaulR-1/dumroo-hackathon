@@ -119,7 +119,9 @@ Why things are the way they are. Read this before changing a decision or asking 
 - **Fixed limits:** hiring stays with the agent (D9); the chat can't be used to choose or order a hire. The rest of the flow stays as it is.
 - **Settled 12:44 PM, a mix:** code asks the start questions and handles simple commands such as "show the log" at once. Claude reads free answers and questions. Code checks what Claude understood before using it.
 - **Settled 12:44 PM, guardrails:** the chat may only talk about and do things in scope. Paul left the timing to the Planner: the basic limits are built in from the start (a fixed list of actions, code checks every one, no access to scores, hiring or the database), and a separate round of trying to break it comes after the chat works and before the final test.
-- **Open:** what typing may decide and what still needs a button, which model, what it can answer about, the look.
+- **Settled 12:46 PM, sending:** like Claude. Enter sends the message, and an arrow button beside the box does the same. Shift+Enter makes a new line.
+- **Proposed, waiting for Paul:** decisions (start, approve, reject) show as a small choice card in the chat, like Claude's own prompts. Click a choice, or pick it with the arrow keys and press Enter. Free text never approves anything. The page's normal buttons stay too.
+- **Open:** which model, what it can answer about, the look.
 
 ## Good to know (end of phase 2)
 - **Not tested with real Claude yet:** a wrong answer key (the bad work attack will cover it), an off-topic worksheet, a second try at the week plan, and hitting the usage limit. Code-only checks cover the first three.
