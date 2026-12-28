@@ -240,6 +240,7 @@ function draw(state, agents) {
   updateButtons();
   drawSetup();
   syncChat();
+  document.dispatchEvent(new Event("drawn")); // sound.js listens
 }
 
 function drawPlace() {

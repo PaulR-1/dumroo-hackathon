@@ -139,6 +139,7 @@ input, textarea { background: var(--cream); border: 3px solid var(--line); borde
 
 /* ---- On every screen ---- */
 #theme { position: absolute; right: 162px; top: 24px; width: 138px; height: 62px; }
+#sound { position: absolute; right: 312px; top: 24px; width: 110px; height: 62px; padding-inline: 6px; z-index: 9; } /* over Setup too, and clear of the lighthouse */
 #stop { position: absolute; right: 24px; top: 24px; width: 124px; height: 62px; }
 #stop .letters { padding-top: 2px; }
 #to-map { position: absolute; left: 24px; top: 24px; width: 116px; height: 62px; }
@@ -146,6 +147,9 @@ input, textarea { background: var(--cream); border: 3px solid var(--line); borde
   align-items: flex-end; gap: 9px; }
 .label { padding: 6px 14px 9px; font-size: 18px; --corner: 11px; }
 #app[data-place="hall"] #theme { left: 152px; right: auto; }
+/* In the Town Hall the roof is full, so it sits beside the sign-in label. */
+#app[data-place="hall"] #sound { left: 50%; right: auto; top: 72px; margin-left: 432px; width: 132px; height: 48px;
+  font-size: 18px; }
 #app[data-place="hall"] #labels { left: 50%; right: auto; top: 30px; margin-left: 220px; width: 350px;
   flex-flow: row wrap; }
 #notices { position: absolute; left: 50%; top: 24px; width: 460px; margin-left: -250px; z-index: 5;

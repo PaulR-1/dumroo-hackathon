@@ -107,6 +107,11 @@ forbidden = ["innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "
 download = "const url = URL.createObjectURL(await reply.blob());\n        const link = el(\"a\");\n        link.href = url;"
 assert PAGE.count(download) == 1
 own_links = PAGE.replace(download, "")
+# The browser remembers one thing: Sound on or Sound off.
+for memory in ('localStorage.getItem(KEY)', 'localStorage.setItem(KEY, value)'):
+    assert own_links.count(memory) == 1
+    own_links = own_links.replace(memory, "")
+assert 'const KEY = "village-sound"' in PAGE and 'remember(wanted ? "on" : "off")' in PAGE
 used = [word for word in forbidden if word in own_links]
 used += re.findall(r"\.on[a-z]+\s*=", PAGE) + page.bad
 assert not used, used

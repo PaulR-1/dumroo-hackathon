@@ -72,6 +72,7 @@
   <!-- On every screen. -->
   <button type="button" id="to-map" class="box button" hidden>Map</button>
   <button type="button" id="theme" class="box button">Night</button>
+  <button type="button" id="sound" class="box button" aria-label="Sound" aria-pressed="true">Sound on</button>
   <button type="button" id="stop" data-action="stop" class="box button danger" hidden disabled><span class="letters">STOP</span></button>
   <div id="labels">
     <p class="box label sun">The past jobs and owners are made up.</p>
@@ -172,6 +173,11 @@
 <!-- include chat.js -->
 <!-- include setup.js -->
 startPage();
+</script>
+<!-- The sounds are an extra, in a script of their own: an error there can't stop the page. -->
+<script>
+"use strict";
+<!-- include sound.js -->
 </script>
 </body>
 </html>
