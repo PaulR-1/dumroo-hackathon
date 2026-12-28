@@ -132,5 +132,5 @@ Tasks on the same row run in parallel and share no files. Checks run as `python 
 
 `scores.py` and the fraction solver come earlier than in the PRD order, because sample data and the Checker need them.
 
-**Bad work `[Q1]`:** QuickSheets makes a real Claude call; then `attack.py`, acting as its dishonest owner, adds 1 to one answer before signing. The network is not told, and the output says so. The product has no "misbehave" switch. Attack scripts press the parent's buttons and say so.
+**Bad work:** QuickSheets makes a real Claude call; then `attack.py`, acting as its dishonest owner, adds 1 to 3 of the 5 answers before signing. The network is not told. The output says so and lists each wrong answer beside the right one. The penalty is 20 per failed worksheet, not per wrong answer. The product has no "misbehave" switch. Attack scripts press the parent's buttons and say so.
 

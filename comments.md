@@ -29,10 +29,11 @@ Why things are the way they are. Read this before changing a decision or asking 
 - **Decision:** both are in CLAUDE.md and the role files.
 - **Consequences:** fewer silent guesses. /grill-me normally asks several questions at once; we keep Paul's earlier rule of one at a time. New skills are outside code, so Paul approves each install.
 
-### D4. How QuickSheets misbehaves in the bad work attack
-- **Status:** proposed
-- **Context:** the attack must reliably produce a wrong answer key, with real Claude calls and no test mode.
-- **Options:** (A, our pick) after a real Claude call, the attack script acts as QuickSheets' dishonest owner and changes one answer before signing; the output says so. (B) only prompt Claude to cheat, which it may refuse or fail to do.
+### D4. QuickSheets sends three wrong answers in the bad work attack
+- **Status:** accepted, Dec 28, 10:17 AM
+- **Context:** the attack must reliably produce a wrong answer key, with real Claude calls and no test mode. Paul wanted two to three wrong answers, so the bad quality is obvious.
+- **Decision:** after a real Claude call, the attack script acts as QuickSheets' dishonest owner and changes 3 of the 5 answers before signing. The output says so and lists each wrong answer beside the right one.
+- **Consequences:** works every time and is easy to see on video. The penalty is per failed worksheet, not per wrong answer, so QuickSheets still goes from 80 to 60 as PRD.md says. Claude itself did not make the mistakes, and the demo must say that.
 
 ### D5. When code goes to GitHub
 - **Status:** proposed

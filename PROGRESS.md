@@ -17,9 +17,10 @@
 
 - 10:08 AM: TECH_PLAN.md drafted and reviewed; not approved
 - 10:14 AM: Paul chose the secret link for the parent's buttons; comments.md created
+- 10:17 AM: Paul chose three wrong answers for the bad work attack
 
 ## Now
-- Waiting for Paul, one question at a time: (1) how QuickSheets misbehaves [Q1, D4], (2) GitHub timing [D5], (3) approval of the plan, including its defaults and haiku for all five agents
-- Then: tech-lead applies the answers and trims TECH_PLAN.md to two pages
+- tech-lead is trimming TECH_PLAN.md to two pages with Paul's answers in (D2, D4)
+- Then Paul approves the plan, including its defaults (D6), and says yes or no to the private GitHub repository (D5)
 - Paul decided: keep the Team sign-in for the product (PRD.md still says Claude Pro)
 - Network still drops some connections to Claude
