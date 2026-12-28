@@ -335,7 +335,7 @@ function attackNews(story) {
     const row = {tag: "Blocked", color: "bad",
       title: signer === m.sender ? `Sent and signed by ${story.name(signer)}.`
         : `Claimed to be ${story.name(m.sender)}. `
-          + `Really signed by ${signer ? story.name(signer) : "no account"}.`,
+          + (signer ? `Really signed by ${story.name(signer)}.` : "The signer has no account."),
       text: String(m.refusal ?? "")};
     // What faking a message cost the one who signed it, shown once.
     const change = story.log.map(scoreChange).find(c => c && c.agent === signer

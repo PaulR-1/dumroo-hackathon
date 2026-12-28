@@ -63,8 +63,8 @@ def command(text, team):
     opened = name != words
     if name in ("log", "map"):
         return reply(f"Here is the {name}.", "open", name)
-    if name in ("house", "my house", "your house"):
-        return reply("Here is your house.", "open", "house")
+    if name in ("town hall", "hall", "house", "my house", "your house"):
+        return reply("Here is the Town Hall.", "open", "house")
     if name in ("day", "night", "day mode", "night mode"):
         return reply(f"Switched to {name.split()[0]}.", "theme", name.split()[0])
     bare = name.removesuffix(" house")
@@ -149,7 +149,7 @@ you did or will do one of those.
 
 Answer with reply (never empty), action and value:
 - "none": value null. Use it for every answer to a question.
-- "open": value "map", "house", "log" or "agent:<agent id from the facts>".
+- "open": value "map", "house" (the Town Hall, with the lesson, the work and the records), "log" or "agent:<agent id from the facts>".
 - "theme": value "day" or "night".
 - "fill": when the parent gives an answer for the start form. value is an object with any of "goal"
   (text up to 500), "free_minutes" (for example {{"Mon": 60, "Wed": 0}}) and "daily_limit" (whole
@@ -191,7 +191,7 @@ def check(answer, facts):
         return reply(f"Switched to {value}.", action, value)
     if action == "open" and isinstance(value, str):
         if value in ("map", "house", "log"):
-            return reply(f"Here is {'your' if value == 'house' else 'the'} {value}.", action, value)
+            return reply(f"Here is the {'Town Hall' if value == 'house' else value}.", action, value)
         for a in facts["agents"]:
             if value == "agent:" + a["id"]:
                 return reply(f"Here is {a['name']}'s house.", action, value)

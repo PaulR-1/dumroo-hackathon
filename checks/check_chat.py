@@ -171,7 +171,7 @@ print("PASS a goal can't name a helper or a hire")
 # ---- Commands ----
 count = len(prompts)
 for text, want in [("log", "log"), ("Show the log.", "log"), ("please open the map", "map"),
-                   ("back to the map", "map"), ("go to my house", "house"), ("Your house", "house"),
+                   ("back to the map", "map"), ("go to my house", "house"), ("open the town hall", "house"), ("Your house", "house"),
                    ("house please", "house"), ("show BrightPage", "agent:brightpage"),
                    ("BrightPage's house", "agent:brightpage"),
                    ("open BrightPage\u2019s house", "agent:brightpage"),
