@@ -239,6 +239,45 @@ function titles(story) {
   return say("The agents are working", `${name(working.id)} is on it.`);
 }
 
+// How far one hired agent is in this job: {done, total}, or null for no bar. Every step is
+// something that really happened: a delivered message, what the job holds, or code's own line.
+function progress(story, agentId) {
+  const {job, messages, log} = story;
+  if (!job || !agentId) return null;
+  // The id of the newest delivered message that fits, or 0.
+  const newest = fits => messages.findLast(fits)?.id ?? 0;
+  const sent = (type, since = 0) => newest(m => m.sender === agentId && m.type === type) > since;
+  let steps;
+  if (agentId === "mayor") {
+    steps = [
+      Boolean(job.lesson), // lesson written
+      Boolean(job.maker), // Worksheet Maker hired
+      Boolean(job.checker), // Answer Checker hired
+      Boolean(job.balancer), // Workload Balancer hired
+      messages.some(m => m.sender === "mayor" && readContent(m.content)?.kind === "pack")]; // pack sent
+  } else if (agentId === job.maker) {
+    const work = newest(m => m.sender === agentId && m.type === "work");
+    const passed = work > 0 && log.some(m => {
+      if (m.job !== job.id || m.id < work || !isEvent(m) || m.sender !== "code") return false;
+      const found = readContent(m.content);
+      return Boolean(found?.sums) && !found.wrong_ids?.length && !found.differ_ids?.length
+        && found.fits !== false;
+    });
+    steps = [sent("accept"), work > 0, passed]; // accepted, worksheet sent, passed the check
+  } else if (agentId === job.checker) {
+    // Only for the newest worksheet: it starts again when another Maker is asked for one.
+    const since = newest(m => m.sender === "mayor" && m.type === "task"
+      && readContent(m.content)?.kind === "worksheet");
+    steps = [sent("accept", since), sent("verdict", since)]; // accepted, answers sent
+  } else if (agentId === job.balancer) {
+    const redo = newest(m => m.receiver === agentId && m.type === "redo");
+    steps = [sent("accept"), sent("work", redo), Boolean(job.week)]; // accepted, week sent, passed
+  } else {
+    return null; // not hired in this job
+  }
+  return {done: steps.filter(Boolean).length, total: steps.length};
+}
+
 // What one agent is doing now, in a few words.
 function doingNow(story, id) {
   const {job, working} = story;
@@ -256,6 +295,8 @@ function doingNow(story, id) {
   }
   if (story.tried.includes(id)) return story.village.get(id)?.home === false ? "Evicted" : "Replaced";
   if (!story.open) return "Resting";
-  const spoke = story.messages.some(m => m.sender === id && (m.type === "work" || m.type === "verdict"));
+  // The Checker is done only with the newest worksheet, the same as its progress bar.
+  const spoke = id === job.checker ? progress(story, id).done === 2
+    : story.messages.some(m => m.sender === id && (m.type === "work" || m.type === "verdict"));
   return spoke ? "Done for now" : "Waiting";
 }

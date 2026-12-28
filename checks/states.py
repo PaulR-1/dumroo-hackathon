@@ -2,6 +2,8 @@
 Only checks/screens.py uses them. The shapes are the same as app.py's."""
 import copy
 import json
+import subprocess
+from pathlib import Path
 
 import sample
 import school
@@ -296,7 +298,10 @@ for name, checker, fits, why in [
     off = Log()
     off.event("parent", "mayor", {}, "The parent started a job")
     off.add("mayor", QS, "task", {"kind": "worksheet"}, "80 against 70: a stronger record.")
+    off.add(QS, "mayor", "accept", {"task": "x"}, "I accept this task.")
     off.add(QS, "mayor", "work", {"kind": "worksheet", **SHEET}, "Five questions.")
+    off.add("mayor", AC, "task", {"kind": "check"}, "It has the best record for checking math.")
+    off.add(AC, "mayor", "accept", {"task": "y"}, "I accept this task.")
     off.add(AC, "mayor", "verdict", {"answers": checker, "fits": fits}, "I solved them from their words.")
     found = compared(SHEET, checker, fits)
     off.event("code", "parent", found, "Code checked the answers: " + why + ".")
@@ -383,3 +388,40 @@ shot("13-small-map", ready, size=(1280, 720))
 shot("13-small-lesson", state(long, review), size=(1280, 720), steps=OPEN_HALL)
 shot("13-large-map", ready, size=(1920, 1080))
 shot("13-large-pack", ready, size=(1920, 1080), steps=OPEN_HALL)
+
+
+# ---- python -m checks.states: the progress bars' counts, worked out by story.js itself ----
+
+# state name -> steps done by the Mayor, the Maker, the Checker and the Balancer (None: no bar)
+COUNTS = {"01-first-start": (None, None, None, None), "02-drafting": (0, None, None, None),
+          "03-lesson-ready": (1, None, None, None), "04-first-hire": (2, 0, None, None),
+          "04-working": (2, 1, None, None), "04-checking": (3, 2, 1, None),
+          "04-planning-night": (4, 3, 2, 1), "05-evicted": (3, 2, 2, None),
+          "05-caught-and-replaced": (3, 1, 0, None), "05-checker-differs": (3, 2, 2, None),
+          "06-pack-ready": (5, 3, 2, 3), "07-approved": (5, 3, 2, 3), "09-stopped": (5, 3, 2, 3),
+          "09-failed": (0, None, None, None)}
+
+
+def check_progress():
+    story_js = Path(__file__).resolve().parent.parent / "page" / "story.js"
+    script = """
+const {states, story} = JSON.parse(require("fs").readFileSync(0, "utf8"));
+const [readStory, progress] = new Function(story + "; return [readStory, progress];")();
+console.log(JSON.stringify(Object.fromEntries(Object.entries(states).map(([name, {state, agents}]) => {
+  const read = readStory(state, agents), job = state.job;
+  return [name, ["mayor", job?.maker, job?.checker, job?.balancer].map(id => progress(read, id))];
+}))));"""
+    given = {"states": {name: STATES[name] for name in COUNTS},
+             "story": story_js.read_text(encoding="utf-8")}
+    found = json.loads(subprocess.run(["node", "-e", script], input=json.dumps(given), check=True,
+                                      capture_output=True, encoding="utf-8").stdout)
+    for name, wanted in COUNTS.items():
+        got = tuple(one and one["done"] for one in found[name])
+        assert got == wanted, (name, got, wanted)
+        assert [one["total"] for one in found[name] if one] == [
+            total for total, one in zip((5, 3, 2, 3), wanted) if one is not None], name
+        print("PASS", name, got)
+
+
+if __name__ == "__main__":
+    check_progress()

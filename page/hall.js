@@ -169,6 +169,26 @@ const {startHall, drawHall, drawProfile, drawLesson} = (() => {
     return who + (why && story.wholeJob && !moved ? `${why} No points lost.` : "Its worksheet was thrown away.");
   }
 
+  // A thin bar and "2 of 3 steps". Never a percentage: Claude reports none.
+  function progressBar(story, id) {
+    const found = progress(story, id);
+    if (!found) return [];
+    const words = `${found.done} of ${found.total} steps`;
+    const bar = box("div", "bar", null, el("i"));
+    bar.role = "progressbar";
+    bar.ariaLabel = `${story.name(id)}: progress`;
+    bar.ariaValueMin = 0;
+    bar.ariaValueMax = found.total;
+    bar.ariaValueNow = found.done;
+    bar.ariaValueText = words;
+    bar.style.setProperty("--done", found.done / found.total);
+    const shown = box("span", "", words);
+    shown.ariaHidden = "true"; // the bar already says it
+    const row = box("div", "progress", null, bar, shown);
+    tint(row, id);
+    return [row];
+  }
+
   function squareHead(story, id, role) {
     const agent = agentOf(story, id);
     if (!agent) return [box("p", "nobody", `${role}: not hired yet`)];
@@ -185,7 +205,7 @@ const {startHall, drawHall, drawProfile, drawLesson} = (() => {
       dots.ariaHidden = "true";
       now.append(dots);
     }
-    return [top, now];
+    return [top, now, ...progressBar(story, id)];
   }
 
   function drawSquares(story) {
@@ -195,7 +215,8 @@ const {startHall, drawHall, drawProfile, drawLesson} = (() => {
     const checks = job ? codeChecks(story) : [];
     roles.forEach(([id, role], slot) => {
       redraw(`sq${slot}-head`, [agentOf(story, id) ?? role, id && movedInJob(story, id),
-        id && doingNow(story, id), story.working?.id === id], () => squareHead(story, id, role));
+        id && doingNow(story, id), id && progress(story, id), story.working?.id === id],
+        () => squareHead(story, id, role));
       const failed = slot === 1 ? story.tried : [];
       redraw(`sq${slot}-strip`, failed.map(one => failedText(story, one, id)),
         () => failed.map(one => box("p", "strip", failedText(story, one, id))));
@@ -411,7 +432,7 @@ const {startHall, drawHall, drawProfile, drawLesson} = (() => {
     }
     if (job.status === "approved") {
       return [scroll(title("Good work moves scores"), el("p", "The work passed the checks, and you approved it."),
-        scoreRows(story), ...nextTime(story),
+        ...nextTime(story), scoreRows(story),
         el("details", null, el("summary", "See the finished pack"), ...packCards(story))),
         downloadCard(job), newJobButton()];
     }
