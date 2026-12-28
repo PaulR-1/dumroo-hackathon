@@ -5,7 +5,7 @@
 | 1. Plan | Done, approved 10:46 AM |
 | 2. Working program | Done, accepted 11:57 AM |
 | 3. Attacks | Done, accepted 12:28 PM, uploaded |
-| 4. Design | Done: map, trees, animals and sounds approved by Paul |
+| 4. Design | Done. Paul approved the animals and sounds; he saw the new map and has not commented on it |
 | 5. Submit | README, write-up and demo script ready; video and submission left |
 
 ## Done
