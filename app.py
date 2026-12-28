@@ -12,6 +12,7 @@ from fastapi import APIRouter, Depends, FastAPI, Header, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+import chat
 import claude
 import db
 import router
@@ -26,6 +27,7 @@ SAMPLE_IDS = {agent[0] for agent in sample.AGENTS}
 OPEN = "('drafting', 'lesson_review', 'working', 'pack_review')"  # job statuses not finished
 # The parent's secret link (comments.md D2). In memory only: never save, log or return it.
 PARENT_CODE = secrets.token_urlsafe(32)
+CHAT_NOTE = "The parent asked Principal something"  # logged instead of the words
 PAGE = Path(__file__).with_name("page.html")
 # The page may run its own script and talk to us, and nothing else. It cannot be framed.
 PAGE_HEADERS = {
@@ -177,6 +179,7 @@ def stop_all(conn):
             worker.end_job(conn, job["id"], "stopped", "The parent pressed STOP")
         db.log_event(conn, None, "parent", "network", {}, "The parent pressed STOP")
     worker.cancel_current()  # after the save, so a late result already finds STOP
+    chat.cancel_current()
     return {"status": "stopped"}
 
 
@@ -241,6 +244,19 @@ def decide_pack(conn, job_id, data):
     return {"status": status}
 
 
+def chat_facts(conn):
+    """All the chat may know: no login type, keys, signatures or message content."""
+    log = conn.execute("SELECT sender, receiver, job, type, reason, time, status, refusal"
+                       " FROM messages WHERE reason IS NOT ? ORDER BY id DESC LIMIT 30", (CHAT_NOTE,))
+    return {"stopped": router.is_stopped(conn), "job": newest_job(conn),
+            "agents": profiles(conn), "log": [dict(row) for row in log.fetchall()]}
+
+
+def note_chat(conn, job_id):  # that the parent asked, never the words
+    with db.transaction(conn):
+        db.log_event(conn, job_id, "parent", "principal", {}, CHAT_NOTE)
+
+
 # Every address under /parent gets the code check from here.
 parent = APIRouter(prefix="/parent", dependencies=[Depends(parent_only)])
 
@@ -265,6 +281,15 @@ def post_decision(job_id: int, body=Depends(read_body)):
     return run(decide_pack, job_id, read_fields(body, "approve"))
 
 
+# On the server's loop, so STOP can cancel it. The database work runs in threads.
+@parent.post("/chat")
+async def post_chat(body=Depends(read_body)):
+    data = read_fields(body, "text", "asking")
+    return await chat.answer(data["text"], data["asking"],
+                             lambda: asyncio.to_thread(run, chat_facts),
+                             lambda job: asyncio.to_thread(run, note_chat, job))
+
+
 app.include_router(parent)
 
 
@@ -273,7 +298,9 @@ app.include_router(parent)
 async def main():
     port = int(os.environ.get("DUMROO_PORT", "8000"))
     address = f"http://127.0.0.1:{port}"
-    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port))
+    # A chat call still running can't hold up Ctrl+C.
+    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port,
+                                           timeout_graceful_shutdown=3))
     print(f"Parent link (keep it private): {address}/#code={PARENT_CODE}", flush=True)
     serving = asyncio.create_task(server.serve())
     while not server.started and not serving.done():
