@@ -213,7 +213,7 @@ def check_permission(conn, message):
     if kind not in json.loads(sender["can_send"]):
         raise Refused(f"{sender['id']} may not send {kind}")
     if kind == "review":
-        raise Refused("reviews are not open yet")  # STEP 4B replaces this line
+        return  # add_review checks the rest
 
     helper = find_agent(conn, receiver)
     if kind in ("task", "redo"):
@@ -261,6 +261,29 @@ def take_turn(conn, message):
     conn.execute("UPDATE jobs SET waiting_for = NULL WHERE id = ?", (job["id"],))
 
 
+def add_review(conn, message):
+    """PRD: only agents that worked together on a passed and approved job, once per job."""
+    content, reviewer, reviewed = message["content"], message["sender"], message["receiver"]
+    if set(content) != {"text"} or not is_text(content["text"], 500):
+        raise Refused("a review is only text of up to 500 characters")
+    job = conn.execute("SELECT * FROM jobs WHERE id = ?", (message["job"],)).fetchone()
+    if job is None or job["status"] != "approved":
+        raise Refused("reviews are only for approved jobs")
+    team = {job["maker"], job["checker"], job["balancer"]}
+    if not job["is_sample"]:
+        team.add("principal")  # the sample jobs were other families': no Principal recorded
+    if reviewer not in team or reviewed not in team:
+        raise Refused("both agents must have worked on this job")
+    if reviewer == reviewed:
+        raise Refused("an agent cannot review itself")
+    if find_agent(conn, reviewer)["owner"] == find_agent(conn, reviewed)["owner"]:
+        raise Refused("agents with the same owner cannot review each other")
+    added = conn.execute("INSERT OR IGNORE INTO reviews (job, reviewer, reviewed, text)"
+                         " VALUES (?, ?, ?, ?)", (job["id"], reviewer, reviewed, content["text"]))
+    if added.rowcount != 1:
+        raise Refused("this agent was already reviewed for this job")
+
+
 # ---- Saving ----
 
 def is_stopped(conn):
@@ -277,7 +300,7 @@ def save(conn, message, status, signer=None, refusal=None):
     content = message.get("content")
     row["content"] = None
     if isinstance(content, dict) and is_safe(content):
-        row["content"] = json.dumps(content) if status == "queued" else json.dumps(content)[:2000]
+        row["content"] = json.dumps(content)[:2000] if status == "refused" else json.dumps(content)
     row.update(status=status, proven_signer=signer, refusal=refusal)
     marks = ", ".join("?" * len(row))
     saved = conn.execute(f"INSERT INTO messages ({', '.join(row)}) VALUES ({marks})",
@@ -306,6 +329,9 @@ def receive(conn, raw):
             if not use_number(conn, signer, message["nonce"]):
                 raise Refused("this one-time number was already used")
             check_permission(conn, message)
+            if message["type"] == "review":
+                add_review(conn, message)  # no job turn, and nothing for the worker to do
+                return save(conn, message, "done", signer)
             take_turn(conn, message)
         except Refused as why:
             # Caught inside the transaction, so a refusal is saved, never rolled back.

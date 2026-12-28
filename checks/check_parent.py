@@ -96,7 +96,8 @@ GOAL = {"goal": "Add and subtract fractions with unlike bottoms",
 # ---- The secret code ----
 paths = [path.replace("{job_id}", "1") for path in app.app.openapi()["paths"]
          if path.startswith("/parent")]
-assert sorted(paths) == ["/parent/jobs", "/parent/jobs/1/lesson", "/parent/stop"], paths
+assert sorted(paths) == ["/parent/jobs", "/parent/jobs/1/decision", "/parent/jobs/1/lesson",
+                         "/parent/stop"], paths
 for path in paths:
     for code in (None, "", "wrong", CODE[:-1], CODE + "x", "\u00e9"):
         post(path, GOAL, code, "private link")

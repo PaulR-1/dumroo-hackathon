@@ -16,6 +16,7 @@ import db
 import router
 import sample
 import school
+import scores
 import search
 import worker
 
@@ -182,6 +183,36 @@ def save_lesson(conn, job_id, data):
     return {"status": did}
 
 
+def checker_earned(conn, job):
+    """False if the Checker called answers wrong in a key that then passed the code check."""
+    verdict = conn.execute("SELECT content FROM messages WHERE job = ? AND type = 'verdict'"
+                           " AND status = 'done' ORDER BY id DESC LIMIT 1", (job["id"],)).fetchone()
+    return not (verdict and json.loads(verdict["content"])["wrong_ids"])
+
+
+def decide_pack(conn, job_id, data):
+    if type(data["approve"]) is not bool:
+        raise router.Refused("approve must be true or false")
+    # One transaction: a second decision waits, then finds the job already decided.
+    with db.transaction(conn):
+        job = conn.execute("SELECT * FROM jobs WHERE id = ? AND is_sample = 0",
+                           (job_id,)).fetchone() if router.is_int(job_id, 1, 2**31) else None
+        if job is None or job["status"] != "pack_review":
+            raise router.Refused("this job has no pack waiting for you")
+        status = "approved" if data["approve"] else "rejected"
+        conn.execute("UPDATE jobs SET status = ?, waiting_for = NULL WHERE id = ?",
+                     (status, job_id))
+        db.log_event(conn, job_id, "parent", "principal", data, f"The parent {status} the pack")
+        if data["approve"]:
+            checker = job["checker"]
+            if not checker_earned(conn, job):
+                db.log_event(conn, job_id, "code", checker, {}, "Not paid: its verdict listed"
+                             " wrong answers, but the key passed the code check")
+                checker = None
+            scores.passed_and_approved(conn, job["maker"], checker, job["balancer"], job_id)
+    return {"status": status}
+
+
 # Every address under /parent gets the code check from here.
 parent = APIRouter(prefix="/parent", dependencies=[Depends(parent_only)])
 
@@ -199,6 +230,11 @@ def post_stop():
 @parent.post("/jobs/{job_id}/lesson")
 def post_lesson(job_id: int, body=Depends(read_body)):
     return run(save_lesson, job_id, read_fields(body, "text", "approve"))
+
+
+@parent.post("/jobs/{job_id}/decision")
+def post_decision(job_id: int, body=Depends(read_body)):
+    return run(decide_pack, job_id, read_fields(body, "approve"))
 
 
 app.include_router(parent)

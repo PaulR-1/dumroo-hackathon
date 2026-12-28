@@ -167,12 +167,12 @@ print("resent message, reused number, or a second message for one turn: refused"
 
 job = new_job()
 send(message(job, type="verdict"), "refused", "may not send", "brightpage")
-send(message(job, type="review", content={"text": "Great"}), "refused", "not open yet",
+send(message(job, type="review", content={"text": "Great"}), "refused", "only for approved",
      "brightpage")
 send(message(job, "copycat", copycat, type="review", content={"text": "Great"}), "refused",
-     "not open yet", "copycat")
+     "only for approved", "copycat")
 send(message(job, "copycat", copycat), "refused", "may not send", "copycat")
-print("wrong type for the sender refused; all reviews refused for now")
+print("wrong type for the sender refused; reviews of an unfinished job refused")
 for receiver in ("parent", "quicksheets", "nobody"):
     send(message(job, receiver=receiver), "refused", "wrong receiver", "brightpage")
 print("wrong receiver refused")
