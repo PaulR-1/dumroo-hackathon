@@ -38,15 +38,12 @@
 - 1:28 PM: the Mayor's chat tested with real Claude on a separate copy: a job started by typing and keyboard only, 5 job calls, approved, QuickSheets 80 to 90, Balancer 70 to 80. 8 attempts to misuse it failed and nothing changed. After STOP it only follows simple commands. Without the private link it refuses
 - 2:04 PM: the Village page built by design-lead with two page-builders on Sonnet (page.html and page/)
 - 2:09 PM: Planner ran it for real in the browser: a job typed to the Mayor, lesson approved in the Town Hall, three agents moved in, pack approved (5 calls); and attack.py demo on its own page: QuickSheets evicted, BrightPage hired, then chosen again in job two (10 calls, "same as the PRD"). 10 checks PASS. Four small layout problems fixed
+- 3:34 PM: Paul's fixes tested for real and pushed to GitHub, marked v1-village (eebaa6b). This is the version to come back to
 
 ## Now
-- 2:58 PM: Paul tried it. Fixing his list now (D21), then test, then push and tag a version to come back to
-- After the push: write one whole plan for D22 to D25 and settle it with Paul, then build in the order in D25
-- The plan includes an MD file with two made-up student profiles in different grades for Paul to type in
-- Design improvements are noted in comments.md D20; not started, Paul will add to them
-- After his OK on phase 4: upload to GitHub, start phase 5
-- Phase 5: README.md (draft exists, needs the Village, the chat and new files), WRITEUP.md (one page with the AI log), DEMO_SCRIPT.md, a last full test
-- Before recording: stop the program, run python reset.py, start it again, so the village starts empty and scores are 80 and 70
+- 3:35 PM: NEXT_PLAN.md written; waiting for Paul's approval. No building before that
+- Safety net: if the next version is not solid by 7 PM, submit v1-village
+- Phase 5 still to do: README.md (draft, not committed), WRITEUP.md, DEMO_SCRIPT.md, TEST_STUDENTS.md
+- Design notes (D20) wait. Before recording: python reset.py, and pause OneDrive
 - PRD.md still says Claude Pro and page-builder on Haiku; fix before submitting
-- Not tested with real Claude: an off-lesson worksheet, a week redo, a real usage limit, an evicted agent hired again. Not tested: browsers other than Chrome and Edge
 - Cutoffs: 8 PM stop features and record, 9 PM submit, 9:30 PM deadline
