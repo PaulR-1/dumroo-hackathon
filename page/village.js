@@ -8,16 +8,16 @@
 // sign: the middle of its name sign. roof: where smoke comes out, and dots: where the waiting
 // dots go (both counted from the building's corner).
 const HOMES = new Map(Object.entries({
-  quicksheets: {lot: [200, 306], art: [95, 103.45, 1.05], size: [200, 232], sign: [200, 354],
+  quicksheets: {lot: [192, 306], art: [87, 91.45, 1.05], size: [200, 232], sign: [192, 340],
     house: "house-quicksheets", roof: [147, 40], dots: [190, 90]},
-  brightpage: {lot: [1000, 226], art: [902, 28.56, 0.98], size: [200, 232], sign: [1000, 264],
+  brightpage: {lot: [1000, 226], art: [902, 18.56, 0.98], size: [200, 232], sign: [1000, 254],
     house: "house-brightpage", roof: [150, 118], dots: [-40, 90]},
-  "answer-checker": {lot: [1235, 488], art: [1120, 251.88, 1.15], size: [200, 232],
-    sign: [1235, 524], house: "house-kapit", roof: [58, 92], dots: [-30, 80]},
-  "workload-balancer": {lot: [182.89, 674], art: [84.89, 496.61, 0.98], size: [200, 210],
-    sign: [182.89, 712], house: "house-steadyweek", roof: [146, 94], dots: [184, 60]}
+  "answer-checker": {lot: [1235, 488], art: [1120, 239.88, 1.15], size: [200, 232],
+    sign: [1235, 512], house: "house-kapit", roof: [58, 92], dots: [-30, 80]},
+  "workload-balancer": {lot: [174.52, 682], art: [76.52, 496.61, 0.98], size: [200, 210],
+    sign: [174.52, 712], house: "house-steadyweek", roof: [146, 94], dots: [184, 60]}
 }));
-const SPARE_LOTS = [[560, 176], [470, 776], [848, 782]]; // nobody ever moves in here
+const SPARE_LOTS = [[612, 176], [470, 776], [848, 782]]; // nobody ever moves in here
 const HALL = {anchor: [720, 400], art: [567, 240, 0.9], size: [340, 366], sign: [720, 612],
   roof: [170, 44], dots: [262, 40]};
 const ROADS = new Map([["quicksheets", "route-quicksheets"], ["brightpage", "route-brightpage"],
@@ -25,15 +25,15 @@ const ROADS = new Map([["quicksheets", "route-quicksheets"], ["brightpage", "rou
 
 // Living things: [drawing, x, y, size]. x and y are the top left corner.
 const LIFE = [
-  ["tree-pine", 4, 114.56, 1.2], ["tree-pine", 68, 144.67, 0.9], ["tree-round", 20, 216.3, 1],
-  ["tree-fruit", 386.5, 40.49, 0.95], ["tree-fruit", 710, 46.3, 1],
+  ["tree-pine", 4, 114.56, 1.2], ["tree-pine", 56, 144.67, 0.9], ["tree-round", 20, 216.3, 1],
+  ["tree-fruit", 505, 34, 0.95], ["tree-fruit", 710, 46.3, 1],
   ["tree-round", 761, 83.04, 0.8], ["tree-pine", 1215, 165, 1], ["tree-round", 1294, 149.56, 1.2],
   ["tree-fruit", 1365, 216.3, 1], ["tree-pine", 1123, 254.67, 0.9], ["tree-round", 30, 516.3, 1],
-  ["tree-fruit", 372, 575, 1], ["tree-pine", 670, 776.3, 1], ["tree-pine", 721, 813.04, 0.8],
+  ["tree-fruit", 372, 575, 1], ["tree-pine", 616, 776.3, 1], ["tree-pine", 667, 805, 0.8],
   ["tree-round", 306, 673.04, 0.8], ["tree-fruit", 1365, 476.3, 1],
-  ["tree-round", 1056, 623.04, 0.8], ["tree-fruit", 836, 263.04, 0.8],
+  ["tree-round", 1056, 623.04, 0.8], ["tree-fruit", 872, 350, 0.75],
   ["sailboat", 1273.25, 678.74, 1.15], ["duck", 1150, 772.1, 1], ["duck", 1199, 797.68, 0.8],
-  ["sheep", 808, 158.38, 1], ["sheep", 1066, 478, 0.9], ["sheep", 640, 838, 0.9]];
+  ["sheep", 808, 158.38, 1], ["sheep", 1066, 478, 0.9], ["sheep", 566, 846, 0.9]];
 const SIZES = new Map([["tree-pine", [60, 90]], ["tree-round", [60, 90]],
   ["tree-fruit", [60, 90]], ["sailboat", [90, 90]], ["duck", [42, 30]], ["sheep", [44, 34]]]);
 // Short white lines that drift on the river and the lake.
