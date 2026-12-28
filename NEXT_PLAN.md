@@ -1,4 +1,4 @@
-# The next version: a real tool, not a demo (proposed, waiting for Paul)
+# The next version: a real tool, not a demo (approved by Paul, Dec 28, 3:52 PM)
 
 **Goal:** a parent opens the Village, tells the Mayor about their own student, and gets a real lesson, worksheet and week plan to use and print. It covers math, for any grade the parent gives.
 
@@ -82,7 +82,7 @@ Everything is saved only on the parent's computer, outside this project. The pag
 
 ## Build order
 
-Nothing starts before Paul approves this plan. These times need his yes by about 4:15 PM.
+Approved at 3:52 PM; building has started.
 
 | Step | What | Target |
 | --- | --- | --- |

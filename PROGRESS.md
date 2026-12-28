@@ -41,9 +41,8 @@
 - 3:34 PM: Paul's fixes tested for real and pushed to GitHub, marked v1-village (eebaa6b). This is the version to come back to
 
 ## Now
-- 3:35 PM: NEXT_PLAN.md written; waiting for Paul's approval. No building before that
+- 3:52 PM: Paul approved the updated NEXT_PLAN.md. PRD.md updated. tech-lead starts steps 1 and 2
 - Safety net: if the next version is not solid by 7 PM, submit v1-village
 - Phase 5 still to do: README.md (draft, not committed), WRITEUP.md, DEMO_SCRIPT.md, TEST_STUDENTS.md
 - Design notes (D20) wait. Before recording: python reset.py, and pause OneDrive
-- PRD.md still says Claude Pro and page-builder on Haiku; fix before submitting
 - Cutoffs: 8 PM stop features and record, 9 PM submit, 9:30 PM deadline

@@ -213,7 +213,7 @@ Code can prove a fraction answer is right. It can't do that for reading or scien
 - **Setup page:** a simple page where people connect their own AI account and do whatever else is needed to get started. Details are being settled one question at a time.
 
 ### D27. Only the product, and Setup uses the account already there
-- **Status:** the goals are Paul's, Dec 28, about 4 PM. NEXT_PLAN.md is updated and waits for his approval. No code before that.
+- **Status:** accepted, Dec 28, 3:52 PM. Paul approved the whole updated NEXT_PLAN.md and said to start building.
 - **No test content in the product:** no sample student at all. To test, someone types in a student from TEST_STUDENTS.md. This replaces "Use the sample student" and the idea in D26 of Kai taking Lia's place.
 - **Setup:** find the Claude account already on the computer and run the agents on it. This replaces the Planner's idea of an API key box.
 - **Simpler questions:** Paul found the questions too complicated. Setup is now one button, and the Mayor's questions are one short sentence each.

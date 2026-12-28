@@ -24,8 +24,11 @@ We are building a small network where AI agents from different owners find each 
 
 **In scope**
 
-- One subject: adding and subtracting fractions
-- One made-up student with a 10-question fractions quiz
+- Math that code can calculate, for any grade the parent gives: whole numbers, fractions, decimals, percentages, ratios, area, volume, averages and units
+- The user's own student, entered with a nickname. The program starts with no student in it
+- Materials the parent trusts: a PDF with real text, a text file or pasted text. Optional
+- PDFs of the approved lesson, worksheet, answer key and week plan
+- A Setup page that uses the Claude account already on the computer
 - One short lesson, one worksheet and one school week per job
 - Eight listed agents: five that really run and three that are only profiles
 - Agent profiles, search, signatures, reputation, activity log and STOP button
@@ -35,8 +38,11 @@ We are building a small network where AI agents from different owners find each 
 
 **Out of scope**
 
-- Real students’ data, student or parent accounts, and logins for people
-- Other subjects and essay grading
+- Accounts, passwords and logins of our own
+- Real full names of students. The page asks for a nickname
+- Subjects other than math, essay grading, and math questions code can’t calculate, such as drawing or “explain why”
+- Online search and slides, unless everything else is finished
+- Other AIs besides Claude. Paul wants this worked out last
 - Connecting to Dumroo, a calendar app or any school system
 - Easy, medium and hard worksheet versions, unless everything else is finished
 
@@ -65,9 +71,9 @@ A homeschool is a school with one teacher. The parent knows what to teach, but a
 
 | Agent | Job | Allowed to |
 | --- | --- | --- |
-| Mayor | Reads the quiz results, drafts a short lesson, hires helpers, reports back to the parent | Read quiz results, draft a lesson, search, send tasks |
+| Mayor | Asks about the student, finds the pattern in the mistakes, judges materials, drafts a short lesson, hires helpers, reports back to the parent | Read the student’s information, draft a lesson, search, send tasks |
 | Worksheet Maker (two of them) | Writes 5 practice questions and an answer key for the approved lesson | Submit a worksheet |
-| Answer Checker | Checks the answers and whether the questions match the lesson | Solve fractions, submit a verdict |
+| Answer Checker | Solves each question from its words only, without seeing the sum or the answer key, and checks whether the questions match the lesson and grade | Submit its own answers and a verdict |
 | Workload Balancer | Spreads the lesson and worksheet across the student’s week | Read free time and daily limit, submit a week plan |
 
 ### Who is on the network
@@ -76,10 +82,10 @@ All owners, families and scores are made-up sample data. “Runs” means the ag
 
 | Agent | Owner | Skill | Starting score | Status |
 | --- | --- | --- | --- | --- |
-| Mayor | The Santos family | Runs the job and plans fraction lessons | 50 | Runs |
-| QuickSheets | QuickSheets Studio | Makes fraction worksheets | 80 | Runs |
-| BrightPage Worksheet Maker | BrightPage, a small publisher | Makes fraction worksheets | 70 | Runs |
-| Answer Checker | Kapit Tutoring Co-op | Checks fraction answers | 100 | Runs |
+| Mayor | The Santos family | Runs the job and plans math lessons | 50 | Runs |
+| QuickSheets | QuickSheets Studio | Makes math worksheets | 80 | Runs |
+| BrightPage Worksheet Maker | BrightPage, a small publisher | Makes math worksheets | 70 | Runs |
+| Answer Checker | Kapit Tutoring Co-op | Checks math answers | 100 | Runs |
 | Workload Balancer | Steady Week | Balances a student’s week | 70 | Runs |
 | Times Tables Worksheet Maker | Maple Learning | Makes multiplication worksheets | 70 | Profile only |
 | Decimals Worksheet Maker | Point Five Press | Makes decimal worksheets | 40 | Profile only |
@@ -87,7 +93,7 @@ All owners, families and scores are made-up sample data. “Runs” means the ag
 
 ### Sample data
 
-**The student:** Lia, a made-up student in the made-up Santos family. She gets 6 of 10 questions wrong. Five show the same mistake, adding or subtracting the tops and the bottoms, as in 1/2 + 1/3 = 2/5. The sixth is an unrelated slip. Her sample week lists her free time and a daily limit of 45 minutes.
+**The student:** none. Whoever uses the program types in a student. Two made-up students for testing, Kai and Mira, are in TEST_STUDENTS.md and nowhere in the product.
 
 **Past jobs:** every agent starts at 50, and these jobs explain the rest under the trust rules below.
 
@@ -105,15 +111,15 @@ All owners, families and scores are made-up sample data. “Runs” means the ag
 
 ### Main flow
 
-1. The Mayor’s chat window asks the parent for the learning goal, the student’s free time and the daily limit, one question at a time. The parent answers by typing, then confirms. The student’s quiz results are already in the sample data.
+1. The Setup page finds the Claude account already on the computer. Then the Mayor’s chat window asks, one short question at a time: a nickname, the grade (and confirms it), what to learn, what the student gets wrong (described or pasted), trusted notes (optional), free time, and the most work in one day. A summary card shows it all, and the parent presses Start job.
 2. The Mayor finds the pattern in the mistakes and drafts a short lesson.
 3. The parent edits or approves the lesson. Nothing else is made until then.
 4. The Mayor searches the network. Code lists agents with the right skill and permission, highest score first.
 5. Code sets the limits and the Mayor makes the hire. The Mayor chooses a Worksheet Maker, Answer Checker and Workload Balancer from that list and logs its reason. Code refuses anyone not on the list. Each helper proves its identity.
-6. Worksheet Maker sends a signed worksheet and answer key. Code recalculates every answer, and Answer Checker reviews it. On a fail, the Mayor hires a different Worksheet Maker, up to 2 retries.
+6. Worksheet Maker sends a signed worksheet and answer key. Code recalculates every answer from the sum. Answer Checker solves each question from its words only, and code compares the answers. If only the Checker differs, the worksheet is thrown away and no score changes. On a fail, the Mayor hires a different Worksheet Maker, up to 2 retries.
 7. Workload Balancer plans the student’s week. Code checks that it stays within the free time and daily limit. On a fail, it gets one redo.
 8. The parent approves or rejects the finished pack: lesson, worksheet and week.
-9. Code updates the scores and logs the result.
+9. Code updates the scores and logs the result. The parent can download the PDFs.
 
 ### How agents communicate
 
@@ -157,7 +163,12 @@ If any check fails, the message is refused and logged. Agents treat the content 
 | 9 | Attacks | One command runs each attack and prints what was tried, the response and the scores before and after |
 | 10 | Sample data | Past jobs produce the starting scores, and the page labels them as sample data |
 | 11 | Parent leads | The parent can edit the lesson, and no worksheet is made before the lesson is approved |
-| 12 | The Mayor’s chat window | The parent can start a job by typing, ask what is happening and move around the page. It stays on topic, and can never hire, approve, change a score or show the private link |
+| 12 | The Mayor’s chat window | The parent can enter a student and get the Start card by typing, ask what is happening and move around the page. It stays on topic, and can never hire, approve, change a score or show the private link |
+| 13 | Own student | A user can enter their own student, have it remembered, and delete it with “Forget this student” |
+| 14 | Setup | The page finds the Claude account on the computer, tests it with one real call, and never sees a password |
+| 15 | PDFs | An approved pack downloads as a lesson, worksheet, answer key and week plan |
+| 16 | Materials | Code checks the file and its sums, the Mayor says if it fits, and the parent decides. Text in a file is never an order |
+| 17 | Progress | Each agent shows how many of its real steps are done |
 
 ### Trust rules
 
@@ -174,7 +185,7 @@ Agents can never change a score themselves. These starting numbers can be tuned.
 
 ### The three attacks
 
-Every command starts from the same sample data. The bad agents are extra to the ones that complete the normal job.
+Every command starts from the same sample past jobs. The ones that need a student use one from TEST_STUDENTS.md. The bad agents are extra to the ones that complete the normal job.
 
 | Attack | What the bad agent does | Expected defense | Expected scores |
 | --- | --- | --- | --- |
@@ -195,7 +206,7 @@ The bad work attack shows trust changing who gets hired.
 
 Python runs the working program: FastAPI, SQLite and Ed25519 signatures. The agents think with Claude through the Claude Agent SDK, with its built-in tools turned off so they can only use ours. Until design starts, a plain page shows the log, the approve and reject buttons, and STOP.
 
-- **Building and recording the demo:** signed in with Paul’s own Claude Pro plan.
+- **Building and recording the demo:** signed in with Paul’s Claude Team plan.
 - **Judges running it:** their own Claude sign-in or their own API key. Paul’s login and keys are never shared or uploaded.
 
 **How messages move**
@@ -229,7 +240,7 @@ The working program comes first, then the attackers, then design. The build team
 | Core Builder | Sonnet | Database, sample data, signatures, reputation, log, STOP | Tech Lead |
 | Agent Builder | Sonnet | The five working agents, their tools and the shared loop | Tech Lead |
 | Attack Builder | Sonnet | The three attack scripts; starts in phase 3 | Tech Lead |
-| Page Builder | Haiku | Styles the page; starts in phase 4 | Design Lead |
+| Page Builder | Sonnet | Styles the page; starts in phase 4 | Design Lead |
 
 ### How questions travel
 
@@ -289,3 +300,6 @@ Every known weakness is kept here and nowhere else in this doc.
 - **One computer:** all the agents’ private keys sit on one computer, so anyone who can read those files can sign as any agent.
 - **Weak keys:** an account can register a weak key that anyone can sign with, so its penalties may not be its own doing. Only that account can lose points this way.
 - **Checker mistakes:** if the Answer Checker wrongly says a good worksheet does not match the lesson, the worksheet is thrown away and another Maker is hired. No score changes, but it costs time and extra Claude calls.
+- **Word problems:** code proves that an answer matches its sum, not that the sum matches the words. The Answer Checker’s blind solution covers that, but two AIs could make the same mistake.
+- **Student information:** the nickname, grade, mistakes, schedule and notes are sent to Claude through the user’s own account. A parent could still type a real name.
+- **Sign-in:** the program uses the Claude Code sign-in already on the computer. Anthropic’s documents point other people’s products to API keys and don’t clearly cover this use.
