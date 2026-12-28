@@ -472,6 +472,15 @@ def finish(trouble):
     return 0
 
 
+def wait_for_enter():
+    """Leaves time to look at the page. A script or a pipe is not kept waiting."""
+    if sys.stdin and sys.stdin.isatty():
+        say()
+        say(f"The page at {address}/ stays open. Press Enter here to close it.")
+        with suppress(EOFError, KeyboardInterrupt):
+            input()
+
+
 def main(command):
     attacks = {"impersonation": impersonation, "reviews": reviews,
                "badwork": badwork, "demo": demo}
@@ -494,6 +503,8 @@ def main(command):
                 calls = read_database("SELECT COALESCE(SUM(claude_calls), 0) FROM jobs")
                 say()
                 say(f"Claude calls started by this run: {calls}")
+            code = finish(trouble)
+            wait_for_enter()  # inside: the page works only while our network runs
     except KeyboardInterrupt:
         say("NOT FINISHED: stopped with Ctrl+C.")
         return 2
@@ -501,7 +512,7 @@ def main(command):
         why = str(error).replace(app.PARENT_CODE, "[hidden]")
         say(f"NOT FINISHED: an error in this script or the program: {type(error).__name__}: {why}")
         return 2
-    return finish(trouble)
+    return code
 
 
 if __name__ == "__main__":
