@@ -17,5 +17,5 @@
 
 ## Now
 - tech-lead is writing TECH_PLAN.md
-- Waiting for Paul: the saved sign-in is a Team plan, but PRD.md says his own Claude Pro plan
+- Paul decided: keep the Team sign-in for the product (PRD.md still says Claude Pro)
 - Network still drops some connections to Claude

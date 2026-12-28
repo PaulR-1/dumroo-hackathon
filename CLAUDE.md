@@ -32,7 +32,7 @@ Never guess on scope, trust rules or cost. Ask Paul one question at a time, in s
 - Only code can change scores. No agent touches the database directly.
 - Made-up data only. Never commit keys, tokens or .env files.
 - Small automatic checks for signatures, scores, fraction answers and week limits. Never say something works unless you ran it.
-- Claude Pro limits are shared by the build and the product. Small tasks, at most two builders at once, never two on the same file.
+- Paul decided (Dec 28, 10 AM): the product uses his Team sign-in, not the Claude Pro plan PRD.md names. Treat Claude limits as shared by the build and the product. Small tasks, at most two builders at once, never two on the same file.
 - Leads may start their own builders. Builders may not start other agents.
 - Commit locally after each working step. Don't push without asking Paul.
 - Log in AI_LOG.md as you go: what AI did, what it got wrong, what we changed.
