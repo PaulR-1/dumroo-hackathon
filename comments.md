@@ -36,7 +36,7 @@ Why things are the way they are. Read this before changing a decision or asking 
 - **Consequences:** works every time and is easy to see on video. The penalty is per failed worksheet, not per wrong answer, so QuickSheets still goes from 80 to 60 as PRD.md says. Claude itself did not make the mistakes, and the demo must say that.
 
 ### D5. Private GitHub repository
-- **Status:** accepted, Dec 28, 10:49 AM
+- **Status:** replaced by D32 (accepted Dec 28, 10:49 AM)
 - **Decision:** the code lives in a private repository, https://github.com/PaulR-1/dumroo-hackathon. Upload at the end of each phase, with Paul's OK each time. Give the judges access in phase 5.
 - **Consequences:** the work is backed up off the laptop. Every commit is scanned for keys and private data before an upload. Paul still has to give judges access or make it public before submitting.
 
@@ -247,7 +247,13 @@ Code can prove a fraction answer is right. It can't do that for reading or scien
 - **Status:** done, Dec 28, about 6:55 PM. Source: Problem 2, Social Network for AI Agents, from dumroo.ai/hackathon. Deadline 7:00 PM IST = 9:30 PM Philippine time.
 - **Found missing:** the write-up had no result per attack, no "left out and why", and no named feature of our own; the demo script showed only one of the three attacks. Both are fixed. WRITEUP.pdf is the same text on one page.
 - **Rule to keep in mind:** made-up data only in anything we submit or record.
-- **Not known:** how to submit. The site sends registered people a private link by email.
+- **How to submit:** a form with a public GitHub link, a shareable video link, a proposal and a resume (PDF or DOCX, up to 5 MB each) and optional notes. The proposal is WRITEUP.pdf.
+
+### D32. The repository is public
+- **Status:** accepted, Dec 28, about 7 PM. Paul said "Make it public now" after the Planner listed what people will see.
+- **Context:** the submission form asks for a public GitHub repository.
+- **Also asked:** full step-by-step instructions for running and using the program, at the very top of the README.
+- **Consequences:** anyone can read and copy the code and all working notes. All commits were searched first: no keys, private links, email address or user name.
 
 ## Good to know (end of phase 2)
 - **Not tested with real Claude yet:** a wrong answer key (the bad work attack will cover it), an off-topic worksheet, a second try at the week plan, and hitting the usage limit. Code-only checks cover the first three.
