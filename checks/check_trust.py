@@ -94,14 +94,25 @@ def decide(job, approve, refusal=None, code=app.PARENT_CODE):
         assert status == 403 and refusal in reply["refusal"], reply
 
 
-def verdict(job, wrong_ids):
-    """The Checker's signed verdict, then marked delivered as the worker would."""
-    change("UPDATE jobs SET status = 'working', waiting_for = 'answer-checker:verdict'"
-           " WHERE id = ?", job)
-    reply = send("answer-checker", "principal", job, "verdict",
-                 {"result": "fail" if wrong_ids else "pass", "wrong_ids": wrong_ids,
-                  "matches_lesson": True})
-    change("UPDATE messages SET status = 'done' WHERE id = ?", reply["id"])
+QUESTIONS = [{"id": n, "a": "1/2", "op": "+", "b": "1/3"} for n in range(1, 6)]
+RIGHT = {str(n): "5/6" for n in range(1, 6)}
+WRONG = {**RIGHT, "2": "2/5"}  # answer 2 is wrong
+
+
+def verdict(job, wrong_ids, key=RIGHT, result=None, matches=True):
+    """Principal's signed check task and the Checker's verdict, marked delivered as the worker
+    would."""
+    def delivered(sender, receiver, kind, content):
+        change("UPDATE jobs SET status = 'working', waiting_for = ? WHERE id = ?",
+               f"{sender}:{kind}", job)
+        reply = send(sender, receiver, job, kind, content)
+        change("UPDATE messages SET status = 'done' WHERE id = ?", reply["id"])
+
+    delivered("principal", "answer-checker", "task", {"kind": "check", "lesson": "Fractions",
+              "questions": QUESTIONS, "answer_key": key})
+    delivered("answer-checker", "principal", "verdict",
+              {"result": result or ("fail" if wrong_ids else "pass"), "wrong_ids": wrong_ids,
+               "matches_lesson": matches})
     change("UPDATE jobs SET status = 'pack_review' WHERE id = ?", job)
 
 
@@ -210,14 +221,42 @@ assert conn.execute("SELECT 1 FROM messages WHERE job = ? AND receiver = 'answer
                     " AND reason LIKE 'Not paid%'", (job,)).fetchone()
 print("PASS a Checker that called a good answer wrong is not paid; the other two are")
 
+def checker_pay(*verdicts):
+    """What the Checker earns when the parent approves a job with these verdicts, in order."""
+    change("UPDATE agents SET score = 70 WHERE id = 'answer-checker'")
+    job = new_job()
+    for how in verdicts:
+        verdict(job, **how)
+    before = all_scores()
+    decide(job, True)
+    return moved(before).get("answer-checker", 0)
+
+
+clean = {"wrong_ids": []}
+assert checker_pay({"wrong_ids": [2], "key": WRONG}, clean) == 10
+assert checker_pay({"wrong_ids": [], "key": WRONG, "result": "fail"}, clean) == 10
+assert checker_pay({"wrong_ids": [], "result": "fail", "matches": False}, clean) == 10
+print("PASS a Checker that rightly failed the first worksheet is still paid")
+assert checker_pay({"wrong_ids": [3], "matches": False}, clean) == 0
+assert checker_pay({"wrong_ids": [2, 4], "key": WRONG}, clean) == 0
+assert checker_pay({"wrong_ids": [], "result": "fail"}, clean) == 0
+print("PASS an earlier verdict that called right answers wrong means no pay, even when the newest"
+      " one is clean")
+
+# Refused fakes are saved in the log, but they are not verdicts or tasks.
 change("UPDATE agents SET score = 70 WHERE id = 'answer-checker'")
 job = new_job()
-verdict(job, [1])  # the first Maker's worksheet
-verdict(job, [])  # the replacement's
+verdict(job, [])
+for sender, receiver, kind, content in (
+        ("answer-checker", "principal", "verdict",
+         {"result": "fail", "wrong_ids": [1], "matches_lesson": True}),
+        ("principal", "answer-checker", "task", {"kind": "check", "lesson": "Fractions",
+                                                 "questions": QUESTIONS, "answer_key": WRONG})):
+    send(sender, receiver, job, kind, content, key=signing.new_key(), refusal="unknown sender")
 before = all_scores()
 decide(job, True)
 assert moved(before)["answer-checker"] == 10
-print("PASS only the Checker's newest verdict for the job counts")
+print("PASS refused verdicts and tasks don't count")
 
 # ---- Bounds and Principal ----
 change("UPDATE agents SET score = 100 WHERE id = 'answer-checker'")

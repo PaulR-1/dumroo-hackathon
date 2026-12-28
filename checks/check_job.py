@@ -1,5 +1,5 @@
 """python -m checks.check_job: the real program, from goal to a checked worksheet.
-Real Claude calls: 2 Opus and 2 Sonnet when the first key is right.
+Real Claude calls: 2 Opus and 2 Sonnet when the first worksheet passes.
 python -m checks.check_job stop: presses STOP during the lesson call (1 Opus)."""
 import asyncio
 import json

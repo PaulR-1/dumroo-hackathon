@@ -184,10 +184,22 @@ def save_lesson(conn, job_id, data):
 
 
 def checker_earned(conn, job):
-    """False if the Checker called answers wrong in a key that then passed the code check."""
-    verdict = conn.execute("SELECT content FROM messages WHERE job = ? AND type = 'verdict'"
-                           " AND status = 'done' ORDER BY id DESC LIMIT 1", (job["id"],)).fetchone()
-    return not (verdict and json.loads(verdict["content"])["wrong_ids"])
+    """False if any verdict of this job called a right answer wrong. Code redoes the sums."""
+    def delivered(kind, column):  # refused messages never count
+        rows = conn.execute(f"SELECT content FROM messages WHERE job = ? AND type = ? AND {column}"
+                            " = ? AND status = 'done' ORDER BY id",
+                            (job["id"], kind, job["checker"]))
+        return [json.loads(row["content"]) for row in rows.fetchall()]
+
+    # Each check task the Checker got is followed by exactly one verdict, so they pair in order.
+    for task, verdict in zip(delivered("task", "receiver"), delivered("verdict", "sender")):
+        wrong = school.wrong_answers(task["questions"], task["answer_key"])
+        if set(verdict["wrong_ids"]) - set(wrong):
+            return False
+        failed_for_nothing = not verdict["wrong_ids"] and verdict["matches_lesson"] and not wrong
+        if verdict["result"] == "fail" and failed_for_nothing:
+            return False
+    return True
 
 
 def decide_pack(conn, job_id, data):
@@ -206,8 +218,8 @@ def decide_pack(conn, job_id, data):
         if data["approve"]:
             checker = job["checker"]
             if not checker_earned(conn, job):
-                db.log_event(conn, job_id, "code", checker, {}, "Not paid: its verdict listed"
-                             " wrong answers, but the key passed the code check")
+                db.log_event(conn, job_id, "code", checker, {}, "Not paid: one of its"
+                             " verdicts called a right answer wrong")
                 checker = None
             scores.passed_and_approved(conn, job["maker"], checker, job["balancer"], job_id)
     return {"status": status}

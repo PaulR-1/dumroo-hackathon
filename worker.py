@@ -22,9 +22,8 @@ LOCAL = urllib.request.build_opener(urllib.request.ProxyHandler({}))  # no proxy
 
 conn = None  # the worker's own database connection, opened by run()
 _address = _loop = _step = None
-team = {}  # job id -> Principal's picks for the checker and balancer (a restart fails open jobs)
-BOTH_FAILED = ("Both Worksheet Makers sent a wrong answer key, so no worksheet was delivered."
-               " You can start a new job.")
+# job id -> Principal's picks for the checker and balancer, and why each Maker failed.
+team = {}  # in memory only: a restart fails open jobs
 
 
 class SendRefused(Exception):
@@ -116,7 +115,7 @@ async def draft_lesson(job):
 
 
 async def hire(job):
-    """Principal hires (after a wrong key, only a Maker). The router refuses bad picks."""
+    """Principal hires (after a failed worksheet, only a Maker). The router refuses bad picks."""
     job_id, again = job["id"], json.loads(job["tried_makers"] or "[]")
 
     def find(skill, can_send):
@@ -182,31 +181,48 @@ async def take_work(message):
 
 
 async def take_verdict(message):
-    """Code decides, from the saved worksheet. The verdict only matters for the Checker."""
+    """A worksheet fails on a wrong answer (code decides, from the saved worksheet) or when the
+    Checker says it does not match the lesson. Only a wrong key changes scores."""
     job_id, verdict = message["job"], json.loads(message["content"])
     job = get_job(job_id)
     wrong = school.wrong_answers(**json.loads(job["worksheet"]))
-    if not wrong:
+    matches = verdict["matches_lesson"]
+    if not wrong and matches:
         note = "The worksheet passed the code check."
         if verdict["result"] != "pass":
             note += " The Answer Checker disagreed and said fail, but the sums are right."
-        if not verdict["matches_lesson"]:
-            note += " The Answer Checker says it does not match the lesson; please judge that."
         with db.transaction(conn):
             set_waiting(conn, job_id, None)
             db.log_event(conn, job_id, "code", "parent", verdict, note)
         return  # STEP 5A: hire the balancer's week here. Until then the job stays 'working'.
     with open_job(job_id):  # all or nothing: scores, the failed maker and what happens next
-        scores.wrong_key(conn, job["maker"], job["checker"], verdict["result"] == "pass", job_id)
+        if wrong:
+            scores.wrong_key(conn, job["maker"], job["checker"], verdict["result"] == "pass",
+                             job_id)
         tried = json.loads(job["tried_makers"] or "[]") + [job["maker"]]
         conn.execute("UPDATE jobs SET worksheet = NULL, tried_makers = ? WHERE id = ?",
                      (json.dumps(tried), job_id))
-        db.log_event(conn, job_id, "code", "parent", {"wrong_ids": wrong},
-                     "The worksheet failed the code check and was thrown away")
+        name = conn.execute("SELECT name FROM agents WHERE id = ?", (job["maker"],)).fetchone()[0]
+        if not wrong:
+            why = f"{name} sent questions that did not match the lesson"
+        elif matches:
+            why = f"{name} sent a wrong answer key"
+        else:
+            why = f"{name} sent a wrong answer key and questions that did not match the lesson"
+        failed = team.setdefault(job_id, {}).setdefault("failed", [])
+        failed.append(why)
+        found = ["the code check found a wrong answer"] if wrong else []
+        if not matches:
+            found.append("the Answer Checker says it does not match the lesson")
+        db.log_event(conn, job_id, "code", "parent",
+                     {"wrong_ids": wrong, "matches_lesson": matches},
+                     f"The worksheet was thrown away: {' and '.join(found)}."
+                     + ("" if wrong else " No score changes."))
         if search.find(conn, "make-fraction-worksheet", "work", get_job(job_id)):
             set_waiting(conn, job_id, "principal:task")  # Principal hires another
         else:
-            end_job(conn, job_id, "failed", BOTH_FAILED)
+            end_job(conn, job_id, "failed", f"No worksheet was delivered: {'; '.join(failed)}."
+                    " You can start a new job.")
 
 
 async def deliver(message):

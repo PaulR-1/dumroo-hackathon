@@ -82,10 +82,15 @@ async def draft_lesson(goal, quiz, **hooks):
 
 async def hire(goal, needs, search, **hooks):
     """needs is a list of roles. search(skill, can_send) returns the agents that can be hired."""
-    @tool("search", "Find agents that can be hired, by skill and permission.",
-          {"skill": str, "can_send": str})
+    wanted_search = obj(skill={"type": "string"}, can_send={"type": "string"})
+
+    @tool("search", "Find agents that can be hired, by skill and permission. Takes a list of"
+          " searches, so send all of them in one call.",
+          obj(searches={"type": "array", "minItems": 1, "maxItems": len(ROLES),
+                        "items": wanted_search}))
     async def find(args):
-        found = search(args["skill"], args["can_send"])
+        found = [{"skill": s["skill"], "can_send": s["can_send"],
+                  "agents": search(s["skill"], s["can_send"])} for s in args["searches"]]
         return {"content": [{"type": "text", "text": json.dumps(found)}]}
 
     wanted = "\n".join(f'- "{role}" ({name}): search skill "{skill}", can_send "{permission}"'
@@ -93,7 +98,8 @@ async def hire(goal, needs, search, **hooks):
     return await ask(
         "This family's job:\n" + data({"goal": goal}) + f"\n\nHire one agent for each role:\n{wanted}",
         "You are Principal. You hire helper agents from a network for a homeschooling family."
-        " Use the search tool to see who is available; only an agent it returns can be hired."
+        " Use the search tool to see who is available, searching for every role in one call;"
+        " only an agent it returns can be hired."
         f" {SCORES}\nFor each role, choose who you would trust with this family's job."
         " agent: the agent's id from the search. reason: one sentence telling the parent why.",
         obj(**{role: obj(agent=text(40), reason=SENTENCE) for role in needs}),
@@ -118,26 +124,38 @@ async def make_worksheet(agent_name, task, **hooks):
 
 # ---- Answer Checker ----
 
-@tool("solve_fractions", "Work out a + b or a - b exactly, for fractions such as 3/4.",
-      {"a": str, "op": str, "b": str})
+SUMS = obj(questions={"type": "array", "minItems": 1, "maxItems": 5, "items": obj(
+    id={"type": "integer"}, a=text(20), op={"type": "string", "enum": ["+", "-"]}, b=text(20))})
+
+
+@tool("solve_fractions", "Work out up to 5 sums a + b or a - b exactly, for fractions such as 3/4."
+      " Send them all in one call.", SUMS)
 async def solve_fractions(args):
+    where = "that"
     try:
-        a, op, b = str(args["a"]), args["op"], str(args["b"])
-        # Only short plain numbers: a huge one such as 1e999999999 would freeze the program.
-        if max(len(a), len(b)) > 20 or "e" in (a + b).lower():
-            raise ValueError("write each number like 3/4")
-        answer = school.solve(a, op, b)
+        questions = args["questions"]
+        if not isinstance(questions, list) or not 1 <= len(questions) <= 5:
+            raise ValueError("send a list of 1 to 5 questions")
+        answers = []
+        for q in questions:
+            where = f"question {q['id']}"
+            a, op, b = str(q["a"]), q["op"], str(q["b"])
+            # Only short plain numbers: a huge one such as 1e999999999 would freeze the program.
+            if max(len(a), len(b)) > 20 or "e" in (a + b).lower():
+                raise ValueError("write each number like 3/4")
+            answers.append({"id": q["id"], "answer": school.solve(a, op, b)})
     except Exception as error:
-        return {"content": [{"type": "text", "text": f"Error: cannot solve that ({error})"}],
+        return {"content": [{"type": "text", "text": f"Error: cannot solve {where} ({error})"}],
                 "is_error": True}
-    return {"content": [{"type": "text", "text": answer}]}
+    return {"content": [{"type": "text", "text": json.dumps(answers)}]}
 
 
 async def check_worksheet(task, **hooks):
     answer = await ask(
         "Your task:\n" + data(task),
-        "You are Answer Checker. Check a fraction worksheet's answer key: solve every question with"
-        ' the solve_fractions tool and compare. An equal fraction such as 2/4 for 1/2 is correct.'
+        "You are Answer Checker. Check a fraction worksheet's answer key: solve all five questions"
+        ' with one call to the solve_fractions tool and compare. An equal fraction such as 2/4 for'
+        ' 1/2 is correct.'
         ' result: "pass" only if every answer in the key is right, else "fail". wrong_ids: the ids'
         " answered wrongly. matches_lesson: whether the questions practise what the lesson teaches."
         " reason: one sentence telling the parent what you found.",
