@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Village sound sample</title>
+<style>
+  @font-face { font-family: Grandstander; src: url(../../fonts/Grandstander.ttf); font-weight: 100 900; }
+  @font-face { font-family: "Patrick Hand"; src: url(../../fonts/PatrickHand.ttf); }
+  :root { --line: #1f1633; --cream: #fffaf0; --grass: #c3dc5c; --sun: #fcc12d; --teal: #17b1a4;
+    --tomato: #f4553b; --lilac: #e4d8fb; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--grass); color: var(--line); font: 19px/1.35 "Patrick Hand", "Segoe UI", sans-serif;
+    padding: 24px 16px 60px; }
+  main { max-width: 900px; margin: 0 auto; }
+  h1, h2, button, .name { font-family: Grandstander, "Segoe UI", sans-serif; }
+  h1 { font-size: 34px; line-height: 1.1; }
+  h2 { font-size: 23px; margin-bottom: 4px; }
+  section, .top { background: var(--cream); border: 3px solid var(--line); border-bottom-width: 7px;
+    border-radius: 20px; padding: 18px 20px; margin-bottom: 18px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-top: 12px; }
+  button { font-weight: 700; font-size: 16px; color: var(--line); background: #fff; cursor: pointer;
+    border: 3px solid var(--line); border-bottom-width: 5px; border-radius: 12px; padding: 6px 14px; }
+  button:active { transform: translateY(2px); }
+  button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid #3355e0; outline-offset: 2px; }
+  .play { background: var(--sun); min-width: 92px; }
+  .play[aria-pressed=true] { background: var(--teal); }
+  .row { display: grid; grid-template-columns: 104px 1fr auto; gap: 6px 14px; align-items: center;
+    padding: 10px 0; border-top: 2px dashed #d8ccb4; }
+  .name { font-weight: 700; font-size: 18px; }
+  .when { font-size: 17px; }
+  .marks { display: flex; gap: 6px; }
+  .marks button { font-size: 14px; padding: 4px 10px; }
+  .marks button[aria-pressed=true][data-mark=Keep] { background: var(--teal); }
+  .marks button[aria-pressed=true][data-mark=Change] { background: var(--sun); }
+  .marks button[aria-pressed=true][data-mark=Drop] { background: var(--tomato); }
+  textarea { width: 100%; min-height: 190px; margin-top: 10px; padding: 10px; border: 3px solid var(--line);
+    border-radius: 12px; font: 16px/1.4 "Patrick Hand", "Segoe UI", sans-serif; background: #fff; color: var(--line); }
+  @media (max-width: 640px) { .row { grid-template-columns: 104px 1fr; } .marks { grid-column: 1 / -1; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <h1>Village sound sample</h1>
+    <p>Play each sound, then mark it. Press a sound a few times: each play is a little different.</p>
+    <div class="bar">
+      <button id="switch" aria-pressed="true">Sound on</button>
+      <label>Loudness <input id="loud" type="range" min="0" max="1.5" step="0.05" value="1"></label>
+      <button id="whole-day" class="play" aria-pressed="false">Whole village, day</button>
+      <button id="whole-night" class="play" aria-pressed="false">Whole village, night</button>
+    </div>
+  </div>
+  <div id="groups"></div>
+  <section>
+    <h2>Your choices</h2>
+    <p>Copy this into the chat when you are done. You can add notes.</p>
+    <textarea id="result" aria-label="Your choices"></textarea>
+    <div class="bar"><button id="copy" class="play">Copy</button><span id="copied" role="status"></span></div>
+  </section>
+</main>
+<script src="sound.js"></script>
+<script>
+const GROUPS = [
+  ["Nature", [
+    ["loop:wind", "Wind", "Always there, very soft, with slow gusts"],
+    ["loop:water", "Water", "The river and the lake"],
+    ["bird", "Birds", "Daytime, every 8 to 20 seconds. 3 kinds"],
+    ["loop:crickets", "Crickets", "Night, in place of the birds"]]],
+  ["Animals", [
+    ["sheep", "Sheep", "Now and then. 3 kinds: big, middle, lamb"],
+    ["duck", "Duck", "Now and then. 1 to 3 quacks"]]],
+  ["Things that pop up", [
+    ["message", "Message", "The Mayor says something"],
+    ["card", "Card", "The start card or a choice slides in"],
+    ["news", "News", "Something new in the news box"],
+    ["letter", "Letter leaves", "A letter flies along the road"],
+    ["arrive", "Letter arrives", "The letter reaches a building"],
+    ["movein", "Moves in", "The Mayor hired an agent"],
+    ["evicted", "Evicted", "An agent was caught with a wrong answer key"],
+    ["up", "Score up", "Good work was approved"],
+    ["down", "Score down", "An agent lost points"],
+    ["bell", "Pack ready", "The Town Hall bell"],
+    ["alert", "Needs you", "Something went wrong or waits for you"]]],
+  ["Buttons", [
+    ["tock", "Normal button", "4 variations. Press it many times"],
+    ["approve", "Approve, Start job", "Warm, with a happy second note"],
+    ["reject", "Reject, Forget", "Softer and lower"],
+    ["stop", "STOP", "One firm thud. Nature goes quiet for a moment"],
+    ["door", "Open a building", "A door"],
+    ["night", "Night", "Falling shimmer"],
+    ["day", "Day", "Rising shimmer"]]]
+];
+const byId = id => document.getElementById(id);
+const make = (tag, text, className) =>
+  Object.assign(document.createElement(tag), {textContent: text ?? "", className: className ?? ""});
+let marks = {};
+try { marks = JSON.parse(localStorage.getItem("village-sounds")) || {}; } catch { /* no storage: fine */ }
+let isOn = true;
+
+function setVolume() {
+  sound.volume(isOn ? Number(byId("loud").value) : 0);
+}
+function wake() { // the first click turns sound on
+  sound.start();
+  setVolume();
+}
+
+function showResult() {
+  byId("result").value = GROUPS.map(([group, rows]) => group + "\n" + rows.map(([, name]) =>
+    `- ${name}: ${marks[name] || "not marked"}`).join("\n")).join("\n\n") + "\n\nNotes: ";
+}
+
+for (const [group, rows] of GROUPS) {
+  const section = make("section");
+  section.append(make("h2", group));
+  for (const [key, name, when] of rows) {
+    const row = make("div", "", "row"), text = make("div"), choose = make("div", "", "marks");
+    const press = make("button", "Play", "play");
+    press.setAttribute("aria-label", "Play " + name);
+    if (key.startsWith("loop:")) press.dataset.loop = key.slice(5);
+    press.addEventListener("click", () => {
+      wake();
+      if (!press.dataset.loop) return sound.play(key);
+      sound.loop(press.dataset.loop, !sound.playing(press.dataset.loop));
+      showLoops();
+    });
+    text.append(make("div", name, "name"), make("div", when, "when"));
+    for (const mark of ["Keep", "Change", "Drop"]) {
+      const button = make("button", mark);
+      button.dataset.mark = mark;
+      button.setAttribute("aria-pressed", String(marks[name] === mark));
+      button.setAttribute("aria-label", `${mark} ${name}`);
+      button.addEventListener("click", () => {
+        marks[name] = marks[name] === mark ? undefined : mark;
+        for (const other of choose.children)
+          other.setAttribute("aria-pressed", String(other.dataset.mark === marks[name]));
+        try { localStorage.setItem("village-sounds", JSON.stringify(marks)); } catch { /* fine */ }
+        showResult();
+      });
+      choose.append(button);
+    }
+    row.append(press, text, choose);
+    section.append(row);
+  }
+  byId("groups").append(section);
+}
+
+const WHOLE = {day: ["wind", "water", "birds", "animals"], night: ["wind", "water", "crickets"]};
+let whole = "";
+function setWhole(time) {
+  wake();
+  whole = whole === time ? "" : time;
+  for (const name of ["wind", "water", "birds", "animals", "crickets"])
+    sound.loop(name, Boolean(whole) && WHOLE[whole].includes(name));
+  showLoops();
+}
+function showLoops() {
+  for (const button of document.querySelectorAll("[data-loop]")) {
+    const on = sound.playing(button.dataset.loop);
+    button.setAttribute("aria-pressed", String(on));
+    button.textContent = on ? "Stop" : "Play";
+  }
+  for (const time of ["day", "night"]) byId("whole-" + time).setAttribute("aria-pressed", String(whole === time));
+}
+byId("whole-day").addEventListener("click", () => setWhole("day"));
+byId("whole-night").addEventListener("click", () => setWhole("night"));
+byId("loud").addEventListener("input", setVolume);
+byId("switch").addEventListener("click", () => {
+  isOn = !isOn;
+  byId("switch").textContent = isOn ? "Sound on" : "Sound off";
+  byId("switch").setAttribute("aria-pressed", String(isOn));
+  wake();
+});
+byId("copy").addEventListener("click", async () => {
+  byId("result").select();
+  try { await navigator.clipboard.writeText(byId("result").value); byId("copied").textContent = "Copied"; }
+  catch { byId("copied").textContent = "Press Ctrl+C to copy"; }
+});
+showResult();
+</script>
+</body>
+</html>
