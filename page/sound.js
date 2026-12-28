@@ -245,17 +245,17 @@ const sound = (() => {
     filter.frequency.value = f;
     filter.Q.value = q;
     gain.gain.value = 0;
-    gain.gain.setTargetAtTime(loud, ctx.currentTime, 0.6);
+    gain.gain.setTargetAtTime(loud, ctx.currentTime, 1); // fades in
     source.connect(filter).connect(gain).connect(buses.nature);
     source.start(0, between(0, 4));
     let timer = 0;
     const next = () => { change(gain, filter); timer = setTimeout(next, between(...every) * 1000); };
-    timer = setTimeout(next, 1200);
+    timer = setTimeout(next, 3500);
     return () => {
       clearTimeout(timer);
       gain.gain.cancelScheduledValues(ctx.currentTime);
-      gain.gain.setTargetAtTime(0, ctx.currentTime, 0.2);
-      source.stop(ctx.currentTime + 1.5);
+      gain.gain.setTargetAtTime(0, ctx.currentTime, 1); // fades to nothing, then ends
+      source.stop(ctx.currentTime + 7);
     };
   }
 
@@ -373,12 +373,13 @@ const sound = (() => {
     button.ariaPressed = String(wanted);
   }
 
-  // Starts and stops what goes on: wind, water, birds or crickets, and the animals.
+  // Starts and stops what goes on. Wind, water and birds are for the day, crickets for the night,
+  // and the sheep and ducks for both.
   const tune = safely(() => {
     if (!sound.isOn() || document.hidden) return;
     const night = root.dataset.theme === "night";
     for (const name of sound.loops) {
-      sound.loop(name, name === "birds" ? !night : name === "crickets" ? night : true);
+      sound.loop(name, name === "crickets" ? night : ["wind", "water", "birds"].includes(name) ? !night : true);
     }
     sound.inside(app.dataset.place !== "map");
   });

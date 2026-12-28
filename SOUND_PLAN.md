@@ -16,8 +16,8 @@
 
 | Sound | How it behaves |
 | --- | --- |
-| Wind | Slow gusts that rise and fall. The trees already sway to a wind, so the two should feel alike |
-| River and lake | Soft running water, with small laps now and then |
+| Wind | Day only; fades out at night. Slow gusts that rise and fall. The trees already sway to a wind, so the two should feel alike |
+| River and lake | Day only; fades out at night. Soft running water, with small laps now and then |
 | Air of the village | Day: a bird chirps every 8 to 20 seconds, never the same way twice. Night: crickets replace the birds |
 
 Inside the Town Hall and the houses, nature gets quieter and duller, as if a door closed.

@@ -122,9 +122,10 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as profile:
     day = [name for name in nature if name != "crickets"]
     assert got["first"][0] == [] and sorted(got["first"][1]) == sorted(day), got
     print("PASS nothing before the first click, and an old job makes no sound when the page opens")
-    assert got["night"][0] == ["night"] and "crickets" in got["night"][1] and "birds" not in got["night"][1], got
+    assert got["night"][0] == ["night"] and "crickets" in got["night"][1] and not {"birds", "wind", "water"} & set(got["night"][1]), got
+    assert {"sheep", "ducks"} <= set(got["night"][1]), got
     assert got["day"][0] == ["day"] and sorted(got["day"][1]) == sorted(day), got
-    print("PASS birds by day, crickets by night")
+    print("PASS wind, water and birds by day; only crickets, sheep and ducks at night")
     assert got["off"] == [["closed"], [], "Sound off", "false"] and got["later"] == [[], 0], got
     print("PASS off closes the sound at once, and nothing starts in the next 30 seconds")
 
