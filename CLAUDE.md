@@ -1,6 +1,6 @@
 # Dumroo hackathon
 
-**Current phase: 1 (Plan). Tech-lead is writing TECH_PLAN.md. No product code until Paul approves that plan.**
+**Current phase: 1 (Plan). TECH_PLAN.md is drafted and waits for Paul's answers and approval (see PROGRESS.md). No product code until he approves it.**
 
 PRD.md is the source of truth. See PROGRESS.md for status and AI_LOG.md for the AI log.
 Deadline: Dec 28, 2026, 9:30 PM Philippine time (UTC+8).

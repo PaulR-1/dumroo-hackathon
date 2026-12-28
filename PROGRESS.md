@@ -15,7 +15,10 @@
 
 - 10:04 AM: checks/claude_call.py passes (real call, JSON back, built-in tools off, no API key)
 
+- 10:08 AM: TECH_PLAN.md drafted and reviewed; not approved
+
 ## Now
-- tech-lead is writing TECH_PLAN.md
+- Waiting for Paul, one question at a time: (1) what protects the parent's buttons [Q2], (2) how QuickSheets misbehaves [Q1], (3) approval of the plan, including its defaults and haiku for all five agents
+- Then: tech-lead applies the answers and trims TECH_PLAN.md to two pages
 - Paul decided: keep the Team sign-in for the product (PRD.md still says Claude Pro)
 - Network still drops some connections to Claude
