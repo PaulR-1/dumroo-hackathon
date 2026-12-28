@@ -35,9 +35,10 @@ Why things are the way they are. Read this before changing a decision or asking 
 - **Decision:** after a real Claude call, the attack script acts as QuickSheets' dishonest owner and changes 3 of the 5 answers before signing. The output says so and lists each wrong answer beside the right one.
 - **Consequences:** works every time and is easy to see on video. The penalty is per failed worksheet, not per wrong answer, so QuickSheets still goes from 80 to 60 as PRD.md says. Claude itself did not make the mistakes, and the demo must say that.
 
-### D5. When code goes to GitHub
-- **Status:** proposed
-- **Options:** (our pick) create a private repository once the technical plan is approved, push at the end of each phase with Paul's OK, and give the judges access in phase 5.
+### D5. Private GitHub repository
+- **Status:** accepted, Dec 28, 10:49 AM
+- **Decision:** the code lives in a private repository, https://github.com/PaulR-1/dumroo-hackathon. Upload at the end of each phase, with Paul's OK each time. Give the judges access in phase 5.
+- **Consequences:** the work is backed up off the laptop. Every commit is scanned for keys and private data before an upload. Paul still has to give judges access or make it public before submitting.
 
 ### D6. Defaults inside the technical plan
 - **Status:** accepted, Dec 28, 10:46 AM, when Paul approved TECH_PLAN.md
