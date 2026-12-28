@@ -266,9 +266,9 @@ fake = Log()
 fake.add(BP, AC, "review", {"text": "Excellent work."}, "A review of work on this job.", 4,
          "refused", None, "unknown sender")
 fake.event("copycat", "network", {"name": "Copycat"}, "New account registered", None)
+fake.score("copycat", 50, 20, 4, "Impersonated another agent")
 fake.add(BP, AC, "review", {"text": "Excellent work."}, "A review of work on this job.", 4,
          "refused", "copycat", "claimed brightpage, proven copycat")
-fake.score("copycat", 50, 20, 4, "Impersonated another agent")
 copycat = people(extra=[("copycat", "Copycat", "Copycat Labs", 20)])
 shot("08-blocked-attack", state(fake), copycat, view_only=True)
 shot("08-blocked-attack-night", state(fake), copycat, view_only=True, night=True)

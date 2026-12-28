@@ -83,9 +83,9 @@ def main():
                             "--hide-scrollbars", "--disable-gpu-sandbox", "--no-first-run",
                             f"--window-size={width},{height}",
                             f"--virtual-time-budget={shot.get('wait', 6000)}",
-                            f"--screenshot={OUT / (name + '.png')}", address + code],
+                            f"--screenshot={OUT / (name + '.jpg')}", address + code],
                            check=True, capture_output=True, timeout=90)
-        print("saved", OUT / f"{name}.png", flush=True)
+        print("saved", OUT / f"{name}.jpg", flush=True)
 
 
 if __name__ == "__main__":

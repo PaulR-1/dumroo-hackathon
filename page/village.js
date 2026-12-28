@@ -135,7 +135,7 @@ function buildTownHall() {
   button.type = "button";
   button.ariaLabel = "Town Hall, records and controls. Go in";
   button.addEventListener("click", () => openView("house"));
-  const flag = box("div", "flag", null, drawing(only("town-hall", ".flag path:last-child"), size));
+  const flag = box("div", "pennant", null, drawing(only("town-hall", ".flag path:last-child"), size));
   flag.style.transformOrigin = `${171.5 * size}px ${26 * size}px`;
   const second = el("span", "Records and controls");
   const sign = box("span", "box sign sun townsign", null, box("b", "letters", "Town Hall"), second);
@@ -330,23 +330,24 @@ const changeText = (story, c) => `${story.name(c.agent)} score, ${c.before} to $
 function attackNews(story) {
   const rows = [];
   const scored = new Set();
-  for (const m of story.attackNow.rows.slice(0, 3)) {
+  for (const m of story.attackNow.rows.slice(0, 2)) {
     const signer = m.proven_signer;
     const row = {tag: "Blocked", color: "bad",
       title: signer === m.sender ? `Sent and signed by ${story.name(signer)}.`
         : `Claimed to be ${story.name(m.sender)}. `
           + `Really signed by ${signer ? story.name(signer) : "no account"}.`,
       text: String(m.refusal ?? "")};
-    // Only a score change written after this message belongs to it.
-    const after = story.log.slice(0, story.log.indexOf(m));
-    const change = after.map(scoreChange).find(c => c && c.agent === signer);
+    // What faking a message cost the one who signed it, shown once.
+    const change = story.log.map(scoreChange).find(c => c && c.agent === signer
+                                                        && c.reason === "Impersonated another agent");
     if (change && !scored.has(signer)) {
       scored.add(signer);
       row.score = `${story.name(signer)}: ${change.before} to ${change.after}`;
     }
     rows.push(row);
   }
-  return {title: story.attackNow.title, rows, button: ["Open the full log", "log"]};
+  const more = story.attackNow.count - rows.length;
+  return {title: story.attackNow.title, rows, more, button: ["Open the full log", "log"]};
 }
 
 function endNews(story, title, reason) {
@@ -363,6 +364,7 @@ function latestNews(story) {
     if (m.job !== story.job.id) continue;
     const change = scoreChange(m);
     let item = null;
+    if (change && change.before === change.after) continue; // already at the top: no news
     if (change) item = {dot: "score", title: changeText(story, change)};
     else if (m.type === "task" && m.sender === "mayor" && isMessage(m)) {
       item = {dot: "hire", title: `The Mayor hired ${story.name(m.receiver)}`};
@@ -403,6 +405,7 @@ function newsNodes(news) {
     item.append(el("p", "Refused: " + row.text));
     body.append(item);
   }
+  if (news.more > 0) body.append(el("p", `${news.more} more in the full log.`));
   for (const sum of news.sums ?? []) {
     body.append(box("div", "slip sum", null, el("b", sum.sum), el("s", "Key: " + sum.key),
                     el("b", "Right: " + sum.right), box("span", "tag bad", "Wrong")));

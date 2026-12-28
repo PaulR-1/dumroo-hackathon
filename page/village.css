@@ -15,7 +15,7 @@
 .spot, .life { position: absolute; width: 0; height: 0; }
 .spot > *, .life > *, .building > *, .lot > * { position: absolute; }
 .building > div, .mover > div { left: 0; top: 0; transform-origin: 0 0; }
-.building > .map-piece, .mover > .map-piece, .flag > .map-piece, .beam > .map-piece,
+.building > .map-piece, .mover > .map-piece, .pennant > .map-piece, .beam > .map-piece,
 .head > .map-piece { transform-origin: 0 0; }
 .lot { width: 170px; height: 100px; }
 .plank { left: 42px; top: 4px; width: 86px; height: 28px; font: 800 12px/28px var(--title-font);
@@ -72,7 +72,7 @@
   will-change: transform; }
 .letter > div { position: absolute; left: -22px; top: -16px; }
 
-/* ---- Living things. Only .mover, .flag, .head and .beam move; the drawings inside are still. */
+/* ---- Living things. Only .mover, .pennant, .head and .beam move; the drawings inside are still. */
 .mover { will-change: transform; }
 .mover > div { position: absolute; }
 .tree { transform-origin: 50% 92%;
@@ -113,8 +113,8 @@
   0%, 100% { transform: translateX(-6px); opacity: 0; }
   50% { transform: translateX(6px); opacity: .75; }
 }
-.flag, .beam { will-change: transform; pointer-events: none; }
-.flag { animation: wave 1.5s ease-in-out infinite alternate; }
+.pennant, .beam { will-change: transform; pointer-events: none; }
+.pennant { animation: wave 1.5s ease-in-out infinite alternate; }
 @keyframes wave { from { transform: scaleX(1) skewY(-3deg); } to { transform: scaleX(.82) skewY(6deg); } }
 
 /* ---- Night only: lamps, lighthouse, glow under lived-in buildings, fireflies ---- */
