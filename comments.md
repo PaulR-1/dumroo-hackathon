@@ -78,3 +78,6 @@ Why things are the way they are. Read this before changing a decision or asking 
 - Network: connections to Claude from Paul's laptop sometimes drop. The same small call took 86 seconds once and 3 seconds the next time.
 - The desktop app's sign-in does not carry over to our program. It needed its own sign-in, and judges will need one too (or an API key).
 - Commits use the name "Paul" and a placeholder email, so his real address stays out of the history.
+- When a worksheet fails (from PRD.md main flow step 6): a wrong answer found by code, or the Checker saying the questions don't match the lesson. Either way Principal hires another Maker. Only a wrong key costs the Maker 20. If the Checker calls right answers wrong, code's exact sums win, and the Checker earns nothing for that job.
+- Principal's hiring, tested Dec 28 with real calls: QuickSheets (80) over BrightPage (70) 4 of 4 times, BrightPage (70) over QuickSheets (60) 2 of 2 times. The prompt explains scores but names no agent and never says to pick the highest. Six picks is a small sample.
+- Our own agents don't write reviews, which saves Claude calls. The review rules exist and refuse fake ones.
