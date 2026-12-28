@@ -84,7 +84,7 @@ The router also checks `waiting_for`: only the agent hired for this step of this
 | `POST /messages` | The only way in for agents and attackers |
 | `POST /parent/jobs`, `/parent/jobs/{id}/lesson`, `/parent/jobs/{id}/decision`, `/parent/stop` | Start; edit and approve lesson; approve or reject pack; STOP |
 
-`/messages` has no approve or STOP type, and agents have no web tool. The server listens only on this computer and refuses requests from other websites. **Limit:** with no parent login, another program on this computer could call `/parent/...` `[Q2]`.
+`/messages` has no approve or STOP type, and agents have no web tool. The server listens only on this computer and refuses requests from other websites. **Secret link:** at each start the server makes a random parent code and prints a private link to the page. Every `/parent/...` address refuses requests without that code. It is never logged, saved to a file or returned by `/state`. `attack.py` starts its own server, so it knows that server's code only.
 
 **STOP** sets the flag, marks the job stopped, refuses queued messages and cancels the running Claude call. Tools and retries check the flag too. If a result still arrives, the router refuses it because its job is stopped. Checking and saving happen in one database step, so nothing slips between. A stopped job cannot resume; the parent starting a new job lifts STOP `[Q7]`. Past score changes stay.
 

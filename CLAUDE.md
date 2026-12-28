@@ -2,7 +2,8 @@
 
 **Current phase: 1 (Plan). TECH_PLAN.md is drafted and waits for Paul's answers and approval (see PROGRESS.md). No product code until he approves it.**
 
-PRD.md is the source of truth. See PROGRESS.md for status and AI_LOG.md for the AI log.
+PRD.md is the source of truth. See comments.md for decisions and why, PROGRESS.md for status and AI_LOG.md for the AI log.
+At the start of a session, read PRD.md, comments.md and PROGRESS.md.
 Deadline: Dec 28, 2026, 9:30 PM Philippine time (UTC+8).
 Cutoffs: 7 PM skip design if attacks don't work; 8 PM stop features, record demo; 9 PM submit.
 
@@ -26,6 +27,12 @@ At the end of each phase: run it for real, show Paul the result, wait for his OK
 ## Questions
 Builder stops and returns question + options + its pick -> lead answers if PRD.md covers it -> else Planner asks Paul -> answer goes back down.
 Never guess on scope, trust rules or cost. Ask Paul one question at a time, in simple words, with a pick.
+
+**Settling specifics: /grill-me.** When a decision has open details, the Planner uses the grill-me method (load it with the Skill tool as `grilling`): look up facts instead of asking, give a recommended answer, follow every open branch, and don't act until Paul confirms. The skill asks in rounds; here, still ask one question at a time. Only the Planner questions Paul.
+
+**Missing know-how: /find-skills.** Before specialised work, check the skills already installed, then use `find-skills` to look for one. Check its source and install count. Installing needs Paul's OK each time; the Planner asks. Skip this when the team can simply do the work.
+
+**Recording decisions: comments.md.** The Planner adds each decision there as soon as Paul makes it, and lists open ones as proposed.
 
 ## Rules
 - Smaller and working beats bigger and broken. Don't add features.
