@@ -79,7 +79,7 @@ Principal drafts the lesson (call 1); the parent approves it. Principal searches
 
 **Scores** follow the PRD's trust rules: helpers lose 20 at once, and helpers whose work passed gain 10 when the parent approves the pack, once per job.
 
-**Claude calls** copy `checks/claude_call.py` (Principal: Opus; Makers and Checker: Sonnet; Balancer: Haiku): 120-second limit, 2 retries, then the job fails with no score change. The page shows if a sign-in or API key is used.
+**Claude calls** (Principal: Opus; Makers and Checker: Sonnet; Balancer: Haiku): 120-second limit, 2 retries, then the job fails with no score change. The page shows sign-in or API key.
 
 ## 7. Logged-in attacker or no account?
 
@@ -96,17 +96,17 @@ Principal drafts the lesson (call 1); the parent approves it. Principal searches
 
 | # | Owner: files | Done when |
 | --- | --- | --- |
-| 1a | core: `requirements.txt, db, sample, signing, scores, reset` | FastAPI imports; reset prints 8 starting scores; an edited message fails |
+| 1a | core: `db, sample, signing, scores, reset` | Packages install; reset prints 8 scores; edited message fails |
 | 1b | agent: `claude` | Real call uses our tool, returns JSON; a timeout retries |
 | 2 | core: `router, app` | Section 7 cases, reused number, wrong type: refused, logged |
 | 3a | agent: `worker` | A message is delivered once; nothing runs after STOP |
 | 3b | core: `search, school, app` | Ranking, answer, week checks pass; no code, no parent access |
-| 4a | agent: `agents, worker` | Real job: Principal hires, worksheet checked; an unlisted agent is refused |
+| 4a | agent: `agents, worker` | Principal hires, worksheet is checked; unlisted agent refused |
 | 4b | core: `scores, router` | Every trust rule passes; a double approval pays once |
 | 5a | agent: `agents, worker` | Real job reaches pack_review with a valid week |
 | 5b | core: `page.html` | All buttons work from the secret link; sample data labeled |
 | 6 | tech-lead | Real job approved; a second, stopped mid-call, goes no further |
 | 7 | attack: `attack.py` | `attack.py impersonation` and `reviews` print PRD scores |
-| 8 | attack: `attack.py` | `badwork`: three wrong, 80 to 60. `demo`: BrightPage 80, hired again |
+| 8 | attack: `attack.py` | `badwork`: 3 wrong, 80 to 60. `demo`: BrightPage 80, rehired |
 
 **Bad work:** after a real Claude call, `attack.py` acts as QuickSheets' dishonest owner: it makes exactly three of the five answers wrong, adding 1 to each, and signs. The output shows wrong beside right and who changed them. Attack scripts also press the parent's buttons.
