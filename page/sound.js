@@ -272,23 +272,24 @@ const sound = (() => {
     animal();
   }
 
+  const WIND = 0.5, WATER = 0.5; // Paul found them too loud at 1. Change these two numbers.
   const LOOPS = {
-    wind: () => flowing({type: "lowpass", f: 420, q: 0.6, loud: 0.09, every: [1.8, 4.5],
+    wind: () => flowing({type: "lowpass", f: 420, q: 0.6, loud: 0.09 * WIND, every: [1.8, 4.5],
       change: (gain, filter) => { // a gust: louder and brighter together
         const gust = between(0, 1), now = ctx.currentTime;
-        gain.gain.setTargetAtTime(0.05 + gust * 0.15, now, 1.1);
+        gain.gain.setTargetAtTime((0.05 + gust * 0.15) * WIND, now, 1.1);
         filter.frequency.setTargetAtTime(280 + gust * 520, now, 1.1);
       }}),
     water: () => {
-      const stream = flowing({type: "bandpass", f: 1050, q: 0.5, loud: 0.2, every: [0.25, 0.7],
+      const stream = flowing({type: "bandpass", f: 1050, q: 0.5, loud: 0.2 * WATER, every: [0.25, 0.7],
         change: (gain, filter) => {
-          gain.gain.setTargetAtTime(between(0.14, 0.25), ctx.currentTime, 0.2);
+          gain.gain.setTargetAtTime(between(0.14, 0.25) * WATER, ctx.currentTime, 0.2);
           filter.frequency.setTargetAtTime(between(850, 1300), ctx.currentTime, 0.25);
         }});
       const drops = nowAndThen(() => {
         const f = between(420, 980);
         note("nature", {f, to: f * between(1.25, 1.7), dur: between(0.04, 0.09), attack: 0.01,
-          loud: between(0.02, 0.07)});
+          loud: between(0.02, 0.07) * WATER});
       }, 0.05, 0.28, 0.4);
       return () => { stream(); drops(); };
     },
