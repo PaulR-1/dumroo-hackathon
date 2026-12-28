@@ -1,5 +1,7 @@
-"""python -m checks.check_page: the plain page and how it is served. Makes no Claude calls."""
+"""python -m checks.check_page: the page, how it is served, and who lives in the Village.
+Makes no Claude calls."""
 import http.client
+import json
 import os
 import re
 import shutil
@@ -8,7 +10,6 @@ import tempfile
 import threading
 import time
 from html.parser import HTMLParser
-from pathlib import Path
 
 # Set first, so this can never touch the real data folder.
 folder = tempfile.mkdtemp()
@@ -16,9 +17,9 @@ os.environ["DUMROO_DATA_DIR"] = folder
 
 import uvicorn  # noqa: E402
 
-import app, reset, sample  # noqa: E401, E402
+import app, db, reset, sample, scores  # noqa: E401, E402
 
-PAGE = (Path(__file__).resolve().parent.parent / "page.html").read_text(encoding="utf-8")
+PAGE = app.build_page()  # with style, script and drawings in it, so every rule covers them all
 reset.reset(folder)
 
 with socket.socket() as probe:
@@ -30,11 +31,11 @@ while not server.started:
     time.sleep(0.02)
 
 
-def get(headers):
+def get(headers, path="/"):
     connection = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
-    connection.request("GET", "/", headers=headers)
+    connection.request("GET", path, headers=headers)
     reply = connection.getresponse()
-    result = reply.status, reply.headers, reply.read().decode()
+    result = reply.status, reply.headers, reply.read().decode(errors="replace")
     connection.close()
     return result
 
@@ -47,8 +48,8 @@ wanted = {
     "Referrer-Policy": "no-referrer",
     "X-Content-Type-Options": "nosniff",
     "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'; "
-    "style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; "
-    "frame-ancestors 'none'",
+    "style-src 'unsafe-inline'; connect-src 'self'; font-src 'self'; base-uri 'none'; "
+    "form-action 'none'; frame-ancestors 'none'",
 }
 for name, value in wanted.items():
     assert headers.get_all(name) == [value], (name, headers.get_all(name))
@@ -56,6 +57,21 @@ print("PASS GET / gives the page with the four safety headers")
 
 assert app.PARENT_CODE not in served and app.PARENT_CODE not in str(headers)
 print("PASS the parent's code is not in the page or its headers")
+
+assert "include" not in re.sub("(?s)<style>.*?</style>|<script>.*?</script>", "", PAGE).replace(
+    'place of its "include" line', ""), "a file was not put in"
+links = re.findall(r"url\(([^)]*)\)", PAGE) + re.findall(r"@import.*", PAGE)
+assert all(re.fullmatch(r"#[\w-]+|/fonts/(Grandstander|PatrickHand)\.ttf", link) for link in links), links
+assert set(re.findall(r"https?://[^\"' )]+", PAGE)) <= {"http://www.w3.org/2000/svg"}
+print("PASS every file is in the page, and it asks for nothing but our two fonts")
+
+for name in ("Grandstander.ttf", "PatrickHand.ttf"):
+    status, headers, _ = get({}, "/fonts/" + name)
+    assert status == 200 and headers["Content-Type"] == "font/ttf", (name, status)
+for name in ("PatrickHand-OFL.txt", "Poppins-Bold.ttf", "..%2Fapp.py", "..%5Capp.py", "%2E%2E/app.py",
+             "C:%5CWindows%5Cwin.ini", ""):
+    assert get({}, "/fonts/" + name)[0] in (404, 307), name
+print("PASS only the two listed fonts are served")
 
 status, _, refused = get({"Host": "evil.example"})
 assert status == 400 and "<script>" not in refused, (status, refused)
@@ -113,6 +129,30 @@ assert page.textareas and page.textareas <= page.labels, (page.textareas, page.l
 log = page.chat_log or {}
 assert log.get("role") == "log" and log.get("aria-live") == "polite" and log.get("aria-label"), log
 print("PASS every textarea has a label and the chat messages are a labelled live region")
+
+# The Village: worked out from saved jobs and score changes.
+conn = db.connect()
+
+
+def new_job(maker, checker=None, tried=()):
+    return conn.execute("INSERT INTO jobs (maker, checker, tried_makers, status) VALUES (?, ?, ?,"
+                        " 'failed')", (maker, checker, json.dumps(tried))).lastrowid
+
+
+assert app.village(conn) == {}, "sample jobs must not fill the lots"
+first = new_job("quicksheets", "answer-checker", ["quicksheets"])
+assert app.village(conn)["quicksheets"] == {"home": True, "job": first}  # off-topic: no eviction
+with db.transaction(conn):
+    scores.wrong_key(conn, "quicksheets", "answer-checker", True, first)
+assert app.village(conn) == {"quicksheets": {"home": False, "job": first},
+                             "answer-checker": {"home": True, "job": first}}
+conn.execute("UPDATE jobs SET maker = 'brightpage' WHERE id = ?", (first,))
+assert {k: v["home"] for k, v in app.village(conn).items()} == {
+    "quicksheets": False, "brightpage": True, "answer-checker": True}
+again = new_job("quicksheets")
+assert app.village(conn)["quicksheets"] == {"home": True, "job": again}
+conn.close()
+print("PASS the Village: empty at first, hired moves in, a wrong key evicts, a new hire moves back")
 
 server.should_exit = True
 shutil.rmtree(folder, ignore_errors=True)

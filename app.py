@@ -3,13 +3,14 @@ import asyncio
 import contextlib
 import json
 import os
+import re
 import secrets
 import sys
 from pathlib import Path
 
 import uvicorn
 from fastapi import APIRouter, Depends, FastAPI, Header, Request
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 import chat
@@ -29,14 +30,19 @@ OPEN = "('drafting', 'lesson_review', 'working', 'pack_review')"  # job statuses
 PARENT_CODE = secrets.token_urlsafe(32)
 CHAT_NOTE = "The parent asked the Mayor something"  # logged instead of the words
 PAGE = Path(__file__).with_name("page.html")
-# The page may run its own script and talk to us, and nothing else. It cannot be framed.
+INCLUDE = re.compile(r"<!-- include ([a-z-]+(?:/[a-z-]+)?\.(?:css|js|svg)) -->")  # a file in page/
+FONTS = {name: Path(__file__).with_name("fonts") / name  # the only files the page can load
+         for name in ("Grandstander.ttf", "PatrickHand.ttf")}
+WRONG_KEY = "Answer key failed the code check"  # the reason scores.py gives
+# The page may run its own script, load our fonts and talk to us, and nothing else. It cannot be
+# framed.
 PAGE_HEADERS = {
     "Cache-Control": "no-store",
     "Referrer-Policy": "no-referrer",
     "X-Content-Type-Options": "nosniff",
     "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline';"
-                               " style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none';"
-                               " form-action 'none'; frame-ancestors 'none'",
+                               " style-src 'unsafe-inline'; connect-src 'self'; font-src 'self';"
+                               " base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
 }
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
@@ -97,7 +103,7 @@ def state(conn):
     log = conn.execute("SELECT id, sender, receiver, job, type, content, reason, time, status,"
                        " proven_signer, refusal FROM messages ORDER BY id DESC LIMIT 200")
     return {"stopped": router.is_stopped(conn), "job": newest_job(conn),
-            "login": claude.login_type(), "log": [dict(row) for row in log.fetchall()]}
+            "village": village(conn), "login": claude.login_type(), "log": [dict(row) for row in log.fetchall()]}
 
 
 def newest_job(conn):
@@ -111,9 +117,37 @@ def newest_job(conn):
             for name in row.keys()}
 
 
+def village(conn):
+    """Who has moved in and who was evicted (CONCEPT.md). Only for show: no rule reads it."""
+    lots = {}
+    for job in conn.execute("SELECT id, maker, checker, balancer, tried_makers FROM jobs"
+                            " WHERE is_sample = 0 ORDER BY id").fetchall():
+        evicted = {row["agent"] for row in conn.execute(
+            "SELECT agent FROM score_changes WHERE job = ? AND reason = ?", (job["id"], WRONG_KEY))}
+        hired = [*json.loads(job["tried_makers"] or "[]"), job["maker"], job["checker"],
+                 job["balancer"]]
+        for agent in filter(None, hired):  # a later job overwrites, so a new hire moves back in
+            lots[agent] = {"home": agent not in evicted, "job": job["id"]}
+    return lots
+
+
+def build_page():
+    """page.html with the files it names from page/ put in. One page, no build step."""
+    return INCLUDE.sub(lambda found: (PAGE.with_suffix("") / found[1]).read_text(encoding="utf-8"),
+                       PAGE.read_text(encoding="utf-8"))
+
+
 @app.get("/")
 def get_page():
-    return HTMLResponse(PAGE.read_text(encoding="utf-8"), headers=PAGE_HEADERS)
+    return HTMLResponse(build_page(), headers=PAGE_HEADERS)
+
+
+@app.get("/fonts/{name}")
+def get_font(name: str):
+    if name not in FONTS:
+        return JSONResponse({"detail": "Not Found"}, status_code=404)
+    return FileResponse(FONTS[name], media_type="font/ttf",
+                        headers={"X-Content-Type-Options": "nosniff"})
 
 
 @app.get("/agents")

@@ -1,0 +1,10 @@
+<svg width="400" height="70" viewBox="0 0 400 70" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M0 6C133.333 40.6667 266.667 40.6667 400 6" stroke-width="3" stroke="var(--art-line, #2a1f3d)"/>
+<path d="M22.8378 13.9072H52.8378L37.8378 44.9072L22.8378 13.9072Z" fill="var(--art-red, #f4553b)"/>
+<path d="M76.8919 23.4032H106.892L91.8919 54.4032L76.8919 23.4032Z" fill="var(--art-gold, #ffc629)"/>
+<path d="M130.946 29.1008H160.946L145.946 60.1008L130.946 29.1008Z" fill="var(--art-aqua, #12b5a6)"/>
+<path d="M185 31H215L200 62L185 31Z" fill="var(--art-pink-roof, #ff7db4)"/>
+<path d="M239.054 29.1008H269.054L254.054 60.1008L239.054 29.1008Z" fill="var(--art-purple, #8b5cf6)"/>
+<path d="M293.108 23.4032H323.108L308.108 54.4032L293.108 23.4032Z" fill="var(--art-amber, #ff8c2e)"/>
+<path d="M347.162 13.9072H377.162L362.162 44.9072L347.162 13.9072Z" fill="var(--art-blue, #3157e0)"/>
+</svg>

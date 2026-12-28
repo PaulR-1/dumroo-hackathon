@@ -1,0 +1,14 @@
+<svg width="90" height="90" viewBox="0 0 90 90" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g>
+<g>
+<g>
+<g class="boat">
+<path d="M44 6V62H10L44 6Z" fill="var(--art-white, #ffffff)"/>
+<path d="M49 16V62H78L49 16Z" fill="var(--art-pink-roof, #ff7db4)"/>
+<path d="M48 2H44V66H48V2Z" fill="var(--art-frame-dark, #5b2a3c)"/>
+<path d="M4 66H86C82 76.6667 75.3333 82 66 82H22C14 82 8 76.6667 4 66Z" fill="var(--art-red, #f4553b)"/>
+</g>
+</g>
+</g>
+</g>
+</svg>

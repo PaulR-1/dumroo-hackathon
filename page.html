@@ -1,753 +1,159 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="day">
 <head>
 <meta charset="utf-8">
-<title>Homeschool agent network</title>
+<title>The Village</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- app.py puts each named file from the page/ folder in place of its "include" line. -->
 <style>
-:root[data-theme="day"] { color-scheme: light; }
-:root[data-theme="night"] { color-scheme: dark; }
-body { padding-bottom: 65vh; } /* room to scroll everything above the chat window */
-/* wide parts scroll by themselves, so a phone does not shrink the page and the chat with it */
-#job, #lesson, #worksheet, #week, #pack, #agents, #log { overflow-x: auto; }
-#goal, textarea { max-width: 100%; box-sizing: border-box; }
-fieldset { min-width: 0; }
-.chat-window { position: fixed; right: 8px; bottom: 8px; box-sizing: border-box;
-  width: min(360px, calc(100vw - 16px)); max-height: 60vh; overflow: auto; padding: 8px;
-  display: flex; flex-direction: column; border: 2px solid CanvasText;
-  background: Canvas; color: CanvasText; }
-.chat-window p { margin: 4px 0; }
-.chat-body { display: flex; flex-direction: column; min-height: 0; }
-.chat-body[hidden] { display: none; }
-.chat-log { flex: 1 1 auto; min-height: 4em; overflow-y: auto; white-space: pre-wrap; }
-.chat-box { display: flex; gap: 4px; }
-.chat-box textarea { flex: 1; min-width: 0; }
+<!-- include look.css -->
+<!-- include village.css -->
+<!-- include hall.css -->
 </style>
 </head>
 <body>
-<h1>Homeschool agent network</h1>
-<p>Sample data: Lia, the Santos family, the other families, the agent owners and all past jobs are made up.</p>
-<p>Claude login in use: <strong id="login">checking</strong></p>
-<p>Network: <strong id="network">checking</strong> <button type="button" id="stop" data-action="stop" disabled>STOP</button></p>
-<div role="status">
-  <p id="no-code"></p>
-  <p id="connection"></p>
-  <p id="message"></p>
+<svg class="filters" aria-hidden="true">
+  <filter id="wobble" x="-5%" y="-5%" width="110%" height="110%">
+    <feTurbulence type="fractalNoise" baseFrequency=".016" numOctaves="1" seed="4"/>
+    <feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+  <filter id="grain" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2" seed="8"/>
+    <feColorMatrix values="0 0 0 0 .2  0 0 0 0 .15  0 0 0 0 .1  0 0 0 2.2 -.9"/>
+  </filter>
+</svg>
+
+<div id="app" data-place="map">
+
+  <!-- The map. village.js adds the lots, buildings, animals and trees. -->
+  <main id="map" aria-label="The Village">
+    <div id="ground" aria-hidden="true"><!-- include art/map.svg --></div>
+    <div id="life" aria-hidden="true"></div>
+    <div id="lots"></div>
+    <section id="status" class="box" aria-live="polite">
+      <span>The Village</span>
+      <h1 id="status-title" class="letters">One moment</h1>
+      <p id="status-line">Looking for the program.</p>
+    </section>
+    <section id="news" class="box" aria-label="News" hidden></section>
+  </main>
+
+  <!-- Inside the Town Hall. hall.js fills the panels. -->
+  <section id="hall" aria-label="Town Hall" hidden>
+    <div class="backdrop" aria-hidden="true"><!-- include art/hall.svg --></div>
+    <header class="roof">
+      <span>Town Hall</span>
+      <h1 id="hall-title" class="letters"></h1>
+      <p id="hall-line"></p>
+    </header>
+    <nav class="tabs" role="tablist" aria-label="Rooms in the Town Hall">
+      <button type="button" class="box tab" role="tab" id="tab-work" aria-controls="panel-work">The work</button>
+      <button type="button" class="box tab" role="tab" id="tab-lesson" aria-controls="panel-lesson">Lesson</button>
+      <button type="button" class="box tab" role="tab" id="tab-agents" aria-controls="panel-agents">Agents</button>
+      <button type="button" class="box tab" role="tab" id="tab-log" aria-controls="panel-log">Full log</button>
+    </nav>
+    <div id="panel-work" class="panel" role="tabpanel" aria-labelledby="tab-work">
+      <div id="squares"></div>
+      <aside id="side" class="box">
+        <form id="start-form" hidden>
+          <h2 class="letters">Start a job</h2>
+          <p>Lia is a made-up student in the made-up Santos family.</p>
+          <label for="goal">What should Lia learn?</label>
+          <input id="goal" maxlength="500" value="Add and subtract fractions with unlike bottoms">
+          <fieldset>
+            <legend>Free minutes each day</legend>
+            <div><label for="free-Mon">Mon</label><input id="free-Mon" type="number" min="0" max="1440" value="60"></div>
+            <div><label for="free-Tue">Tue</label><input id="free-Tue" type="number" min="0" max="1440" value="30"></div>
+            <div><label for="free-Wed">Wed</label><input id="free-Wed" type="number" min="0" max="1440" value="0"></div>
+            <div><label for="free-Thu">Thu</label><input id="free-Thu" type="number" min="0" max="1440" value="90"></div>
+            <div><label for="free-Fri">Fri</label><input id="free-Fri" type="number" min="0" max="1440" value="40"></div>
+            <div><label for="free-Sat">Sat</label><input id="free-Sat" type="number" min="0" max="1440" value="20"></div>
+            <div><label for="free-Sun">Sun</label><input id="free-Sun" type="number" min="0" max="1440" value="75"></div>
+          </fieldset>
+          <div class="limit"><label for="limit">Most minutes in one day</label><input id="limit" type="number" min="0" max="1440" value="45"></div>
+          <button type="button" id="start" data-action="start" class="box button good" disabled>Start job</button>
+        </form>
+        <div id="side-now"></div>
+      </aside>
+    </div>
+    <div id="panel-lesson" class="panel" role="tabpanel" aria-labelledby="tab-lesson" hidden></div>
+    <div id="panel-agents" class="panel" role="tabpanel" aria-labelledby="tab-agents" hidden></div>
+    <div id="panel-log" class="panel" role="tabpanel" aria-labelledby="tab-log" hidden></div>
+  </section>
+
+  <!-- One agent's home. hall.js fills it. -->
+  <section id="profile" aria-label="Agent profile" hidden>
+    <div class="backdrop" aria-hidden="true"><!-- include art/home.svg --></div>
+    <div id="profile-body"></div>
+  </section>
+
+  <!-- On every screen. -->
+  <button type="button" id="to-map" class="box button" hidden>Map</button>
+  <button type="button" id="theme" class="box button">Night</button>
+  <button type="button" id="stop" data-action="stop" class="box button danger" hidden disabled><span class="letters">STOP</span></button>
+  <div id="labels">
+    <p class="box label sun">Sample data. All families are made up.</p>
+    <p class="box label" id="login">Checking sign-in</p>
+    <p class="box label" id="no-code" role="status" hidden></p>
+  </div>
+  <div id="notices" role="status">
+    <p class="box label alert" id="connection" hidden></p>
+    <p class="box label" id="message" hidden></p>
+  </div>
+
+  <section id="chat" class="box" aria-label="Chat with the Mayor">
+    <div id="chat-bar" tabindex="0" role="group" aria-label="Move the chat window: drag, or use the arrow keys">
+      <span class="face" data-agent="mayor" aria-hidden="true"><!-- include art/face.svg --></span>
+      <strong class="letters">Mayor</strong>
+      <span id="chat-new" hidden>New</span>
+      <button type="button" id="chat-toggle" aria-expanded="true" aria-controls="chat-body">Hide</button>
+    </div>
+    <div id="chat-body">
+      <div id="chat-log" role="log" aria-live="polite" aria-label="Messages" tabindex="0"></div>
+      <p id="chat-thinking" role="status"></p>
+      <div id="chat-card"></div>
+      <p id="chat-locked"></p>
+      <p id="chat-warn" role="status"></p>
+      <label for="chat-text" class="unseen">Message to the Mayor</label>
+      <div class="chat-box">
+        <textarea id="chat-text" rows="1" placeholder="Type a message..." disabled></textarea>
+        <button type="button" id="chat-send" class="box button main" aria-label="Send" disabled>&#8593;</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="paper" aria-hidden="true"></div>
 </div>
 
-<h2>Start a job</h2>
-<p><label for="goal">Goal</label> <input id="goal" size="60" maxlength="500" value="Add and subtract fractions with unlike bottoms"></p>
-<fieldset>
-  <legend>Free minutes each day</legend>
-  <label for="free-Mon">Mon</label> <input id="free-Mon" type="number" min="0" max="1440" value="60">
-  <label for="free-Tue">Tue</label> <input id="free-Tue" type="number" min="0" max="1440" value="30">
-  <label for="free-Wed">Wed</label> <input id="free-Wed" type="number" min="0" max="1440" value="0">
-  <label for="free-Thu">Thu</label> <input id="free-Thu" type="number" min="0" max="1440" value="90">
-  <label for="free-Fri">Fri</label> <input id="free-Fri" type="number" min="0" max="1440" value="40">
-  <label for="free-Sat">Sat</label> <input id="free-Sat" type="number" min="0" max="1440" value="20">
-  <label for="free-Sun">Sun</label> <input id="free-Sun" type="number" min="0" max="1440" value="75">
-</fieldset>
-<p><label for="limit">Daily limit in minutes</label> <input id="limit" type="number" min="0" max="1440" value="45"></p>
-<p><button type="button" id="start" data-action="start" disabled>Start job</button></p>
-
-<h2 id="h-job">Current job</h2>
-<div id="job"></div>
-<h2 id="h-lesson">Lesson</h2>
-<div id="lesson"></div>
-<h2>Worksheet and week</h2>
-<div id="worksheet"></div>
-<div id="week"></div>
-<div id="pack"></div>
-<h2 id="h-agents">Agents</h2>
-<div id="agents"></div>
-<h2 id="h-log">Activity log (newest first)</h2>
-<div id="log"></div>
-
-<section class="chat-window" aria-label="Chat with the Mayor">
-  <p><strong>Mayor</strong>
-    <button type="button" id="chat-toggle" aria-expanded="true" aria-controls="chat-body">Hide</button></p>
-  <div id="chat-body" class="chat-body">
-    <div id="chat-log" class="chat-log" role="log" aria-live="polite" aria-label="Messages"></div>
-    <p id="chat-thinking" role="status"></p>
-    <div id="chat-card"></div>
-    <p id="chat-locked"></p>
-    <p id="chat-warn" role="status"></p>
-    <label for="chat-text">Message to the Mayor</label>
-    <div class="chat-box">
-      <textarea id="chat-text" rows="2" disabled></textarea>
-      <button type="button" id="chat-send" aria-label="Send" disabled>&#8593;</button>
-    </div>
-  </div>
-</section>
+<!-- Drawings the script copies when it needs them: art("letter") copies art-letter. -->
+<template id="art-town-hall"><!-- include art/town-hall.svg --></template>
+<template id="art-empty-lot"><!-- include art/empty-lot.svg --></template>
+<template id="art-house-quicksheets"><!-- include art/house-quicksheets.svg --></template>
+<template id="art-house-brightpage"><!-- include art/house-brightpage.svg --></template>
+<template id="art-house-kapit"><!-- include art/house-kapit.svg --></template>
+<template id="art-house-steadyweek"><!-- include art/house-steadyweek.svg --></template>
+<template id="art-tree-round"><!-- include art/tree-round.svg --></template>
+<template id="art-tree-pine"><!-- include art/tree-pine.svg --></template>
+<template id="art-tree-fruit"><!-- include art/tree-fruit.svg --></template>
+<template id="art-sailboat"><!-- include art/sailboat.svg --></template>
+<template id="art-duck"><!-- include art/duck.svg --></template>
+<template id="art-sheep"><!-- include art/sheep.svg --></template>
+<template id="art-letter"><!-- include art/letter.svg --></template>
+<template id="art-face"><!-- include art/face.svg --></template>
+<template id="art-robot"><!-- include art/robot.svg --></template>
+<template id="art-bunting"><!-- include art/bunting.svg --></template>
+<template id="art-icon-check"><!-- include art/icon-check.svg --></template>
+<template id="art-icon-sun"><!-- include art/icon-sun.svg --></template>
+<template id="art-icon-moon"><!-- include art/icon-moon.svg --></template>
 
 <script>
 "use strict";
-
-const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const STATUS_WORDS = {
-  drafting: "The Mayor is drafting the lesson",
-  lesson_review: "The lesson is waiting for your approval",
-  working: "The agents are working",
-  pack_review: "The pack is waiting for your decision",
-  approved: "Finished: you approved the pack",
-  rejected: "Finished: you rejected the pack",
-  failed: "Failed",
-  stopped: "Stopped"
-};
-
-let parentCode = "";       // from the private link; kept only here
-const busy = new Set();    // parent actions whose request is still running
-const drawn = {};          // what each section was last drawn from
-const logRows = new Map(); // message id -> the row already on the page
-
-const OPEN_STATUSES = ["drafting", "lesson_review", "working", "pack_review"];
-const QUESTIONS = { // the start questions: field -> [question, short repeat]
-  goal: ["What should Lia learn?", "So, what should Lia learn?"],
-  free_minutes: ["How much free time does Lia have each day? For example: Mon 60, Tue 30",
-                 "So, how much free time each day?"],
-  daily_limit: ["What is the most minutes in one day?", "So, the most minutes in one day?"]
-};
-let job;                    // the newest job from /state (undefined until the first answer)
-let seenJob = null;         // "id:status" the chat has already reacted to
-let asking = null;          // the start question on screen
-const answered = new Set(); // start questions already answered
-let chatRequest = null;     // the running chat request
-let chatCount = 0;          // raised by every send and by STOP, so late answers are dropped
-
-// ---- Small helpers: text only ever goes in as plain text ----
-
-function byId(id) {
-  return document.getElementById(id);
-}
-
-function el(tag, text, ...children) {
-  const node = document.createElement(tag);
-  if (text !== undefined && text !== null) node.textContent = String(text);
-  node.append(...children);
-  return node;
-}
-
-function row(cells, tag = "td") {
-  return el("tr", null, ...cells.map(cell =>
-    cell instanceof Node ? el(tag, null, cell) : el(tag, cell)));
-}
-
-function table(headings, rows) {
-  const node = el("table", null, el("thead", null, row(headings, "th")),
-                  el("tbody", null, ...rows));
-  return node;
-}
-
-function paragraphs(text) {
-  return String(text ?? "").split("\n").filter(line => line).map(line => el("p", line));
-}
-
-// A message's content is JSON text. It may be missing, cut short or odd.
-function readContent(text) {
-  try {
-    const value = JSON.parse(text);
-    return value && typeof value === "object" ? value : null;
-  } catch {
-    return null;
-  }
-}
-
-function show(id, text) {
-  if (byId(id).textContent !== text) byId(id).textContent = text;
-}
-
-// Redraw a section only when its data changed, so typing is not lost.
-function redraw(id, data, build) {
-  const key = JSON.stringify(data);
-  if (drawn[id] === key) return;
-  try {
-    byId(id).replaceChildren(...build());
-    drawn[id] = key;
-  } catch {
-    byId(id).replaceChildren(el("p", "This part could not be shown."));
-    delete drawn[id];
-  }
-}
-
-// ---- The parent's private code and buttons ----
-
-function readCode() {
-  if (!location.hash.startsWith("#code=")) return;
-  parentCode = location.hash.slice("#code=".length).replace(/[^\w-]/g, "");
-  history.replaceState(null, "", location.pathname); // keep it off the screen
-  show("message", "");
-  updateButtons();
-  syncChat();
-}
-
-function updateButtons() {
-  for (const button of document.querySelectorAll("button[data-action]")) {
-    button.disabled = !parentCode || busy.has(button.dataset.action);
-  }
-  byId("chat-text").disabled = byId("chat-send").disabled = !parentCode;
-  show("chat-locked", parentCode ? "" : "Open the private link to chat with the Mayor.");
-  show("no-code", parentCode ? "" : "Open the private link printed in the terminal to use the "
-       + "buttons. Reloading this page loses the code, so open the link again after a reload.");
-}
-
-function parentButton(label, action, onClick) {
-  const button = el("button", label);
-  button.type = "button";
-  button.dataset.action = action;
-  button.addEventListener("click", onClick);
-  return button;
-}
-
-// The only place the private code is sent from.
-function postAsParent(path, body, signal) {
-  return fetch(path, {
-    method: "POST",
-    headers: {"X-Parent-Code": parentCode},
-    body: body ? JSON.stringify(body) : undefined,
-    redirect: "error",
-    signal
-  });
-}
-
-// Returns {ok, message}, or nothing if it was not sent.
-async function sendAsParent(action, path, body, done) {
-  if (!parentCode || busy.has(action)) return;
-  busy.add(action);
-  updateButtons();
-  show("message", "Sending...");
-  let ok = false;
-  let message = "No answer from the program. Check that it is running, then look at the log.";
-  try {
-    const reply = await postAsParent(path, body, AbortSignal.timeout(30000));
-    const answer = await reply.json();
-    ok = reply.ok;
-    message = ok ? done : "Refused: " + (answer.refusal ?? reply.status);
-  } catch {
-    // keep the "no answer" message
-  } finally {
-    busy.delete(action);
-    updateButtons();
-  }
-  show("message", message);
-  return {ok, message};
-}
-
-function startJob() {
-  const minutes = id => byId(id).value === "" ? null : Number(byId(id).value);
-  const free = Object.fromEntries(DAYS.map(day => [day, minutes("free-" + day)]));
-  const body = {goal: byId("goal").value, free_minutes: free, daily_limit: minutes("limit")};
-  return sendAsParent("start", "/parent/jobs", body, "Job started.");
-}
-
-async function stopNetwork() {
-  chatCount += 1; // any chat answer still on its way is thrown away
-  chatRequest?.abort();
-  chatRequest = null;
-  show("chat-thinking", "");
-  const result = await sendAsParent("stop", "/parent/stop", null, "STOP pressed.");
-  if (result) say(result.message);
-}
-
-function sendLesson(jobId, text, approve) {
-  return sendAsParent("lesson", `/parent/jobs/${jobId}/lesson`, {text, approve},
-                      approve ? "Lesson approved." : "Changes saved.");
-}
-
-function decidePack(jobId, approve) {
-  return sendAsParent("decision", `/parent/jobs/${jobId}/decision`, {approve},
-                      approve ? "Pack approved." : "Pack rejected.");
-}
-
-// ---- Current job ----
-
-function nameOf(agents, id) {
-  const agent = agents.find(one => one.id === id);
-  return agent ? agent.name : id;
-}
-
-function waitingFor(job, agents) {
-  if (job.status === "lesson_review" || job.status === "pack_review") return "you";
-  if (!job.waiting_for) return "nobody";
-  const [id, step] = String(job.waiting_for).split(":");
-  return step === "accept" ? `${nameOf(agents, id)} to accept the task` : nameOf(agents, id);
-}
-
-// Code's own record of why the job ended.
-function whyEnded(job, log) {
-  const found = log.find(m => m.job === job.id && m.sender === "code" && m.status === "event"
-                              && readContent(m.content)?.status);
-  return found ? found.reason : "see the activity log";
-}
-
-function buildJob(job, agents, why) {
-  if (!job) return [el("p", "No job yet.")];
-  const failed = job.tried_makers ?? [];
-  const hired = (role, id) => {
-    const note = role === "Worksheet Maker" && failed.includes(id) ? " (failed)" : "";
-    return el("li", `${role}: ${id ? nameOf(agents, id) + note : "not hired yet"}`);
-  };
-  const lines = [
-    el("p", `Job number: ${job.id}`),
-    el("p", `Goal: ${job.goal}`),
-    el("p", `Status: ${STATUS_WORDS[job.status] ?? job.status}`),
-    el("p", `Waiting for: ${waitingFor(job, agents)}`),
-    el("p", `Claude calls: ${job.claude_calls}`),
-    el("p", "Hired:"),
-    el("ul", null, hired("Worksheet Maker", job.maker), hired("Answer Checker", job.checker),
-       hired("Workload Balancer", job.balancer)),
-    el("p", "Makers that failed: "
-       + (failed.map(id => nameOf(agents, id)).join(", ") || "none"))
-  ];
-  if (why) lines.push(el("p", `Why: ${why}`));
-  return lines;
-}
-
-// ---- Lesson, worksheet, week and pack ----
-
-function buildLesson(job) {
-  const lesson = job?.lesson;
-  if (!lesson) return [el("p", "No lesson yet.")];
-  const lines = [el("p", `Pattern in the mistakes: ${lesson.pattern}`), el("h3", lesson.title)];
-  if (job.status !== "lesson_review") return [...lines, ...paragraphs(lesson.text)];
-  const box = el("textarea");
-  box.id = "lesson-text";
-  box.rows = 20;
-  box.cols = 90;
-  box.value = lesson.text ?? "";
-  const label = el("label", "Lesson text (you can edit it)");
-  label.htmlFor = box.id;
-  return [...lines, el("p", null, label), box, el("p", null,
-    parentButton("Save changes", "lesson", () => sendLesson(job.id, box.value, false)), " ",
-    parentButton("Approve lesson", "lesson", () => sendLesson(job.id, box.value, true)))];
-}
-
-function buildWorksheet(sheet) {
-  if (!sheet) return [el("p", "No worksheet yet.")];
-  const rows = sheet.questions.map(q =>
-    row([q.id, `${q.a} ${q.op} ${q.b}`, sheet.answer_key[q.id]]));
-  return [el("h3", "Worksheet"), table(["Question", "Sum", "Answer key"], rows)];
-}
-
-function buildWeek(week) {
-  if (!week) return [el("p", "No week plan yet.")];
-  const rows = DAYS.map(day => {
-    const blocks = week.blocks.filter(block => block.day === day);
-    const text = blocks.map(block => `${block.item}: ${block.minutes} minutes`).join(", ");
-    return row([day, text || "nothing"]);
-  });
-  return [el("h3", "Week"), table(["Day", "Plan"], rows)];
-}
-
-// The pack summary: The Mayor's newest accepted "pack" message for this job.
-function packSummary(job, log) {
-  const found = log.find(m => m.job === job.id && m.sender === "mayor" && m.type === "work"
-    && m.status !== "refused" && m.status !== "event" && readContent(m.content)?.kind === "pack");
-  return found ? readContent(found.content).summary : "not found in the log";
-}
-
-function buildPack(job, summary) {
-  if (job?.status !== "pack_review") return [];
-  return [el("h3", "Finished pack"), el("p", "Summary (put together by code):"), ...paragraphs(summary),
-    el("p", null,
-      parentButton("Approve pack", "decision", () => decidePack(job.id, true)), " ",
-      parentButton("Reject pack", "decision", () => decidePack(job.id, false)))];
-}
-
-// ---- Agents ----
-
-function buildAgents(agents) {
-  const rows = agents.map(agent => {
-    const runs = agent.status === "registered" ? "registered: cannot be hired" : agent.status;
-    const reviews = el("ul", null, ...agent.reviews.map(review =>
-      el("li", `job ${review.job}, by ${nameOf(agents, review.reviewer)}: ${review.text}`)));
-    const line = row([agent.name, agent.id, agent.skill, agent.owner, agent.can_send.join(", "),
-                      agent.score, runs, agent.sample ?? "", reviews]);
-    line.id = "agent-" + agent.id;
-    return line;
-  });
-  return [table(["Name", "Id", "Skill", "Owner", "May send", "Score", "Runs?", "Label",
-                 "Reviews"], rows)];
-}
-
-// ---- Activity log ----
-
-function localTime(time) {
-  const date = new Date(time);
-  return time && !isNaN(date) ? date.toLocaleString() : time ?? "";
-}
-
-// On a refused message the sender is only a claim.
-function who(message) {
-  if (message.status !== "refused") return message.sender ?? "";
-  const claim = message.sender ? `claims to be "${message.sender}"` : "no sender given";
-  return message.proven_signer ? `${claim}, signed by ${message.proven_signer}`
-                               : `${claim}, signature unknown`;
-}
-
-function logRow(message, open) {
-  const content = readContent(message.content);
-  const kind = typeof content?.kind === "string" ? `: ${content.kind}` : "";
-  const details = el("details", null, el("summary", (message.type ?? "unreadable") + kind),
-    el("div", content ? JSON.stringify(content, null, 1) : message.content ?? "no content"));
-  details.open = open;
-  const result = message.status === "refused" ? `refused: ${message.refusal ?? ""}`
-                                              : message.status;
-  const job = message.job ? `job ${message.job}` : "";
-  return row([localTime(message.time), job, who(message), message.receiver ?? "", details,
-              message.reason ?? "", result]);
-}
-
-// Rows are reused, so a new message never closes one the parent opened.
-function drawLog(log) {
-  if (!byId("log").firstChild) {
-    byId("log").append(table(["Time", "Job", "Who", "To whom", "What", "Why", "Result"], []));
-  }
-  const body = byId("log").querySelector("tbody");
-  log.forEach((message, place) => {
-    const key = JSON.stringify(message);
-    let kept = logRows.get(message.id);
-    if (!kept || kept.key !== key) {
-      const open = kept?.node.querySelector("details")?.open ?? false;
-      let node;
-      try {
-        node = logRow(message, open);
-      } catch {
-        node = row(["", "", "", "", "This row could not be shown.", "", ""]);
-      }
-      kept?.node.remove();
-      kept = {key, node};
-      logRows.set(message.id, kept);
-    }
-    if (body.children[place] !== kept.node) {
-      body.insertBefore(kept.node, body.children[place] ?? null);
-    }
-  });
-  while (body.children.length > log.length) body.lastElementChild.remove();
-}
-
-// ---- The Mayor's chat window ----
-
-function say(text, who = "Mayor") {
-  const list = byId("chat-log");
-  list.append(el("p", null, el("strong", who + ": "), text));
-  list.scrollTop = list.scrollHeight; // scrolls the messages only, not the page
-}
-
-// The one place that changes what the parent is looking at. It leaves focus alone.
-function openView(view) {
-  let id = {map: "h-agents", log: "h-log"}[view];
-  if (view === "house") id = job?.status === "lesson_review" ? "h-lesson" : "h-job";
-  if (String(view).startsWith("agent:")) id = "agent-" + String(view).slice("agent:".length);
-  if (id) byId(id)?.scrollIntoView();
-}
-
-// The only things a chat answer can make the page do.
-function act(action, value) {
-  if (action === "open") openView(value);
-  if (action === "theme" && (value === "day" || value === "night")) {
-    document.documentElement.dataset.theme = value;
-  }
-  if (action === "fill") applyFill(value);
-}
-
-function removeCard() {
-  const box = byId("chat-card");
-  if (box.contains(document.activeElement)) byId("chat-text").focus();
-  box.replaceChildren();
-}
-
-// A new card never takes focus, so someone who is typing cannot press it by accident.
-function showCard(label, lines, buttons) {
-  removeCard();
-  const card = el("div", null, el("p", label), ...lines, el("p", null, ...buttons));
-  card.role = "group";
-  card.ariaLabel = label;
-  byId("chat-card").append(card);
-}
-
-// A choice that sends something. A refusal leaves the card there.
-function choice(label, action, work) {
-  return parentButton(label, action, async () => {
-    const card = byId("chat-card").firstChild;
-    byId("chat-text").focus();
-    const result = await work();
-    if (!result) return;
-    say(result.message);
-    if (result.ok && card === byId("chat-card").firstChild) removeCard();
-  });
-}
-
-// A choice that only looks or asks, then goes back to the box.
-function look(label, action, work) {
-  return parentButton(label, action, () => {
-    byId("chat-text").focus();
-    work();
-  });
-}
-
-// What the form now holds, in words.
-function understood(field) {
-  if (field === "goal") return `Goal: ${byId("goal").value}`;
-  if (field === "daily_limit") return `At most ${byId("limit").value || "?"} minutes a day`;
-  const days = DAYS.map(day => `${day} ${byId("free-" + day).value || "?"}`);
-  return `Free minutes: ${days.join(", ")}`;
-}
-
-function showStartCard() {
-  asking = null;
-  showCard("Start this job?", Object.keys(QUESTIONS).map(field => el("p", understood(field))), [
-    choice("Start job", "start", startJob), " ",
-    look("Change something", "start", showChangeCard)]);
-  byId("chat-card").dataset.kind = "start";
-  updateButtons();
-}
-
-function showChangeCard() {
-  const names = {goal: "Goal", free_minutes: "Free time", daily_limit: "Daily limit"};
-  showCard("What do you want to change?", [], Object.keys(names).map(field =>
-    look(names[field], "start", () => {
-      removeCard();
-      asking = field;
-      say(QUESTIONS[field][0]);
-    })));
-  byId("chat-card").dataset.kind = "change";
-  updateButtons();
-}
-
-// The form was edited by hand: the card must not show old values.
-function refreshStartCard() {
-  if (byId("chat-card").dataset.kind === "start" && byId("chat-card").firstChild) showStartCard();
-}
-
-function nextQuestion() {
-  const next = Object.keys(QUESTIONS).find(field => !answered.has(field));
-  if (!next) {
-    const wasUp = byId("chat-card").dataset.kind === "start" && byId("chat-card").firstChild;
-    showStartCard();
-    if (!wasUp) say("Check the summary below, then choose Start job or Change something.");
-    return;
-  }
-  removeCard();
-  asking = next;
-  say(QUESTIONS[next][0]);
-}
-
-// Puts what the Mayor understood into the normal form. The parent still has to confirm.
-function applyFill(value) {
-  if (!value || job === undefined || OPEN_STATUSES.includes(job?.status)) return;
-  const minutes = n => Number.isInteger(n) && n >= 0 && n <= 1440;
-  const got = [];
-  if (typeof value.goal === "string" && value.goal.trim() && value.goal.length <= 500) {
-    byId("goal").value = value.goal;
-    got.push("goal");
-  }
-  const days = DAYS.filter(day => minutes(value.free_minutes?.[day]));
-  if (days.length) {
-    // The form starts with sample values, so the first answer clears the days not named.
-    if (!answered.has("free_minutes")) DAYS.forEach(day => { byId("free-" + day).value = 0; });
-    days.forEach(day => { byId("free-" + day).value = value.free_minutes[day]; });
-    got.push("free_minutes");
-  }
-  if (minutes(value.daily_limit)) {
-    byId("limit").value = value.daily_limit;
-    got.push("daily_limit");
-  }
-  if (!got.length) return;
-  for (const field of got) {
-    answered.add(field);
-    say(understood(field));
-  }
-  nextQuestion();
-}
-
-function showDecisionCard(id, status) {
-  if (status === "lesson_review") {
-    showCard("The lesson is ready.", [], [
-      choice("Approve lesson", "lesson", () => {
-        const box = byId("lesson-text"); // the text on the page, unsaved edits included
-        return box ? sendLesson(id, box.value, true) : undefined;
-      }), " ",
-      look("Read or edit it first", "lesson", () => openView("house"))]);
-  }
-  if (status === "pack_review") {
-    showCard("The pack is ready.", [], [
-      choice("Approve pack", "decision", () => decidePack(id, true)), " ",
-      choice("Reject pack", "decision", () => decidePack(id, false)), " ",
-      look("Look at it first", "decision", () => openView("house"))]);
-  }
-  byId("chat-card").dataset.kind = "decision";
-  updateButtons();
-}
-
-// Reacts once to each new job or status.
-function syncChat() {
-  if (!parentCode || job === undefined) return;
-  const now = job ? `${job.id}:${job.status}` : "none";
-  if (now === seenJob) return;
-  const first = seenJob === null;
-  seenJob = now;
-  removeCard();
-  const open = OPEN_STATUSES.includes(job?.status);
-  if (job && (open || !first)) say(STATUS_WORDS[job.status] ?? job.status);
-  if (open) {
-    asking = null;
-    showDecisionCard(job.id, job.status);
-  } else {
-    answered.clear();
-    nextQuestion();
-  }
-}
-
-async function sendChat() {
-  const box = byId("chat-text");
-  const text = box.value.trim();
-  if (!parentCode || !text) return;
-  show("chat-warn", "");
-  if (/^stop[\s.,;:!?]*$/i.test(text)) { // the same as the STOP button, even while waiting
-    box.value = "";
-    say(text, "You");
-    stopNetwork();
-    return;
-  }
-  if ([...text].length > 500) {
-    show("chat-warn", "That is over 500 characters. Please shorten it.");
-    return;
-  }
-  if (chatRequest) {
-    show("chat-warn", "The Mayor is still answering. Your text is kept.");
-    return;
-  }
-  box.value = "";
-  say(text, "You");
-  const mine = ++chatCount;
-  const sent = asking;
-  const request = chatRequest = new AbortController();
-  const timer = setTimeout(() => request.abort(), 100000); // the server may try 45 s twice
-  show("chat-thinking", "Thinking...");
-  let answer, ok;
-  try {
-    const reply = await postAsParent("/parent/chat", {text, asking: sent}, request.signal);
-    ok = reply.ok;
-    answer = await reply.json();
-  } catch {
-    answer = null;
-  }
-  clearTimeout(timer);
-  if (mine !== chatCount) return; // STOP was pressed meanwhile
-  chatRequest = null;
-  show("chat-thinking", "");
-  show("chat-warn", "");
-  if (!ok && !box.value) box.value = text; // not answered: the parent can send it again
-  if (!answer) {
-    say("No answer from the program. Check that it is running, then try again.");
-  } else if (!ok) {
-    say("Refused: " + (answer.refusal ?? "no reason given"));
-  } else {
-    if (answer.reply) say(answer.reply);
-    act(answer.action, answer.value);
-    if (answer.action === "none" && sent && sent === asking) say(QUESTIONS[sent][1]);
-  }
-}
-
-// Enter sends, Shift+Enter is a new line. Arrows go to the card only when the box is empty.
-function boxKey(event) {
-  if (event.isComposing) return;
-  if (event.key === "Enter" && !event.shiftKey) {
-    event.preventDefault();
-    if (!event.repeat) sendChat();
-  } else if ((event.key === "ArrowUp" || event.key === "ArrowDown") && !event.target.value) {
-    const buttons = byId("chat-card").querySelectorAll("button:not(:disabled)");
-    const found = buttons[event.key === "ArrowUp" ? buttons.length - 1 : 0];
-    if (found) {
-      event.preventDefault();
-      found.focus();
-    }
-  }
-}
-
-function cardKey(event) {
-  const buttons = [...byId("chat-card").querySelectorAll("button:not(:disabled)")];
-  const at = buttons.indexOf(event.target);
-  const step = {ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1}[event.key];
-  if (step) {
-    event.preventDefault();
-    buttons[(at + step + buttons.length) % buttons.length]?.focus();
-  } else if (event.key === "Escape") {
-    byId("chat-text").focus();
-  } else if (event.key === "Enter" || event.key === " ") {
-    // A held key never presses; with text in the box nothing is chosen.
-    if (event.repeat) {
-      event.preventDefault();
-    } else if (byId("chat-text").value) {
-      event.preventDefault();
-      byId("chat-text").focus();
-    }
-  }
-}
-
-function toggleChat() {
-  const body = byId("chat-body");
-  body.hidden = !body.hidden;
-  byId("chat-toggle").textContent = body.hidden ? "Open" : "Hide";
-  byId("chat-toggle").ariaExpanded = String(!body.hidden);
-}
-
-// ---- Keeping the page up to date ----
-
-function draw(state, agents) {
-  job = state.job;
-  const ended = job && (job.status === "failed" || job.status === "stopped");
-  const why = ended ? whyEnded(job, state.log) : "";
-  const summary = job?.status === "pack_review" ? packSummary(job, state.log) : "";
-  const names = agents.map(agent => [agent.id, agent.name]);
-
-  show("login", String(state.login));
-  show("network", state.stopped ? "stopped" : "running");
-  redraw("job", [job && [job.id, job.goal, job.status, job.waiting_for, job.claude_calls,
-                         job.maker, job.checker, job.balancer, job.tried_makers], names, why],
-         () => buildJob(job, agents, why));
-  redraw("lesson", job && [job.id, job.status, job.lesson], () => buildLesson(job));
-  redraw("worksheet", job?.worksheet ?? null, () => buildWorksheet(job?.worksheet));
-  redraw("week", job?.week ?? null, () => buildWeek(job?.week));
-  redraw("pack", job && [job.id, job.status, summary], () => buildPack(job, summary));
-  redraw("agents", agents, () => buildAgents(agents));
-  drawLog(state.log);
-  updateButtons();
-  syncChat();
-}
-
-async function getJson(path) {
-  const reply = await fetch(path, {signal: AbortSignal.timeout(10000)});
-  if (!reply.ok) throw new Error("bad reply");
-  return reply.json();
-}
-
-// The next round is only booked when this one is over, so requests never overlap.
-async function poll() {
-  try {
-    const state = await getJson("/state");
-    const agents = await getJson("/agents");
-    draw(state, agents);
-    show("connection", "");
-  } catch {
-    show("connection", "Cannot reach the program. What you see may be out of date. Trying again.");
-  }
-  setTimeout(poll, 1000);
-}
-
-byId("start").addEventListener("click", startJob);
-byId("stop").addEventListener("click", stopNetwork);
-byId("chat-send").addEventListener("click", () => { sendChat(); byId("chat-text").focus(); });
-byId("chat-text").addEventListener("keydown", boxKey);
-byId("chat-card").addEventListener("keydown", cardKey);
-byId("chat-toggle").addEventListener("click", toggleChat);
-for (const id of ["goal", "limit", ...DAYS.map(day => "free-" + day)]) {
-  byId(id).addEventListener("input", refreshStartCard);
-}
-window.addEventListener("hashchange", readCode);
-readCode();
-updateButtons();
-poll();
+<!-- include story.js -->
+<!-- include main.js -->
+<!-- include village.js -->
+<!-- include hall.js -->
+<!-- include chat.js -->
+startPage();
 </script>
 </body>
 </html>

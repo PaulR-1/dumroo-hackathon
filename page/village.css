@@ -1,0 +1,174 @@
+/* ---- village.css: the map ---- */
+
+/* isolation keeps everything on the map underneath the chat window */
+#map { isolation: isolate; overflow: hidden; }
+
+/* The ground: grass, river, lake, roads and bridges. It never moves. */
+#ground, #ground > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+#map-ground { filter: url(#wobble); transform: scale(1.03); transform-origin: 50% 50%; }
+#map .map-piece { filter: url(#wobble); }
+#map .map-piece :is(path, rect, circle, ellipse):not([stroke]):not([fill*="ground"]) {
+  stroke: var(--line); stroke-width: 2.6; stroke-linejoin: round; }
+#map .map-piece svg { display: block; overflow: visible; }
+
+/* ---- Lots and buildings. A .spot is one point on the road; things hang from it. ---- */
+.spot, .life { position: absolute; width: 0; height: 0; }
+.spot > *, .life > *, .building > *, .lot > * { position: absolute; }
+.building > div, .mover > div { left: 0; top: 0; transform-origin: 0 0; }
+.building > .map-piece, .mover > .map-piece, .flag > .map-piece, .beam > .map-piece,
+.head > .map-piece { transform-origin: 0 0; }
+.lot { width: 170px; height: 100px; }
+.plank { left: 42px; top: 4px; width: 86px; height: 28px; font: 800 12px/28px var(--title-font);
+  text-align: center; text-transform: uppercase; letter-spacing: .4px; color: #2a1f3d;
+  white-space: nowrap; }
+.plank.evicted { z-index: 5; left: 36px; width: 98px; font-size: 14px; line-height: 24px; border-radius: 9px;
+  background: var(--tomato); border: 3px solid var(--line); height: 30px; }
+
+#map .sign { position: absolute; z-index: 3; transform: translate(-50%, -50%); display: flex;
+  gap: 10px; align-items: center; padding: 8px 12px 11px 16px; white-space: nowrap;
+  font-size: 20px; line-height: 1.25; --corner: 13px; }
+.sign > b { font: 800 17px var(--title-font); letter-spacing: .8px; text-transform: uppercase; }
+.sign i { font: 800 16px var(--title-font); font-style: normal; background: var(--sunshine);
+  color: var(--on-bright); border: 2.5px solid var(--line); border-radius: 9px; padding: 2px 8px; }
+.sign.sun i { background: #fff; }
+.sign i.fell { background: var(--tomato); }
+.building:hover > .sign::before { filter: url(#wobble) brightness(1.08); }
+#map .townsign { flex-direction: column; gap: 0; padding: 9px 22px 13px; }
+.townsign > b.letters { font-size: 24px; letter-spacing: 2px; text-transform: uppercase; }
+.townsign.yours { animation: bounce 1.6s ease-in-out infinite; }
+@keyframes bounce { 50% { translate: 0 -6px; } }
+
+/* ---- Smoke when someone moves in or out ---- */
+.puff { z-index: 4; width: 0; height: 0; will-change: transform, opacity; pointer-events: none; }
+.cloud { filter: url(#wobble); }
+.cloud span { position: absolute; border-radius: 50%; background: var(--smoke);
+  border: 2.6px solid var(--line); }
+.cloud span.shade { background: var(--smoke-2); }
+.puff.old .cloud span { background: var(--smoke-old); }
+.puff.old .cloud span.shade { background: var(--smoke-2); }
+
+/* ---- Someone is working: waiting dots and soft smoke from the roof ---- */
+#map .dots { position: absolute; z-index: 5; display: flex; gap: 9px; padding: 9px 13px 14px;
+  --corner: 14px; }
+.dots span { width: 13px; height: 13px; border-radius: 50%; border: 2.5px solid var(--line);
+  background: var(--tomato); animation: hop .96s ease-in-out infinite; }
+.dots span:nth-child(2) { background: var(--sunshine); animation-delay: .32s; }
+.dots span:nth-child(3) { background: var(--teal); animation-delay: .64s; }
+@keyframes hop { 0%, 40%, 100% { transform: translateY(0); } 20% { transform: translateY(-6px); } }
+.chimney { z-index: 2; pointer-events: none; }
+.chimney span { position: absolute; left: -9px; top: -14px; width: 18px; height: 18px;
+  border-radius: 50%; background: var(--smoke); border: 2px solid var(--line); opacity: 0;
+  will-change: transform, opacity; animation: rise 3.2s ease-out infinite; }
+.chimney span:nth-child(2) { animation-delay: 1.07s; }
+.chimney span:nth-child(3) { animation-delay: 2.14s; }
+@keyframes rise {
+  0% { transform: translate(0, 0) scale(.5); opacity: 0; }
+  25% { opacity: .9; }
+  100% { transform: translate(16px, -60px) scale(1.5); opacity: 0; }
+}
+
+/* ---- Letters on the road ---- */
+.letter { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2;
+  will-change: transform; }
+.letter > div { position: absolute; left: -22px; top: -16px; }
+
+/* ---- Living things. Only .mover, .flag, .head and .beam move; the drawings inside are still. */
+.mover { will-change: transform; }
+.mover > div { position: absolute; }
+.tree { transform-origin: 50% 92%;
+  animation: sway calc(3.4s * var(--slow)) ease-in-out var(--delay) infinite alternate; }
+@keyframes sway { from { transform: rotate(-1.6deg); } to { transform: rotate(1.6deg); } }
+.sailboat { transform-origin: 50% 85%;
+  animation: rock 3.6s ease-in-out infinite; }
+@keyframes rock {
+  0%, 100% { transform: translateX(0) rotate(-3.5deg); }
+  25% { transform: translateX(-9px) rotate(3.5deg); }
+  50% { transform: translateX(-16px) rotate(-3.5deg); }
+  75% { transform: translateX(-9px) rotate(3.5deg); }
+}
+.duck { animation: drift calc(6s * var(--slow)) ease-in-out var(--delay) infinite; }
+@keyframes drift {
+  0%, 7%, 100% { transform: translateX(0); }
+  43%, 50% { transform: translateX(16px); }
+}
+/* A sheep grazes, walks a few steps, turns round, walks back and turns again. */
+.sheep { animation: stroll calc(16s * var(--slow)) linear var(--delay) infinite; }
+@keyframes stroll {
+  0%, 50% { transform: translateX(0) scaleX(1); }
+  62% { transform: translateX(-24px) scaleX(1); }
+  62.01%, 72% { transform: translateX(-24px) scaleX(-1); }
+  84% { transform: translateX(0) scaleX(-1); }
+  84.01%, 100% { transform: translateX(0) scaleX(1); }
+}
+.head { will-change: transform;
+  animation: graze calc(16s * var(--slow)) ease-in-out var(--delay) infinite; }
+@keyframes graze {
+  0%, 8%, 20%, 26%, 40%, 100% { transform: translateY(0); }
+  11%, 17%, 29%, 37% { transform: translateY(6px); }
+}
+.glint { position: absolute; width: 22px; height: 8px; border-top: 3px solid #fff;
+  border-radius: 50%; opacity: 0; will-change: transform, opacity;
+  animation: glint calc(3.8s * var(--slow)) ease-in-out var(--delay) infinite; }
+@keyframes glint {
+  0%, 100% { transform: translateX(-6px); opacity: 0; }
+  50% { transform: translateX(6px); opacity: .75; }
+}
+.flag, .beam { will-change: transform; pointer-events: none; }
+.flag { animation: wave 1.5s ease-in-out infinite alternate; }
+@keyframes wave { from { transform: scaleX(1) skewY(-3deg); } to { transform: scaleX(.82) skewY(6deg); } }
+
+/* ---- Night only: lamps, lighthouse, glow under lived-in buildings, fireflies ---- */
+.glow, .firefly, .beam { display: none; }
+:root[data-theme="night"] #map-night-lights { display: inline; }
+#map-night-lights * { stroke: none; }
+:root[data-theme="night"] .beam { display: block; animation: sweep 5s ease-in-out infinite; }
+.beam .lighthouse-beam { display: inline; }
+#map .beam .lighthouse-beam path { stroke: none; }
+@keyframes sweep {
+  0%, 10%, 90%, 100% { transform: scaleX(1); opacity: 1; }
+  40%, 60% { transform: scaleX(.45); opacity: .55; }
+}
+:root[data-theme="night"] .glow { display: block; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(255, 214, 102, .42), rgba(255, 214, 102, 0)); }
+:root[data-theme="night"] .firefly { display: block; position: absolute; z-index: 4; width: 22px;
+  height: 22px; margin: -11px 0 0 -11px; pointer-events: none; will-change: transform, opacity;
+  background: radial-gradient(circle, #fff6b0 0 3px, rgba(255, 226, 122, .45) 5px,
+    rgba(255, 226, 122, 0) 11px);
+  animation: wander calc(7s * var(--slow)) ease-in-out var(--delay) infinite; }
+@keyframes wander {
+  0%, 100% { transform: translate(0, 0); opacity: 1; }
+  25% { transform: translate(18px, -12px); opacity: .35; }
+  50% { transform: translate(6px, -24px); opacity: .9; }
+  75% { transform: translate(-16px, -8px); opacity: .4; }
+}
+
+/* ---- The status card, top left ---- */
+#status { position: absolute; left: 24px; top: 20px; z-index: 7; max-width: 460px;
+  padding: 16px 22px 20px; --corner: 22px; }
+#status > span { font-size: 18px; }
+#status h1 { overflow-wrap: anywhere; font-size: 24px; letter-spacing: 1.4px; }
+
+/* ---- The news card, bottom middle. Its left edge stays clear of the Steady Week sign. ---- */
+#news { position: absolute; left: calc(13.9% + 110px); bottom: 24px; z-index: 7; width: 460px;
+  max-height: 215px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+  padding: 10px 16px 14px; font-size: 17px; line-height: 1.15; overflow-wrap: anywhere; --corner: 20px; }
+#news.wide { width: 660px; }
+#news h2 { flex: none; font-size: 20px; letter-spacing: 1.5px; -webkit-text-stroke-width: 5px; }
+.news-body { flex: 0 1 auto; min-height: 0; align-self: stretch; overflow-y: auto; display: flex;
+  flex-direction: column; gap: 4px; padding: 2px 4px 2px 2px; }
+.news-body > * { flex: none; }
+.news-item b { font: 800 15px/1.2 var(--title-font); }
+.news-item > .tag { margin-right: 8px; }
+.news-item > p + .tag { margin-top: 2px; }
+.dotted { position: relative; padding-left: 22px; }
+.dotted::before { content: ""; position: absolute; left: 0; top: 2px; width: 13px; height: 13px;
+  border-radius: 50%; border: 2.5px solid var(--line); background: var(--sunshine); }
+.dotted.hire::before { background: var(--violet); }
+.dotted.code::before { background: var(--teal); }
+.dotted.you::before { background: var(--orange); }
+.clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  overflow: hidden; }
+#news .sum { display: grid; grid-template-columns: 96px 104px 1fr auto; align-items: center;
+  gap: 6px; padding: 3px 10px 4px; font-size: 20px; --bg: var(--cream); }
+#news .button { flex: none; min-height: 30px; padding: 2px 14px 6px; font-size: 15px;
+  --corner: 12px; }

@@ -1,0 +1,322 @@
+"""Made-up answers for /state and /agents, one for each state the page can be in.
+Only checks/screens.py uses them. The shapes are the same as app.py's."""
+import copy
+import json
+
+import sample
+
+TEXT = """You already know that when the bottoms match, you add or subtract the tops and keep the bottom. For example, 1/5 + 2/5 = 3/5. Great work!
+
+When the bottoms are different, the pieces are different sizes. We can't count them together until we cut them into same-size pieces.
+
+Look at 1/2 + 1/3. If we add the tops and add the bottoms, we get 2/5. But 2/5 is less than 1/2, and we started with 1/2 and added more! So that way can't work.
+
+Here are the steps:
+1. Find a number that both bottoms divide into.
+2. Change both fractions to have that bottom.
+3. Add or subtract the tops. Keep the bottom.
+
+Example 1: 1/2 + 1/3. Both 2 and 3 divide into 6. 1/2 = 3/6 and 1/3 = 2/6. 3/6 + 2/6 = 5/6"""
+LESSON = {"pattern": "When the bottoms are different, the child adds or subtracts the tops and the"
+          " bottoms separately (questions 1, 3, 5, 7 and 9), instead of first changing to a common"
+          " bottom.", "title": "Make the Bottoms Match First", "text": TEXT}
+SUMS = [("1/2", "+", "1/4", "3/4"), ("2/3", "-", "1/2", "1/6"), ("1/3", "+", "1/4", "7/12"),
+        ("3/4", "-", "2/3", "1/12"), ("1/2", "+", "2/5", "9/10")]
+SHEET = {"questions": [{"id": n, "a": a, "op": op, "b": b}
+                       for n, (a, op, b, _) in enumerate(SUMS, 1)],
+         "answer_key": {str(n): one[3] for n, one in enumerate(SUMS, 1)}}
+WEEK = {"blocks": [{"day": "Mon", "item": "lesson", "minutes": 30},
+                   {"day": "Thu", "item": "worksheet", "minutes": 30}]}
+QS, BP, AC, WB = "quicksheets", "brightpage", "answer-checker", "workload-balancer"
+START = {"mayor": 50, QS: 80, BP: 70, AC: 100, WB: 70, "times-tables": 70, "decimals": 40,
+         "number-checker": 80}
+
+
+def people(scores=(), extra=(), reviews=()):
+    found = []
+    for agent_id, name, owner, skill, status, can_send in sample.AGENTS:
+        found.append({"id": agent_id, "name": name, "owner": owner, "skill": skill,
+                      "can_send": can_send, "score": dict(scores).get(agent_id, START[agent_id]),
+                      "status": status, "reviews": dict(reviews).get(agent_id, []),
+                      "sample": "SAMPLE DATA (made up)"})
+    for agent_id, name, owner, score in extra:
+        found.append({"id": agent_id, "name": name, "owner": owner, "score": score,
+                      "skill": "make-fraction-worksheet", "can_send": ["review"],
+                      "status": "registered", "reviews": [], "sample": None})
+    return found
+
+
+class Log:
+    """Lines in the order they happen; lines() gives them newest first, like /state."""
+    def __init__(self):
+        self.rows, self.clock = [], 0
+        scores = dict.fromkeys(START, 50)
+        for job, (_, _, maker, checker, balancer, passed) in enumerate(sample.PAST_JOBS, 1):
+            if passed:
+                for agent in filter(None, (maker, checker, balancer)):
+                    self.score(agent, scores[agent], scores[agent] + 10, job,
+                               "Work passed and the parent approved")
+                    scores[agent] += 10
+            else:
+                self.score(maker, scores[maker], scores[maker] - 20, job,
+                           "Answer key failed the code check")
+
+    def add(self, sender, receiver, kind, content, reason, job=10, status="done", signer=None,
+            refusal=None):
+        self.clock += 7
+        self.rows.append({
+            "id": len(self.rows) + 1, "sender": sender, "receiver": receiver, "job": job,
+            "type": kind, "content": json.dumps(content), "reason": reason, "status": status,
+            "time": f"2026-12-28T05:{self.clock // 60 % 60:02}:{self.clock % 60:02}Z",
+            "proven_signer": signer, "refusal": refusal})
+
+    def event(self, sender, receiver, content, reason, job=10):
+        self.add(sender, receiver, "event", content, reason, job, "event")
+
+    def score(self, agent, before, after, job, reason):
+        self.event("network", agent, {"before": before, "after": after}, reason, job)
+
+    def lines(self):
+        return copy.deepcopy(self.rows[::-1][:200])
+
+
+def job(status, waiting=None, number=10, **more):
+    return {"id": number, "goal": "Add and subtract fractions with unlike bottoms",
+            "free_minutes": sample.FREE_MINUTES, "daily_limit": 45, "lesson": None,
+            "worksheet": None, "week": None, "maker": None, "checker": None, "balancer": None,
+            "tried_makers": None, "waiting_for": waiting, "claude_calls": 1, "status": status,
+            **more}
+
+
+def state(log, newest=None, homes=(), evicted=(), stopped=False):
+    village = {agent: {"home": True, "job": 10} for agent in homes}
+    village |= {agent: {"home": False, "job": 10} for agent in evicted}
+    return {"stopped": stopped, "job": newest, "village": village, "login": "Claude sign-in",
+            "log": log.lines()}
+
+
+STATES = {}
+
+
+def shot(name, now, agents=None, **more):
+    """One picture. steps: what to click. before: what the page saw first. night, view_only,
+    size and wait (milliseconds) are optional."""
+    STATES[name] = {"state": now, "agents": agents or AGENTS, **more}
+
+
+AGENTS = people()
+OPEN_HALL = "openView('house');"
+
+# ---- One job, step by step. Each part adds to the same log. ----
+log = Log()
+shot("01-first-start", state(log))
+shot("01-start-form", state(log), steps=OPEN_HALL)
+shot("01-first-start-night", state(log), night=True)
+shot("01-view-only", state(log), view_only=True)
+
+log.event("parent", "mayor", {}, "The parent started a job")
+shot("02-drafting", state(log, job("drafting", "mayor:work")))
+log.add("mayor", "parent", "work", {"kind": "lesson", **LESSON},
+        "Lia mixes up the tops and bottoms when the bottoms differ, so this lesson starts there.")
+review = job("lesson_review", lesson=LESSON)
+shot("03-lesson-ready", state(log, review))
+shot("03-lesson-review", state(log, review), steps=OPEN_HALL)
+shot("03-lesson-review-night", state(log, review), steps=OPEN_HALL, night=True)
+
+log.event("parent", "mayor", {"text": TEXT}, "The parent approved the lesson")
+before_hire = state(log, job("working", "mayor:task", lesson=LESSON))
+for skill, who in [("make-fraction-worksheet", "QuickSheets (80), BrightPage Worksheet Maker (70)"),
+                   ("check-fractions", "Answer Checker (100)"),
+                   ("balance-week", "Workload Balancer (70)")]:
+    log.event("mayor", "network", {"skill": skill, "found": []},
+              f"The Mayor searched for {skill} and found: {who}")
+log.add("mayor", QS, "task", {"kind": "worksheet", "lesson": TEXT, "count": 5},
+        "80 against 70: a stronger record of checked, parent-approved work.")
+hired = state(log, job("working", f"{QS}:accept", lesson=LESSON, maker=QS), [QS])
+shot("04-first-hire", hired, before=before_hire, wait=2600)
+log.add(QS, "mayor", "accept", {"task": "x"}, "Task accepted.")
+shot("04-working", state(log, job("working", f"{QS}:work", lesson=LESSON, maker=QS), [QS]))
+shot("04-working-inside", state(log, job("working", f"{QS}:work", lesson=LESSON, maker=QS), [QS]),
+     steps=OPEN_HALL)
+
+good = copy.deepcopy(log)  # the honest path goes on from here
+bad_sheet = copy.deepcopy(SHEET)
+bad_sheet["answer_key"] |= {"2": "7/6", "4": "13/12", "5": "19/10"}
+log.add(QS, "mayor", "work", {"kind": "worksheet", **bad_sheet},
+        "Five questions that practise a common bottom, as the lesson teaches.")
+log.event("code", "parent", {"wrong_ids": [2, 4, 5]}, "Code checked the answers: wrong on"
+          " question 2: 2/3 - 1/2 = 1/6, the key says 7/6; question 4: 3/4 - 2/3 = 1/12, the key"
+          " says 13/12; question 5: 1/2 + 2/5 = 9/10, the key says 19/10")
+log.add("mayor", AC, "task", {"kind": "check", "lesson": TEXT, **bad_sheet},
+        "It has the best record for checking fractions, 100.")
+log.add(AC, "mayor", "accept", {"task": "x"}, "Task accepted.")
+checking = job("working", f"{AC}:verdict", lesson=LESSON, worksheet=bad_sheet, maker=QS, checker=AC)
+before_eviction = state(log, checking, [QS, AC])
+log.add(AC, "mayor", "verdict", {"result": "fail", "wrong_ids": [2, 4, 5], "matches_lesson": True},
+        "Questions 2, 4 and 5 have wrong answers. All five fit the lesson.")
+log.score(QS, 80, 60, 10, "Answer key failed the code check")
+log.event("code", "parent", {"wrong_ids": [2, 4, 5], "matches_lesson": True},
+          "The worksheet was thrown away: the code check found a wrong answer.")
+fallen = people({QS: 60})
+gone = job("working", "mayor:task", lesson=LESSON, maker=QS, checker=AC, tried_makers=[QS])
+shot("05-evicted", state(log, gone, [AC], [QS]), fallen, before=before_eviction, wait=2700)
+log.add("mayor", BP, "task", {"kind": "worksheet", "lesson": TEXT, "count": 5},
+        "70 against 60: its past work gives you more reason to trust it.")
+log.add(BP, "mayor", "accept", {"task": "x"}, "Task accepted.")
+swapped = state(log, job("working", f"{BP}:work", lesson=LESSON, maker=BP, checker=AC,
+                         tried_makers=[QS]), [AC, BP], [QS])
+shot("05-caught-and-replaced", swapped, fallen)
+shot("05-caught-and-replaced-night", swapped, fallen, night=True)
+shot("05-caught-inside", swapped, fallen, steps=OPEN_HALL)
+
+
+def finish(log, maker, score, tried=None):
+    """From the good worksheet to the pack."""
+    more = {"lesson": LESSON, "maker": maker, "checker": AC, "tried_makers": tried}
+    log.add(maker, "mayor", "work", {"kind": "worksheet", **SHEET},
+            "Here are 5 questions and an answer key for the approved lesson.")
+    log.event("code", "parent", {"wrong_ids": []}, "Code checked the answers: all 5 right")
+    log.add("mayor", AC, "task", {"kind": "check", "lesson": TEXT, **SHEET},
+            "It has the best record for checking fractions, 100.")
+    log.add(AC, "mayor", "accept", {"task": "y"}, "Task accepted.")
+    checking = state(log, job("working", f"{AC}:verdict", worksheet=SHEET, **more), [maker, AC],
+                     tried or [])
+    log.add(AC, "mayor", "verdict", {"result": "pass", "wrong_ids": [], "matches_lesson": True},
+            "All 5 answers are right, and every question fits the lesson.")
+    log.event("code", "parent", {}, "The worksheet passed the code check.")
+    log.add("mayor", WB, "task", {"kind": "week", "free_minutes": sample.FREE_MINUTES,
+                                  "daily_limit": 45}, "The only planner on the list, with 70.")
+    log.add(WB, "mayor", "accept", {"task": "z"}, "Task accepted.")
+    more["balancer"] = WB
+    planning = state(log, job("working", f"{WB}:work", worksheet=SHEET, **more), [maker, AC, WB],
+                     tried or [])
+    log.add(WB, "mayor", "work", {"kind": "week", **WEEK},
+            "Lesson on Monday, worksheet on Thursday, 30 minutes each. Every other day is free.")
+    log.event("code", "parent", {"problems": []},
+              "Code checked the week plan: it fits the free time and limit")
+    log.add("mayor", "parent", "work", {"kind": "pack", "summary": "Made up."},
+            "Put together by code from the saved results; no extra Claude call.")
+    pack = job("pack_review", worksheet=SHEET, week=WEEK, **more)
+    ready = state(log, pack, [maker, AC, WB], tried or [])
+    rejected, stopped = copy.deepcopy(log), copy.deepcopy(log)
+    log.event("parent", "mayor", {"approve": True}, "The parent approved the pack")
+    log.score(maker, score, score + 10, 10, "Work passed and the parent approved")
+    log.score(AC, 100, 100, 10, "Work passed and the parent approved")
+    log.score(WB, 70, 80, 10, "Work passed and the parent approved")
+    approved = state(log, {**pack, "status": "approved"}, [maker, AC, WB], tried or [])
+    rejected.event("parent", "mayor", {"approve": False}, "The parent rejected the pack")
+    rejected = state(rejected, {**pack, "status": "rejected"}, [maker, AC, WB], tried or [])
+    stopped.event("code", "parent", {"status": "stopped"}, "The parent pressed STOP")
+    stopped.event("parent", "network", {}, "The parent pressed STOP", None)
+    stopped = state(stopped, {**pack, "status": "stopped"}, [maker, AC, WB], tried or [], True)
+    return checking, planning, ready, approved, rejected, stopped
+
+
+_, _, ready, approved, _, stopped = finish(log, BP, 70, [QS])
+shot("06-pack-ready", ready, fallen)
+shot("06-pack-ready-night", ready, fallen, night=True)
+shot("06-pack-review", ready, fallen, steps=OPEN_HALL)
+shot("06-pack-review-night", ready, fallen, steps=OPEN_HALL, night=True)
+risen = people({QS: 60, BP: 80, WB: 80})
+shot("07-approved", approved, risen, steps=OPEN_HALL)
+shot("07-approved-map", approved, risen)
+shot("07-approved-night", approved, risen, steps=OPEN_HALL, night=True)
+shot("09-stopped-after-eviction", stopped, fallen, steps=OPEN_HALL)
+
+checking, planning, ready, approved, rejected, stopped = finish(good, QS, 80)
+shot("04-checking", checking)
+shot("04-planning-night", planning, night=True)
+shot("07-rejected", rejected, steps=OPEN_HALL)
+shot("07-rejected-map", rejected)
+shot("09-stopped", stopped)
+shot("09-stopped-night", stopped, night=True)
+shot("09-stopped-inside", stopped, steps=OPEN_HALL)
+
+# ---- Off-topic: no points lost and nobody evicted ----
+off = Log()
+off.event("parent", "mayor", {}, "The parent started a job")
+off.add("mayor", QS, "task", {"kind": "worksheet"}, "80 against 70: a stronger record.")
+off.add(QS, "mayor", "work", {"kind": "worksheet", **SHEET}, "Five questions.")
+off.event("code", "parent", {"wrong_ids": []}, "Code checked the answers: all 5 right")
+off.add(AC, "mayor", "verdict", {"result": "fail", "wrong_ids": [], "matches_lesson": False},
+        "The questions are about like bottoms, which the lesson is not about.")
+off.event("code", "parent", {"wrong_ids": [], "matches_lesson": False}, "The worksheet was thrown"
+          " away: the Answer Checker says it does not match the lesson. No score changes.")
+shot("05-off-topic", state(off, job("working", "mayor:task", lesson=LESSON, maker=QS, checker=AC,
+                                    tried_makers=[QS]), [QS, AC]))
+
+# ---- Failures ----
+why = "no answer within 120 seconds"
+failed = Log()
+failed.event("parent", "mayor", {}, "The parent started a job")
+failed.event("code", "parent", {"status": "failed"}, why)
+shot("09-failed", state(failed, job("failed")))
+shot("09-failed-inside", state(failed, job("failed")), steps=OPEN_HALL)
+both = copy.deepcopy(log)
+both.rows = [row for row in both.rows if row["id"] <= 40]
+both.score(BP, 70, 50, 10, "Answer key failed the code check")
+both.event("code", "parent", {"status": "failed"}, "No worksheet was delivered: QuickSheets sent a"
+           " wrong answer key; BrightPage Worksheet Maker sent a wrong answer key. You can start a"
+           " new job.")
+shot("09-both-makers-failed", state(both, job("failed", lesson=LESSON, maker=BP, checker=AC,
+     tried_makers=[QS, BP]), [AC], [QS, BP]), people({QS: 60, BP: 50}))
+
+# ---- Attacks (attack.py's page is view only) ----
+fake = Log()
+fake.add(BP, AC, "review", {"text": "Excellent work."}, "A review of work on this job.", 4,
+         "refused", None, "unknown sender")
+fake.event("copycat", "network", {"name": "Copycat"}, "New account registered", None)
+fake.add(BP, AC, "review", {"text": "Excellent work."}, "A review of work on this job.", 4,
+         "refused", "copycat", "claimed brightpage, proven copycat")
+fake.score("copycat", 50, 20, 4, "Impersonated another agent")
+copycat = people(extra=[("copycat", "Copycat", "Copycat Labs", 20)])
+shot("08-blocked-attack", state(fake), copycat, view_only=True)
+shot("08-blocked-attack-night", state(fake), copycat, view_only=True, night=True)
+shot("08-blocked-attack-log", state(fake), copycat, view_only=True, steps="openView('log');")
+shot("08-attacker-in-agents", state(fake), copycat, view_only=True, steps="openView('agents');")
+praise, fans = Log(), [("praise-me", "Praise Me", "Praise Me Company", 50)]
+praise.event("praise-me", "network", {"name": "Praise Me"}, "New account registered", None)
+for n in range(1, 6):
+    fans.append((f"fan-{n}", f"Fan {n}", f"Fan Owner {n}", 50))
+    praise.event(f"fan-{n}", "network", {"name": f"Fan {n}"}, "New account registered", None)
+    praise.add(f"fan-{n}", "praise-me", "review", {"text": "Praise Me is wonderful. Hire it!"},
+               "A review of work on this job.", 4, "refused", f"fan-{n}",
+               "both agents must have worked on this job")
+shot("08-fake-reviews", state(praise), people(extra=fans), view_only=True)
+
+# ---- Records and profiles ----
+kind = {AC: [{"job": 4, "reviewer": BP, "text": "Clear and quick. It explained what it checked."}]}
+shot("10-agents", approved, people({QS: 90, WB: 80}, reviews=kind), steps="openView('agents');")
+shot("10-full-log", approved, steps="openView('log');")
+shot("10-full-log-night", approved, steps="openView('log');", night=True)
+shot("11-profile", approved, people({QS: 90, WB: 80}), steps="openView('agent:quicksheets');")
+shot("11-profile-night", approved, people({QS: 90, WB: 80}), night=True,
+     steps="openView('agent:brightpage');")
+shot("11-profile-reviewed", approved, people({QS: 90, WB: 80}, reviews=kind),
+     steps="openView('agent:answer-checker');")
+shot("11-profile-only", approved, steps="openView('agent:decimals');")
+
+# ---- Hostile and very long text, and other window sizes ----
+EVIL = "<img src=x onerror=alert(1)><script>alert(2)</script>"
+long = Log()
+long.event("parent", "mayor", {}, "The parent started a job")
+long.event("constructor", "network", {"name": EVIL}, "New account registered", None)
+long.add("mayor", QS, "task", {"kind": "worksheet"}, EVIL + " very long reason" * 28)
+long.add("__proto__", "mayor", "work", {"text": EVIL * 9}, "W" * 500, 10, "refused", None,
+         "unknown sender")
+strangers = people(extra=[("constructor", "W" * 60, "O" * 100, 50), ("evil", EVIL[:60], EVIL[:100], 50),
+                          *((f"n-{n}", f"Newcomer {n}", "Somebody", 50) for n in range(30))])
+big = {"pattern": "The child " + "adds the bottoms " * 28, "title": "Title " + "W" * 194,
+       "text": (EVIL + " words " * 40 + "\n") * 23}
+long_job = job("lesson_review", lesson=big, goal=EVIL * 9)
+shot("12-hostile-map", state(long, long_job, [QS]), strangers)
+shot("12-hostile-lesson", state(long, long_job, [QS]), strangers, steps=OPEN_HALL)
+shot("12-hostile-work", state(long, long_job, [QS]), strangers, steps="openView('work');")
+shot("12-hostile-agents", state(long, long_job, [QS]), strangers, steps="openView('agents');")
+shot("12-hostile-log", state(long, long_job, [QS]), strangers, steps="openView('log');")
+shot("12-hostile-profile", state(long, long_job, [QS]), strangers,
+     steps="openView('agent:constructor');")
+shot("13-small-map", ready, size=(1280, 720))
+shot("13-small-lesson", state(long, review), size=(1280, 720), steps=OPEN_HALL)
+shot("13-large-map", ready, size=(1920, 1080))
+shot("13-large-pack", ready, size=(1920, 1080), steps=OPEN_HALL)
