@@ -40,7 +40,7 @@ Why things are the way they are. Read this before changing a decision or asking 
 - **Options:** (our pick) create a private repository once the technical plan is approved, push at the end of each phase with Paul's OK, and give the judges access in phase 5.
 
 ### D6. Defaults inside the technical plan
-- **Status:** proposed; Paul accepts or changes these when he approves TECH_PLAN.md
+- **Status:** accepted, Dec 28, 10:46 AM, when Paul approved TECH_PLAN.md
 - Hiring moved to D9.
 - Both Makers failing moved to D10.
 - 2/4 counts as correct for 1/2.

@@ -1,4 +1,4 @@
-# Technical plan (defaults not yet approved: comments.md, D6)
+# Technical plan (approved by Paul, Dec 28, 10:46 AM)
 
 ## 1. Files
 

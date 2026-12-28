@@ -2,8 +2,8 @@
 
 | Phase | Status |
 | --- | --- |
-| 1. Plan | In progress (started 9:49 AM) |
-| 2. Working program | Not started |
+| 1. Plan | Done, approved 10:46 AM |
+| 2. Working program | In progress (started 10:46 AM) |
 | 3. Attacks | Not started |
 | 4. Design | Not started |
 | 5. Submit | Not started |
@@ -19,9 +19,10 @@
 - 10:14 AM: Paul chose the secret link for the parent's buttons; comments.md created
 - 10:17 AM: Paul chose three wrong answers for the bad work attack
 
+- 10:46 AM: Paul approved TECH_PLAN.md
+
 ## Now
-- TECH_PLAN.md is final at two pages (10:28 AM), with D2 and D4 applied
-- Hiring (D9), both Makers failing (D10) and models (D7) are settled
-- Then Paul approves the plan, including its defaults (D6), and says yes or no to the private GitHub repository (D5)
-- Paul decided: keep the Team sign-in for the product (PRD.md still says Claude Pro)
+- Build steps 1a, 1b and 2 (tech-lead with core-builder and agent-builder)
+- Waiting for Paul: create the private GitHub repository? (D5)
+- To test in step 4a: Principal picks QuickSheets (80) over BrightPage (70) (D9)
 - Network still drops some connections to Claude
