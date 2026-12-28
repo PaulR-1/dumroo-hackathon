@@ -1,6 +1,6 @@
 # Dumroo hackathon
 
-**Current phase: building the next version. NEXT_PLAN.md is approved (Dec 28, about 4:18 PM). Safety net: v1-village on GitHub, submitted if the new version is not solid by 7 PM. Paul makes the decisions (comments.md D17). See PROGRESS.md.**
+**Current phase: building the next version. Phase 4 (design) is also open for the map fixes Paul asked for at about 5:40 PM (comments.md D28). NEXT_PLAN.md is approved (Dec 28, about 4:18 PM). Safety net: v1-village on GitHub, submitted if the new version is not solid by 7 PM. Paul makes the decisions (comments.md D17). See PROGRESS.md.**
 
 PRD.md is the source of truth. See comments.md for decisions and why, PROGRESS.md for status and AI_LOG.md for the AI log.
 At the start of a session, read HANDOFF.md first, then NEXT_PLAN.md, PRD.md, comments.md and PROGRESS.md.

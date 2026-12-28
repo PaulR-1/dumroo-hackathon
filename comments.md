@@ -222,6 +222,14 @@ Code can prove a fraction answer is right. It can't do that for reading or scien
 - **Settled by Paul:** the made-up past jobs and the three attacks stay.
 - **Old saved data (Paul's yes, 4:52 PM):** moved to `dumroo-data-backup-lia` in his user folder. Nothing was deleted. The old data only opens with v1-village: rename the folder back to `dumroo-data` first.
 
+### D28. Map fixes now, sound plan next
+- **Status:** accepted, Dec 28, about 5:40 PM. Paul's own words, for design-lead now:
+  - **Trees:** sway in the wind with a little more motion, more fluid, and a better design. Simple is fine but it must be clean, with no sharp edges.
+  - **Bridges:** still not aligned. Fix them.
+  - **Roads:** they peek out while the empty lot is still there. Wrap the road around each lot, as at the Town Hall. Space the round places out a little more if needed.
+- **Sound:** Paul asked for a plan first (SOUND_PLAN.md): nature sounds (wind, water, ambient), animals, sounds for text that pops up, and button sounds with variations, with a way to turn sound off on the home screen. Not approved yet, so nothing is built.
+- **Still waiting from D20:** letters that disappear, paper-like sheep, and which cards are smushed.
+
 ## Good to know (end of phase 2)
 - **Not tested with real Claude yet:** a wrong answer key (the bad work attack will cover it), an off-topic worksheet, a second try at the week plan, and hitting the usage limit. Code-only checks cover the first three.
 - **Checker mistakes:** if the Checker wrongly calls a good worksheet off-topic, it is thrown away. No scores change, but it costs time and Claude calls. This is in PRD.md's Weaknesses.
