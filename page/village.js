@@ -353,7 +353,7 @@ function attackNews(story) {
 function endNews(story, title, reason) {
   const words = noScoreChanged(story)
     || story.changes.map(c => changeText(story, c)).join(". ");
-  return {title, lines: [reason, words].filter(Boolean), button: ["Start a new job", "work"]};
+  return {title, lines: [reason, words].filter(Boolean), button: ["Start a new job", "start"]};
 }
 
 // The last two things worth telling about this job, newest first.
@@ -402,7 +402,7 @@ function newsNodes(news) {
   for (const row of news.rows ?? []) {
     const item = box("div", "news-item", null, box("span", "tag bad", row.tag), el("b", row.title));
     if (row.score) item.append(" ", box("span", "tag sun", row.score));
-    item.append(el("p", "Refused: " + row.text));
+    item.append(el("p", "The network refused this message."));
     body.append(item);
   }
   if (news.more > 0) body.append(el("p", `${news.more} more in the full log.`));
@@ -417,7 +417,7 @@ function newsNodes(news) {
   const nodes = [box("h2", "letters", news.title), body];
   if (news.button) {
     const [label, view] = news.button;
-    nodes.push(plainButton(label, () => openView(view)));
+    nodes.push(plainButton(label, () => view === "start" ? openStartCard() : openView(view)));
   }
   return nodes;
 }
