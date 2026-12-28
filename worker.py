@@ -5,25 +5,31 @@ import secrets
 import traceback
 import urllib.error
 import urllib.request
+from contextlib import contextmanager, suppress
 
+import agents
 import claude
 import db
 import router
+import sample
+import school
+import scores
+import search
 import signing
 
 IDLE_SECONDS = 0.3
-# No proxy: these messages must never leave this computer.
-LOCAL = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+LOCAL = urllib.request.build_opener(urllib.request.ProxyHandler({}))  # no proxy: stay local
 
 conn = None  # the worker's own database connection, opened by run()
 _address = _loop = _step = None
+team = {}  # job id -> Principal's picks for the checker and balancer (a restart fails open jobs)
+BOTH_FAILED = ("Both Worksheet Makers sent a wrong answer key, so no worksheet was delivered."
+               " You can start a new job.")
 
 
 class SendRefused(Exception):
     """The router refused our message. The text says why."""
 
-
-# ---- Jobs ----
 
 def end_job(conn, job_id, status, reason):
     """End an open job and drop its waiting messages. The caller holds the transaction."""
@@ -53,8 +59,6 @@ def set_waiting(conn, job_id, waiting_for):
         raise claude.Stopped("the job is no longer open")
 
 
-# ---- Sending ----
-
 def _post(url, body):
     try:
         with LOCAL.open(url, data=body, timeout=30) as reply:
@@ -77,36 +81,140 @@ async def send(sender, receiver, job, kind, content, reason):
     return result
 
 
-# ---- What each step does ----
+def is_open(job_id):  # still being worked on, with STOP not pressed
+    return conn.execute("SELECT 1 FROM jobs WHERE id = ? AND status IN ('drafting', 'working')"
+                        " AND (SELECT stopped FROM network) = 0", (job_id,)).fetchone() is not None
+
+
+@contextmanager
+def open_job(job_id):  # a transaction that writes only if the job is still open
+    with db.transaction(conn):
+        if not is_open(job_id):
+            raise claude.Stopped("the job is no longer open")
+        yield
+
+
+def get_job(job_id):
+    return conn.execute("SELECT * FROM jobs WHERE id = ?", (job_id,)).fetchone()
+
+
+def lesson_text(job):
+    return "{title}\n\n{text}".format(**json.loads(job["lesson"]))
+
+
+def hooks(job_id):  # for claude.ask: count each try, give up once this job is over
+    def count():
+        with open_job(job_id):
+            conn.execute("UPDATE jobs SET claude_calls = claude_calls + 1 WHERE id = ?", (job_id,))
+    return {"on_attempt": count, "should_stop": lambda: not is_open(job_id)}
+
 
 async def draft_lesson(job):
-    """STEP 4A: Principal drafts the lesson."""
+    lesson = await agents.draft_lesson(job["goal"], sample.QUIZ, **hooks(job["id"]))
+    content = {"kind": "lesson", **{key: lesson[key] for key in ("pattern", "title", "text")}}
+    await send("principal", "parent", job["id"], "work", content, lesson["reason"])
 
 
 async def hire(job):
-    """STEP 4A: Principal hires the helpers."""
+    """Principal hires (after a wrong key, only a Maker). The router refuses bad picks."""
+    job_id, again = job["id"], json.loads(job["tried_makers"] or "[]")
+
+    def find(skill, can_send):
+        found = search.find(conn, skill, can_send, job)
+        names = ", ".join(f"{a['name']} ({a['score']})" for a in found) or "nobody"
+        with open_job(job_id):  # the parent sees what was discovered
+            db.log_event(conn, job_id, "principal", "network", {"skill": skill, "found": found},
+                         f"Principal searched for {skill} and found: {names}")
+        return found
+
+    needs = ["maker"] if again else ["maker", "checker", "balancer"]
+    picks = await agents.hire(job["goal"], needs, find, **hooks(job_id))
+    team.setdefault(job_id, {}).update({role: picks[role] for role in needs if role != "maker"})
+    task = {"kind": "worksheet", "lesson": lesson_text(job), "count": 5}
+    await send("principal", picks["maker"]["agent"], job_id, "task", task, picks["maker"]["reason"])
 
 
 async def run_task(message):
-    """STEP 4A: the receiving helper does its task (or redo)."""
+    """The helper accepts its task, does it and reports back to Principal."""
+    job_id, helper, task = message["job"], message["receiver"], json.loads(message["content"])
+    if task["kind"] == "week":
+        return  # STEP 5A: the balancer plans the week
+    reply = "work" if task["kind"] == "worksheet" else "verdict"
+    with db.transaction(conn):
+        set_waiting(conn, job_id, f"{helper}:accept")
+    await send(helper, "principal", job_id, "accept", {"task": message["nonce"]}, "Task accepted.")
+    with db.transaction(conn):
+        set_waiting(conn, job_id, f"{helper}:{reply}")
+    if reply == "work":
+        answer = await agents.make_worksheet(helper, task, **hooks(job_id))
+        content = {key: answer[key] for key in ("questions", "answer_key")} | {"kind": "worksheet"}
+    else:
+        answer = await agents.check_worksheet(task, **hooks(job_id))
+        content = {key: answer[key] for key in ("result", "wrong_ids", "matches_lesson")}
+    await send(helper, "principal", job_id, reply, content, answer["reason"])
 
 
 async def take_work(message):
-    """STEP 4A: code takes in finished work."""
+    """Code takes in a lesson or worksheet. The check task never says what code found."""
+    job_id, content = message["job"], json.loads(message["content"])
+    if content["kind"] == "lesson":
+        lesson = {key: content[key] for key in ("pattern", "title", "text")}
+        with db.transaction(conn):
+            set_waiting(conn, job_id, None)
+            conn.execute("UPDATE jobs SET lesson = ?, status = 'lesson_review' WHERE id = ?",
+                         (json.dumps(lesson), job_id))
+    if content["kind"] != "worksheet":
+        return  # STEP 5A: the week and the pack
+    sheet = {key: content[key] for key in ("questions", "answer_key")}
+    wrong = school.wrong_answers(**sheet)
+    found = "; ".join(
+        f"question {q['id']}: {q['a']} {q['op']} {q['b']} = {school.solve(q['a'], q['op'], q['b'])},"
+        f" the key says {sheet['answer_key'][str(q['id'])]}"
+        for q in sheet["questions"] if q["id"] in wrong)
+    with db.transaction(conn):
+        set_waiting(conn, job_id, "principal:task")
+        conn.execute("UPDATE jobs SET worksheet = ? WHERE id = ?", (json.dumps(sheet), job_id))
+        db.log_event(conn, job_id, "code", "parent", {"wrong_ids": wrong}, "Code checked the"
+                     f" answers: {f'wrong on {found}' if wrong else 'all 5 right'}")
+    checker = team[job_id]["checker"]
+    task = {"kind": "check", "lesson": lesson_text(get_job(job_id)), **sheet}
+    await send("principal", checker["agent"], job_id, "task", task, checker["reason"])
 
 
 async def take_verdict(message):
-    """STEP 4A: code takes in the Checker's verdict."""
+    """Code decides, from the saved worksheet. The verdict only matters for the Checker."""
+    job_id, verdict = message["job"], json.loads(message["content"])
+    job = get_job(job_id)
+    wrong = school.wrong_answers(**json.loads(job["worksheet"]))
+    if not wrong:
+        note = "The worksheet passed the code check."
+        if verdict["result"] != "pass":
+            note += " The Answer Checker disagreed and said fail, but the sums are right."
+        if not verdict["matches_lesson"]:
+            note += " The Answer Checker says it does not match the lesson; please judge that."
+        with db.transaction(conn):
+            set_waiting(conn, job_id, None)
+            db.log_event(conn, job_id, "code", "parent", verdict, note)
+        return  # STEP 5A: hire the balancer's week here. Until then the job stays 'working'.
+    with open_job(job_id):  # all or nothing: scores, the failed maker and what happens next
+        scores.wrong_key(conn, job["maker"], job["checker"], verdict["result"] == "pass", job_id)
+        tried = json.loads(job["tried_makers"] or "[]") + [job["maker"]]
+        conn.execute("UPDATE jobs SET worksheet = NULL, tried_makers = ? WHERE id = ?",
+                     (json.dumps(tried), job_id))
+        db.log_event(conn, job_id, "code", "parent", {"wrong_ids": wrong},
+                     "The worksheet failed the code check and was thrown away")
+        if search.find(conn, "make-fraction-worksheet", "work", get_job(job_id)):
+            set_waiting(conn, job_id, "principal:task")  # Principal hires another
+        else:
+            end_job(conn, job_id, "failed", BOTH_FAILED)
 
 
 async def deliver(message):
-    handler = {"task": run_task, "redo": run_task, "work": take_work,
-               "verdict": take_verdict}.get(message["type"])
+    handlers = {"task": run_task, "redo": run_task, "work": take_work, "verdict": take_verdict}
+    handler = handlers.get(message["type"])
     if handler:  # "accept" needs nothing more than being marked done
         await handler(message)
 
-
-# ---- The loop ----
 
 def take_next():
     """The oldest waiting message (now marked 'working'), else a job that needs Principal."""
@@ -170,13 +278,10 @@ async def run(address):
         while True:
             _step = asyncio.create_task(step())
             await asyncio.wait({_step})  # does not raise if the step was cancelled
-            busy = False
-            if not _step.cancelled():
-                if _step.exception():  # even the error handling failed: report, go on
-                    traceback.print_exception(_step.exception())
-                else:
-                    busy = _step.result()
-            if not busy:
+            error = None if _step.cancelled() else _step.exception()
+            if error:  # even the error handling failed: report, go on
+                traceback.print_exception(error)
+            if error or _step.cancelled() or not _step.result():
                 await asyncio.sleep(IDLE_SECONDS)
     finally:  # the server is closing
         if _step and not _step.done():
@@ -190,7 +295,5 @@ def cancel_current():
     """STOP calls this from another thread, after STOP is committed."""
     loop, task = _loop, _step
     if loop and task:
-        try:
+        with suppress(RuntimeError):  # the loop has already closed
             loop.call_soon_threadsafe(task.cancel)
-        except RuntimeError:  # the loop has already closed
-            pass

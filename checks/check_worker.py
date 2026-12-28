@@ -82,6 +82,16 @@ async def slow_deliver(message):
     seen.append(("end", message["id"]))
 
 
+async def no_claude(*args, **kwargs):
+    raise AssertionError("check_worker must not call Claude")
+
+
+async def idle_step(job):
+    """Stands in for Principal's two steps, which would call Claude."""
+
+
+claude.ask = no_claude
+worker.draft_lesson = worker.hire = idle_step
 worker.deliver = slow_deliver
 with socket.socket() as probe:
     probe.bind(("127.0.0.1", 0))
