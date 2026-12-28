@@ -38,7 +38,6 @@
 
 ## Now
 - 1:22 PM: Paul loves the Village samples; design-lead builds every screen (D16, D19)
-- Waiting for Paul: is eviction only for show, or a ban from later jobs? (D19)
 - Run `python reset.py` once before the next start, because saved data still has the old name
 - Chat still to test for real: a full job to an approved pack, "why QuickSheets?" after a hire, and the guardrail round
 - README.md is a draft, not committed; it needs the chat window and the new concept
