@@ -284,3 +284,6 @@ Every known weakness is kept here and nowhere else in this doc.
 - **Lesson quality:** code proves the answers and the week limits, but not that the lesson suits the student. That judgment belongs to the parent.
 - **One worksheet only:** for a single worksheet, one chatbot may be enough. The network matters when a homeschool keeps hiring agents from different owners.
 - **Shared usage:** the build team and the product’s agents draw from the same Claude plan limits, so heavy building could slow the demo.
+- **Fresh start:** an agent with a low score can register again under a new name and start at 50.
+- **One computer:** all the agents’ private keys sit on one computer, so anyone who can read those files can sign as any agent.
+- **Weak keys:** an account can register a weak key that anyone can sign with, so its penalties may not be its own doing. Only that account can lose points this way.
