@@ -1,19 +1,29 @@
 """The web addresses. Only this computer can connect. Run: python app.py"""
+import asyncio
+import contextlib
 import json
 import os
+import secrets
 import sys
 
 import uvicorn
-from fastapi import Depends, FastAPI, Request
+from fastapi import APIRouter, Depends, FastAPI, Header, Request
 from fastapi.responses import JSONResponse
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+import claude
 import db
 import router
 import sample
+import school
+import search
+import worker
 
 LIMIT = 64 * 1024  # bytes
 SAMPLE_IDS = {agent[0] for agent in sample.AGENTS}
+OPEN = "('drafting', 'lesson_review', 'working', 'pack_review')"  # job statuses not finished
+# The parent's secret link (comments.md D2). In memory only: never save, log or return it.
+PARENT_CODE = secrets.token_urlsafe(32)
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 # Stops a web page elsewhere from reaching us through its own domain name.
@@ -72,7 +82,19 @@ def state(conn):
     # No nonce or signature: nobody needs them, and they could help replay a message.
     log = conn.execute("SELECT id, sender, receiver, job, type, content, reason, time, status,"
                        " proven_signer, refusal FROM messages ORDER BY id DESC LIMIT 200")
-    return {"stopped": router.is_stopped(conn), "log": [dict(row) for row in log.fetchall()]}
+    return {"stopped": router.is_stopped(conn), "job": newest_job(conn),
+            "login": claude.login_type(), "log": [dict(row) for row in log.fetchall()]}
+
+
+def newest_job(conn):
+    row = conn.execute("SELECT id, goal, free_minutes, daily_limit, lesson, worksheet, week, maker,"
+                       " checker, balancer, tried_makers, waiting_for, claude_calls, status"
+                       " FROM jobs WHERE is_sample = 0 ORDER BY id DESC LIMIT 1").fetchone()
+    if row is None:
+        return None
+    stored_as_json = ("free_minutes", "lesson", "worksheet", "week", "tried_makers")
+    return {name: json.loads(row[name]) if name in stored_as_json and row[name] else row[name]
+            for name in row.keys()}
 
 
 @app.get("/agents")
@@ -85,7 +107,125 @@ def get_state():
     return run(state)
 
 
+@app.get("/agents/search")
+def get_search(skill: str = "", can_send: str = ""):
+    return run(search.find, skill, can_send)
+
+
+# ---- The parent's buttons ----
+
+def parent_only(x_parent_code: str = Header(default="")):
+    if not secrets.compare_digest(x_parent_code.encode(), PARENT_CODE.encode()):
+        raise router.Refused("only the parent's private link can do this")
+
+
+@app.exception_handler(router.Refused)
+def refused(request, why):
+    return JSONResponse({"status": "refused", "refusal": str(why)}, status_code=403)
+
+
+def read_fields(body, *names):
+    if body is None:
+        raise router.Refused("too big")
+    data = router.read_json(body)
+    if set(data) != set(names):
+        raise router.Refused(f"send exactly these fields: {', '.join(names)}")
+    return data
+
+
+def start_job(conn, data):
+    goal, free, limit = data["goal"], data["free_minutes"], data["daily_limit"]
+    if not router.is_text(goal, 500):
+        raise router.Refused("the goal must be text of up to 500 characters")
+    if not (router.is_free_minutes(free) and router.is_minutes(limit)):
+        raise router.Refused("free time and daily limit must be whole minutes for Mon to Sun")
+    if not school.week_has_room(free, limit):
+        raise router.Refused("the week has no room for the lesson and the worksheet")
+    with db.transaction(conn):
+        if conn.execute(f"SELECT 1 FROM jobs WHERE is_sample = 0 AND status IN {OPEN}").fetchone():
+            raise router.Refused("a job is already open")
+        job = conn.execute("INSERT INTO jobs (family, goal, free_minutes, daily_limit, status,"
+                           " waiting_for) VALUES ('Santos', ?, ?, ?, 'drafting', 'principal:work')",
+                           (goal, json.dumps(free), limit)).lastrowid
+        conn.execute("UPDATE network SET stopped = 0")  # a new job lifts STOP
+        db.log_event(conn, job, "parent", "principal", data, "The parent started a job")
+    return {"status": "started", "job": job}
+
+
+def stop_all(conn):
+    with db.transaction(conn):
+        conn.execute("UPDATE network SET stopped = 1")
+        for job in conn.execute(f"SELECT id FROM jobs WHERE is_sample = 0 AND status IN {OPEN}"
+                                ).fetchall():
+            worker.end_job(conn, job["id"], "stopped", "The parent pressed STOP")
+        db.log_event(conn, None, "parent", "network", {}, "The parent pressed STOP")
+    worker.cancel_current()  # after the save, so a late result already finds STOP
+    return {"status": "stopped"}
+
+
+def save_lesson(conn, job_id, data):
+    if not router.is_text(data["text"], 8000) or type(data["approve"]) is not bool:
+        raise router.Refused("text must be up to 8000 characters and approve true or false")
+    with db.transaction(conn):
+        job = conn.execute("SELECT lesson, status FROM jobs WHERE id = ? AND is_sample = 0",
+                           (job_id,)).fetchone() if router.is_int(job_id, 1, 2**31) else None
+        if job is None or job["status"] != "lesson_review":
+            raise router.Refused("this job has no lesson waiting for you")
+        lesson = {**json.loads(job["lesson"] or "{}"), "text": data["text"]}
+        conn.execute("UPDATE jobs SET lesson = ? WHERE id = ?", (json.dumps(lesson), job_id))
+        if data["approve"]:
+            conn.execute("UPDATE jobs SET status = 'working', waiting_for = 'principal:task'"
+                         " WHERE id = ?", (job_id,))
+        did = "approved" if data["approve"] else "edited"
+        db.log_event(conn, job_id, "parent", "principal", {"text": data["text"]},
+                     f"The parent {did} the lesson")
+    return {"status": did}
+
+
+# Every address under /parent gets the code check from here.
+parent = APIRouter(prefix="/parent", dependencies=[Depends(parent_only)])
+
+
+@parent.post("/jobs")
+def post_job(body=Depends(read_body)):
+    return run(start_job, read_fields(body, "goal", "free_minutes", "daily_limit"))
+
+
+@parent.post("/stop")
+def post_stop():
+    return run(stop_all)
+
+
+@parent.post("/jobs/{job_id}/lesson")
+def post_lesson(job_id: int, body=Depends(read_body)):
+    return run(save_lesson, job_id, read_fields(body, "text", "approve"))
+
+
+app.include_router(parent)
+
+
+# ---- Start ----
+
+async def main():
+    port = int(os.environ.get("DUMROO_PORT", "8000"))
+    address = f"http://127.0.0.1:{port}"
+    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port))
+    print(f"Parent link (keep it private): {address}/#code={PARENT_CODE}", flush=True)
+    serving = asyncio.create_task(server.serve())
+    while not server.started and not serving.done():
+        await asyncio.sleep(0.05)
+    # Only once the port is ours, so a second copy can't touch the first one's job.
+    agent_loop = asyncio.create_task(worker.run(address))
+    try:
+        await serving
+    finally:
+        agent_loop.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await agent_loop
+
+
 if __name__ == "__main__":
     if not (db.data_dir() / "network.db").exists():
         sys.exit("No database yet: run python reset.py first")
-    uvicorn.run(app, host="127.0.0.1", port=int(os.environ.get("DUMROO_PORT", "8000")))
+    with contextlib.suppress(KeyboardInterrupt):
+        asyncio.run(main())

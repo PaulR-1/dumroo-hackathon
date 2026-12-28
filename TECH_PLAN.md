@@ -100,9 +100,9 @@ Principal drafts the lesson (call 1); the parent approves it. Principal searches
 | 1b | agent: `claude` | Real call uses our tool, returns JSON; a timeout retries |
 | 2 | core: `router, app` | Section 7 cases, reused number, wrong type: refused, logged |
 | 3a | agent: `worker` | A message is delivered once; nothing runs after STOP |
-| 3b | core: `search, school, app` | Ranking, answer, week checks pass; no code, no parent access |
+| 3b | core: `search, school, app, router` | Ranking, answer, week, hire-limit checks pass; no code, no parent access |
 | 4a | agent: `agents, worker` | Principal hires, worksheet is checked; unlisted agent refused |
-| 4b | core: `scores, router` | Every trust rule passes; a double approval pays once |
+| 4b | core: `scores, router, app` | Every trust rule passes; a double approval pays once |
 | 5a | agent: `agents, worker` | Real job reaches pack_review with a valid week |
 | 5b | core: `page.html` | All buttons work from the secret link; sample data labeled |
 | 6 | tech-lead | Real job approved; a second, stopped mid-call, goes no further |

@@ -227,8 +227,11 @@ good = [
      {"kind": "week", "blocks": [{"day": "Mon", "item": "lesson", "minutes": 30}]}),
 ]
 for sender, kind, receiver, status, content in good:
-    send(message(new_job(f"{sender}:{kind}", status), sender, type=kind, receiver=receiver,
-                 content=content), "queued", None, sender)
+    job = new_job(f"{sender}:{kind}", status)
+    if kind == "redo":  # a redo goes only to the balancer already hired
+        with db.transaction(conn):
+            conn.execute("UPDATE jobs SET balancer = ? WHERE id = ?", (receiver, job))
+    send(message(job, sender, type=kind, receiver=receiver, content=content), "queued", None, sender)
 send(message(new_job("principal:task"), "principal", type="task", receiver="number-checker",
              content={**SHEET, "kind": "check", "lesson": "x"}), "refused", "receiver", "principal")
 print("all 9 other message formats are queued; a task to a profile-only agent is refused")

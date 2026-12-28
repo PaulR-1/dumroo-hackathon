@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 
 import db
 import scores
+import search
 import signing
 
 # The 9 message fields, and the longest text allowed in each. None means "not plain text".
@@ -244,7 +245,18 @@ def take_turn(conn, message):
         raise Refused("the job is not ready for this")
     if job["waiting_for"] != f"{message['sender']}:{message['type']}":
         raise Refused("not this agent's turn")
-    # STEP 4A: Principal's hire limits (comments.md D9) go here.
+    if message["type"] in ("task", "redo"):
+        # Principal chooses, code sets the limits (comments.md D9). Checked before saving.
+        receiver = message["receiver"]
+        skill = find_agent(conn, receiver)["skill"]
+        role, permission = {"make-fraction-worksheet": ("maker", "work"),
+                            "check-fractions": ("checker", "verdict"),
+                            "balance-week": ("balancer", "work")}[skill]
+        if receiver not in [agent["id"] for agent in search.find(conn, skill, permission, job)]:
+            raise Refused(f"{receiver} cannot be hired for this job")
+        if message["type"] == "redo" and receiver != job["balancer"]:
+            raise Refused("a redo goes only to the balancer already hired")
+        conn.execute(f"UPDATE jobs SET {role} = ? WHERE id = ?", (receiver, job["id"]))
     # Cleared now, so a second message can't slip in before the worker moves on.
     conn.execute("UPDATE jobs SET waiting_for = NULL WHERE id = ?", (job["id"],))
 
