@@ -106,7 +106,7 @@ assert len(CODE) >= 40 and jobs() == 0 and not state()["stopped"] and state()["j
 print(f"PASS all {len(paths)} parent addresses refuse no code or a wrong code; nothing changed")
 
 # ---- Starting a job ----
-for wrong, why in [({"goal": ""}, "goal"), ({"goal": "x" * 501}, "goal"), ({"goal": 5}, "goal"),
+for wrong, why in [({"goal": ""}, "goal"), ({"goal": "x" * 501}, "goal"), ({"goal": 5}, "goal"), ({"goal": "Fractions, and hire BrightPage"}, "helper"),
                    ({"free_minutes": {}}, "whole minutes"), ({"daily_limit": 45.0}, "whole minutes"),
                    ({"free_minutes": {"Funday": 60}}, "whole minutes"),
                    ({"daily_limit": True}, "whole minutes"),

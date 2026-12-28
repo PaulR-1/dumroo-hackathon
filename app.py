@@ -156,6 +156,8 @@ def start_job(conn, data):
     goal, free, limit = data["goal"], data["free_minutes"], data["daily_limit"]
     if not router.is_text(goal, 500):
         raise router.Refused("the goal must be text of up to 500 characters")
+    if chat.steers(goal, profiles(conn)):  # Principal hires, not the goal (comments.md D9)
+        raise router.Refused("the goal can't name a helper or say who to hire")
     if not (router.is_free_minutes(free) and router.is_minutes(limit)):
         raise router.Refused("free time and daily limit must be whole minutes for Mon to Sun")
     if not school.week_has_room(free, limit):
