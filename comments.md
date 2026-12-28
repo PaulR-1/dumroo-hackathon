@@ -41,13 +41,25 @@ Why things are the way they are. Read this before changing a decision or asking 
 
 ### D6. Defaults inside the technical plan
 - **Status:** proposed; Paul accepts or changes these when he approves TECH_PLAN.md
-- Code hires the top-ranked helper; Principal's AI does not choose.
+- Hiring moved to D8.
 - If both Worksheet Makers fail, the job stops.
 - 2/4 counts as correct for 1/2.
 - A stopped job cannot resume; the parent starts a new one.
 - Reviews are a sixth message type.
 - A Checker that passes a wrong key loses 20, and can still earn 10 later in the same job.
-- All five product agents use Haiku.
+- Models moved to D7.
+
+### D7. Which Claude model each product agent uses
+- **Status:** accepted, Dec 28, 10:30 AM
+- **Context:** the plan used Haiku for all five. Paul said Principal can use Opus and the complicated agents can use Sonnet.
+- **Decision:** Principal uses Opus. The two Worksheet Makers and the Answer Checker use Sonnet. The Planner kept the Workload Balancer on Haiku, because code fully checks its simple task and it gets one redo.
+- **Consequences:** better lessons and checking, but more of the shared Claude limits per job. One small real call each passed on Opus (9.6 s) and Sonnet (8.4 s); full lessons and worksheets are not tested yet.
+
+### D8. Who decides which helper to hire
+- **Status:** proposed
+- **Context:** Paul asked whether the agent should decide. PRD.md says Principal hires the top-ranked helper, with no person choosing. The draft plan had code apply that rule without a Claude call.
+- **Options:** (A, our pick) code lists only eligible agents with their scores; Principal's AI chooses and gives a one-sentence reason in the log; code refuses anyone not on the list. (B) code always hires the top-ranked.
+- **Consequences of A:** a real agent decision, one more Opus call per job and one more per replacement. Principal could pick a lower score, which would change the key demo. PRD.md's main flow step 5 would need new wording.
 
 ## Other notes
 - Network: connections to Claude from Paul's laptop sometimes drop. The same small call took 86 seconds once and 3 seconds the next time.

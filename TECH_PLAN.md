@@ -84,7 +84,7 @@ Principal drafts the lesson (call 1); the parent approves it. The top-ranked Mak
 
 **Scores:** a wrong key costs the Maker 20, and the Checker 20 if it passed it. A failed week redo costs the Balancer 20 and ends the job. Helpers whose work passed gain 10 when the parent approves, once per job. A rejection changes nothing.
 
-**Claude calls** copy `checks/claude_call.py` (Haiku): 120-second limit, 2 retries, then the job fails with no score change. Sign-in or API key both work; the page shows which.
+**Claude calls** copy `checks/claude_call.py` (Principal: Opus; Makers and Checker: Sonnet; Balancer: Haiku): 120-second limit, 2 retries, then the job fails with no score change. Sign-in or API key both work; the page shows which.
 
 ## 7. Logged-in attacker or no account?
 
