@@ -41,7 +41,7 @@
 - 3:34 PM: Paul's fixes tested for real and pushed to GitHub, marked v1-village (eebaa6b). This is the version to come back to
 
 ## Now
-- 3:52 PM: Paul approved the updated NEXT_PLAN.md. PRD.md updated. tech-lead starts steps 1 and 2
+- About 4:18 PM: Paul approved the updated NEXT_PLAN.md. PRD.md updated. tech-lead starts steps 1 and 2
 - Safety net: if the next version is not solid by 7 PM, submit v1-village
 - Phase 5 still to do: README.md (draft, not committed), WRITEUP.md, DEMO_SCRIPT.md, TEST_STUDENTS.md
 - Design notes (D20) wait. Before recording: python reset.py, and pause OneDrive

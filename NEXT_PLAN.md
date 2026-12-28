@@ -1,4 +1,4 @@
-# The next version: a real tool, not a demo (approved by Paul, Dec 28, 3:52 PM)
+# The next version: a real tool, not a demo (approved by Paul, Dec 28, about 4:18 PM)
 
 **Goal:** a parent opens the Village, tells the Mayor about their own student, and gets a real lesson, worksheet and week plan to use and print. It covers math, for any grade the parent gives.
 
@@ -82,16 +82,16 @@ Everything is saved only on the parent's computer, outside this project. The pag
 
 ## Build order
 
-Approved at 3:52 PM; building has started.
+Approved about 4:18 PM. Targets moved to match the real clock at 4:20 PM.
 
 | Step | What | Target |
 | --- | --- | --- |
-| 1 | New math check and question format, the student profile, and Lia removed (program side) | 5:00 PM |
-| 2 | The Mayor's questions, the summary card, and Lia removed (page and chat, at the same time as 1) | 5:00 PM |
-| 3 | PDFs | 5:40 PM |
-| 4 | Setup page (at the same time as 3) | 5:40 PM |
-| 5 | Uploads. Dropped if not working by 6:15 | 6:15 PM |
-| 6 | Progress bars, and the chat no longer covering results (at the same time as 5) | 6:15 PM |
+| 1 | New math check and question format, the student profile, and Lia removed (program side) | 5:15 PM |
+| 2 | The Mayor's questions, the summary card, and Lia removed (page and chat, at the same time as 1) | 5:15 PM |
+| 3 | PDFs | 5:50 PM |
+| 4 | Setup page (at the same time as 3) | 5:50 PM |
+| 5 | Uploads. Dropped if not working by 6:20 | 6:20 PM |
+| 6 | Progress bars, and the chat no longer covering results (at the same time as 5) | 6:20 PM |
 | 7 | Full test: the Planner types in both test students, and runs all attacks again | 7:00 PM |
 | 8 | Only if there is time: design notes (D20: letters, sheep, trees, sound), slides, online search | 8:00 PM |
 | Last | Let people use other AIs they already have. See below | Not tonight unless all else is done |
