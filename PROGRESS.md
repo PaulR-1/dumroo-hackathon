@@ -14,4 +14,4 @@
 - Claude Agent SDK 0.2.205 installed in .venv
 
 ## Blocked
-- checks/claude_call.py fails with "Not logged in". Paul signs in, then rerun it. TECH_PLAN.md waits for this to pass.
+- checks/claude_call.py still fails with "Not logged in": the sign-in was cut off by an unstable network. Try another network, sign in, rerun. TECH_PLAN.md waits for this to pass.
