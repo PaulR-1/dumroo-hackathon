@@ -40,7 +40,8 @@
 - 2:09 PM: Planner ran it for real in the browser: a job typed to the Mayor, lesson approved in the Town Hall, three agents moved in, pack approved (5 calls); and attack.py demo on its own page: QuickSheets evicted, BrightPage hired, then chosen again in job two (10 calls, "same as the PRD"). 10 checks PASS. Four small layout problems fixed
 
 ## Now
-- 2:13 PM: Paul is trying the program himself from start to finish. Wait for his notes
+- 2:58 PM: Paul tried it. Fixing his list now (D21), then test, then push and tag a version to come back to
+- The big changes (D22) wait for his rule-checking agent
 - Design improvements are noted in comments.md D20; not started, Paul will add to them
 - After his OK on phase 4: upload to GitHub, start phase 5
 - Phase 5: README.md (draft exists, needs the Village, the chat and new files), WRITEUP.md (one page with the AI log), DEMO_SCRIPT.md, a last full test

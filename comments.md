@@ -146,6 +146,23 @@ Why things are the way they are. Read this before changing a decision or asking 
 - **Cards:** some are smushed together. Which ones is not decided.
 - **Trees:** should move in the wind.
 
+### D21. Fixes first, then a version to come back to
+- **Status:** accepted, Dec 28, 2:58 PM. Paul tried the program himself and wants these fixed and pushed to GitHub before any big change.
+- **New job in the chat:** after a job ends, the "Start a job" card shows inside the Mayor's chat, not in the Town Hall panel. He likes the card itself.
+- **Start from the chat, somewhat:** when he typed "Give me the best working plan, and start a job", the Mayor refused. It should bring up the filled-in Start card instead. The Planner keeps the approved rule that only pressing the card starts a job (D18).
+- **Units:** always say minutes or hours, never a bare number.
+- **Clear words:** better grammar everywhere, and a check in code that the agents' words are easy to understand.
+- **Bridges:** line them up properly.
+- Seen in his screenshots too: the Mayor's window covers the sample-data label in the Town Hall, long replies are cut off at the bottom of the chat, and messages in the agent cards are sliced at the top. The Planner adds: the terminal fills with status lines, so the private link scrolls away.
+
+### D22. The big changes Paul wants next
+- **Status:** proposed, Dec 28, 2:58 PM. Paul is asking his rule-checking agent whether the hackathon allows them. Nothing starts before he answers.
+- **1.** A percentage bar for each agent, because it was hard to see what is going on.
+- **2.** A real start: log in, enter your own data, then open and start the network. Today the data is already filled in, which makes it feel like a demo or a toy.
+- **3.** Real materials as output: PDFs and slides.
+- **4.** Something he can really use to make his own lessons.
+- **Conflicts with PRD.md today:** logins for people, real students' data and other subjects are out of scope. The code check only knows fractions, so other subjects would have no proof that the answers are right.
+
 ## Good to know (end of phase 2)
 - **Not tested with real Claude yet:** a wrong answer key (the bad work attack will cover it), an off-topic worksheet, a second try at the week plan, and hitting the usage limit. Code-only checks cover the first three.
 - **Checker mistakes:** if the Checker wrongly calls a good worksheet off-topic, it is thrown away. No scores change, but it costs time and Claude calls. This is in PRD.md's Weaknesses.
