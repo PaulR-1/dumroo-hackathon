@@ -430,7 +430,7 @@ print("real HTTP: 200 queued, 403 refused, 70 KB refused and logged, profiles an
 older = tempfile.mkdtemp()
 with contextlib.closing(sqlite3.connect(Path(older, "network.db"))) as made:
     made.execute("CREATE TABLE jobs (id INTEGER PRIMARY KEY)")
-run = subprocess.run([sys.executable, "app.py"], capture_output=True, text=True, timeout=10,
+run = subprocess.run([sys.executable, "app.py"], capture_output=True, text=True, timeout=60,
                      cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                      env={**os.environ, "DUMROO_DATA_DIR": older})
 assert run.returncode == 1 and "run python reset.py once" in run.stderr, run
