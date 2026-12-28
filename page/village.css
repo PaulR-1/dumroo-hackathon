@@ -17,7 +17,7 @@
 .spot > *, .life > *, .building > *, .lot > * { position: absolute; }
 .building > div, .mover > div { left: 0; top: 0; transform-origin: 0 0; }
 .building > .map-piece, .mover > .map-piece, .pennant > .map-piece, .beam > .map-piece,
-.head > .map-piece { transform-origin: 0 0; }
+.head > .map-piece, .life > .map-piece, .crown-sway > .map-piece { transform-origin: 0 0; }
 .lot { width: 170px; height: 100px; }
 .plank { left: 42px; top: 4px; width: 86px; height: 28px; font: 800 12px/28px var(--title-font);
   text-align: center; text-transform: uppercase; letter-spacing: .4px; color: #2a1f3d;
@@ -73,12 +73,25 @@
   will-change: transform; }
 .letter > div { position: absolute; left: -22px; top: -16px; }
 
-/* ---- Living things. Only .mover, .pennant, .head and .beam move; the drawings inside are still. */
+/* ---- Living things. Only .mover, .pennant, .head, .beam and
+   the parts of a tree move; the drawings inside are still. */
 .mover { will-change: transform; }
 .mover > div { position: absolute; }
-.tree { transform-origin: 50% 92%;
-  animation: sway calc(3.4s * var(--slow)) ease-in-out var(--delay) infinite alternate; }
-@keyframes sway { from { transform: rotate(-1.6deg); } to { transform: rotate(1.6deg); } }
+/* Trees. --wind is one 14 second breath of wind: 0 is upright, 1 is the strongest gust. The whole
+   tree leans a little from its roots, the crown follows a moment later and bends more, and a
+   pine's tip comes last. --late grows from left to right, so one wind crosses the map. */
+.tree, .crown-sway, .tip-sway { --wind: linear(.19, .27, .31, .31, .29, .26, .22, .17, .09, -.01, -.10, -.17,
+    -.18, -.10, .07, .31, .57, .80, .96, 1.00, .93, .76, .54, .33,
+    .16, .05, .01, .01, .05, .11, .17, .23, .30, .37, .44, .49,
+    .48, .42, .28, .09, -.11, -.30, -.41, -.44, -.38, -.25, -.09, .07,
+    .19);
+  animation: lean 14s var(--wind) calc(var(--late) - 14s) infinite; }
+.crown-sway, .tip-sway { left: 0; top: 0; will-change: transform; }
+.crown-sway > div { position: absolute; left: 0; top: 0; }
+.crown-sway { animation-name: bend; animation-delay: calc(var(--late) - 13.6s); }
+.tip-sway { animation-name: bend; animation-delay: calc(var(--late) - 13.25s); }
+@keyframes lean { from { transform: rotate(0deg); } to { transform: rotate(calc(1.8deg * var(--bend))); } }
+@keyframes bend { from { transform: rotate(0deg); } to { transform: rotate(calc(3.2deg * var(--bend))); } }
 .sailboat { transform-origin: 50% 85%;
   animation: rock 3.6s ease-in-out infinite; }
 @keyframes rock {

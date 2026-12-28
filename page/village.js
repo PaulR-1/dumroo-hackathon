@@ -29,7 +29,7 @@ const LIFE = [
   ["tree-fruit", 505, 34, 0.95], ["tree-fruit", 710, 46.3, 1],
   ["tree-round", 761, 83.04, 0.8], ["tree-pine", 1215, 165, 1], ["tree-round", 1294, 149.56, 1.2],
   ["tree-fruit", 1365, 216.3, 1], ["tree-pine", 1123, 254.67, 0.9], ["tree-round", 30, 516.3, 1],
-  ["tree-fruit", 372, 575, 1], ["tree-pine", 616, 776.3, 1], ["tree-pine", 667, 805, 0.8],
+  ["tree-fruit", 372, 575, 1], ["tree-pine", 616, 776.3, 1], ["tree-pine", 675, 806, 0.8],
   ["tree-round", 306, 673.04, 0.8], ["tree-fruit", 1365, 476.3, 1],
   ["tree-round", 1056, 623.04, 0.8], ["tree-fruit", 872, 350, 0.75],
   ["sailboat", 1273.25, 678.74, 1.15], ["duck", 1150, 772.1, 1], ["duck", 1199, 797.68, 0.8],
@@ -98,10 +98,32 @@ function without(name, selector) {
 
 // ---- Trees, animals, water and fireflies: put down once ----
 
+// A tree is a still shadow, a trunk, a crown and, for a pine, a tip. Each part hangs in the one
+// below it, so the bending adds up towards the top. The numbers are the joints in the drawing.
+function tree(name, x, size, number) {
+  const joint = (node, height) => {
+    node.style.transformOrigin = `${30 * size}px ${height * size}px`;
+    return node;
+  };
+  const crown = joint(box("div", "crown-sway", null, drawing(only(name, ".crown"), size)), 60);
+  if (name === "tree-pine") {
+    crown.append(joint(box("div", "crown-sway tip-sway", null, drawing(only(name, ".tip"), size)), 32));
+  }
+  const mover = joint(box("div", "mover tree", null, drawing(only(name, ".trunk"), size), crown), 84);
+  // The wind needs 3.5 seconds to cross the map; neighbours are slightly out of step.
+  mover.style.setProperty("--late", `${(x / 1440 * 3.5 + number * 0.37 % 0.6).toFixed(2)}s`);
+  mover.style.setProperty("--bend", (0.8 + number * 0.23 % 0.35).toFixed(2));
+  return [drawing(only(name, ".shadow"), size), mover];
+}
+
 function living([name, x, y, size], number) {
   const [width, height] = SIZES.get(name);
   const node = percent(box("div", "life"), x, y);
-  const mover = box("div", `mover ${name.split("-")[0]}`);
+  if (name.startsWith("tree")) {
+    node.append(...tree(name, x, size, number));
+    return node;
+  }
+  const mover = box("div", `mover ${name}`);
   px(mover, 0, 0, width * size, height * size);
   if (name === "sheep") { // the head is the 5th shape in the drawing
     const head = "path:nth-of-type(5)";
