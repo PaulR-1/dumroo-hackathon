@@ -42,7 +42,7 @@ Why things are the way they are. Read this before changing a decision or asking 
 ### D6. Defaults inside the technical plan
 - **Status:** proposed; Paul accepts or changes these when he approves TECH_PLAN.md
 - Hiring moved to D8.
-- If both Worksheet Makers fail, the job stops.
+- If both Worksheet Makers fail, the job stops, the parent sees which answers were wrong, no worksheet is delivered, and the parent can start a new job.
 - 2/4 counts as correct for 1/2.
 - A stopped job cannot resume; the parent starts a new one.
 - Reviews are a sixth message type.
@@ -55,11 +55,11 @@ Why things are the way they are. Read this before changing a decision or asking 
 - **Decision:** Principal uses Opus. The two Worksheet Makers and the Answer Checker use Sonnet. The Planner kept the Workload Balancer on Haiku, because code fully checks its simple task and it gets one redo.
 - **Consequences:** better lessons and checking, but more of the shared Claude limits per job. One small real call each passed on Opus (9.6 s) and Sonnet (8.4 s); full lessons and worksheets are not tested yet.
 
-### D8. Who decides which helper to hire
-- **Status:** proposed
-- **Context:** Paul asked whether the agent should decide. PRD.md says Principal hires the top-ranked helper, with no person choosing. The draft plan had code apply that rule without a Claude call.
-- **Options:** (A, our pick) code lists only eligible agents with their scores; Principal's AI chooses and gives a one-sentence reason in the log; code refuses anyone not on the list. (B) code always hires the top-ranked.
-- **Consequences of A:** a real agent decision, one more Opus call per job and one more per replacement. Principal could pick a lower score, which would change the key demo. PRD.md's main flow step 5 would need new wording.
+### D8. Principal suggests the team, the parent makes the final decision
+- **Status:** accepted, Dec 28, 10:36 AM
+- **Context:** the draft plan had code hire the top-ranked helper. Paul asked whether the agent should decide, then chose to add a human element.
+- **Decision:** code lists the eligible agents by score. Principal's AI suggests a team with a reason. The parent approves it or swaps in another agent from the list. Nobody is hired before that. The same applies to a replacement after a failed worksheet.
+- **Consequences:** a real agent suggestion and a real human decision, both in the log. One more parent click and one more Opus call per job (5 calls in a normal job), and 3 more calls for each replacement. PRD.md was updated in the main flow, requirement 2, the parent's role and the key demo moment. Requirement 2 used to say "no person choosing", so check this against the official hackathon rules.
 
 ## Other notes
 - Network: connections to Claude from Paul's laptop sometimes drop. The same small call took 86 seconds once and 3 seconds the next time.
