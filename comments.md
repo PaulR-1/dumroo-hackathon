@@ -184,6 +184,12 @@ Code can prove a fraction answer is right. It can't do that for reading or scien
 - **Today:** both check. The Answer Checker (an agent) reviews without being told what code found; code works out every sum itself and has the final say. No answers are stored in the code.
 - **Planner's pick:** keep both. For subjects code can't calculate, two Checkers with different owners could each review and have to agree, and the page would say "checked by agents, not proven". That is an idea, not approved.
 
+### D24. The Mayor asks for everything it needs, so the demo is real
+- **Status:** the goal is accepted, Dec 28, 3:17 PM: Paul wants an actual working demo, where the Mayor, on opening, asks the user for the information it needs. Details are being settled one question at a time. Building starts after the D21 fixes are pushed.
+- **Planner's proposal:** the Mayor asks for (1) a nickname, never a real name, (2) grade or level, (3) what to learn, (4) what the student got wrong lately, (5) free time and daily limit. This replaces Lia's built-in quiz. The sample family stays as "try it with sample data", so judges can start at once. Fractions only for now.
+- **Open:** how the user gives the student's mistakes.
+- **Searching online for answers** (Paul's idea): not for sums, because code calculates them exactly and at once. It could suit facts, such as history or science, with the source shown. That needs web search turned on for the Checker, which PRD.md rules out today (only our own tools), costs more, and lets text from strangers' websites in. Noted for later.
+
 ## Good to know (end of phase 2)
 - **Not tested with real Claude yet:** a wrong answer key (the bad work attack will cover it), an off-topic worksheet, a second try at the week plan, and hitting the usage limit. Code-only checks cover the first three.
 - **Checker mistakes:** if the Checker wrongly calls a good worksheet off-topic, it is thrown away. No scores change, but it costs time and Claude calls. This is in PRD.md's Weaknesses.
