@@ -228,7 +228,8 @@ Code can prove a fraction answer is right. It can't do that for reading or scien
   - **Bridges:** still not aligned. Fix them.
   - **Roads:** they peek out while the empty lot is still there. Wrap the road around each lot, as at the Town Hall. Space the round places out a little more if needed.
 - **Sound:** SOUND_PLAN.md. Paul heard the sample (design/sound-sample/village-sounds.html) and chose: wind, the deeper sheep and STOP 1 (two knocks) are kept. He left the others unmarked; the Planner told him it reads that as "use as it is" and he did not object. Code makes every sound. Going into the program from about 5:55 PM, because the feature test passed at 5:52.
-- **Still waiting from D20:** letters that disappear, paper-like sheep, and which cards are smushed.
+- **Sheep and ducks (Paul, about 5:57 PM):** improve both: paper-look sheep and smoother movement for both, built after the sounds are in. design-lead makes a sample first; hard stop 7:30 PM.
+- **Still waiting from D20:** letters that disappear, and which cards are smushed.
 
 ## Good to know (end of phase 2)
 - **Not tested with real Claude yet:** a wrong answer key (the bad work attack will cover it), an off-topic worksheet, a second try at the week plan, and hitting the usage limit. Code-only checks cover the first three.
