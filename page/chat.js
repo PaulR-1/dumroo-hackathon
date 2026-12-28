@@ -471,13 +471,13 @@ function shrinkChat() {
   if (hadFocus) byId("chat-toggle").focus();
 }
 
-// Inside a house the window shrinks to its title bar, so it covers nothing, unless the parent
-// is typing in it. It opens again on the map, unless the parent hid it.
+// Inside a house the window shrinks to its title bar, so it covers nothing. It opens again on the
+// map, unless the parent hid it.
 function chatFollows(where) {
   byId("chat").classList.remove("moved"); // back to its own corner on every new screen
   byId("chat").style.left = byId("chat").style.top = "";
   const isOpen = !byId("chat-body").hidden;
-  if (where !== "map" && isOpen && !byId("chat").contains(document.activeElement)) {
+  if (where !== "map" && isOpen) {
     shrinkChat();
   } else if (where === "map" && !isOpen && shrunkByPage) {
     shrunkByPage = false;
