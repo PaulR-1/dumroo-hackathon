@@ -117,7 +117,9 @@ Why things are the way they are. Read this before changing a decision or asking 
 - **Status:** the idea is accepted, Dec 28, 12:41 PM; the details are proposed and being settled one question at a time
 - **What Paul asked for:** Principal acts like a terminal: a floating window that helps with everything. It asks the start questions (goal, free minutes, daily limit) one by one, and Paul answers by typing. He can check things with it, and it can take him around the page.
 - **Fixed limits:** hiring stays with the agent (D9); the chat can't be used to choose or order a hire. The rest of the flow stays as it is.
-- **Open:** real Claude or fixed questions, which actions it may do, what still needs a button, the look.
+- **Settled 12:44 PM, a mix:** code asks the start questions and handles simple commands such as "show the log" at once. Claude reads free answers and questions. Code checks what Claude understood before using it.
+- **Settled 12:44 PM, guardrails:** the chat may only talk about and do things in scope. Paul left the timing to the Planner: the basic limits are built in from the start (a fixed list of actions, code checks every one, no access to scores, hiring or the database), and a separate round of trying to break it comes after the chat works and before the final test.
+- **Open:** what typing may decide and what still needs a button, which model, what it can answer about, the look.
 
 ## Good to know (end of phase 2)
 - **Not tested with real Claude yet:** a wrong answer key (the bad work attack will cover it), an off-topic worksheet, a second try at the week plan, and hitting the usage limit. Code-only checks cover the first three.

@@ -33,6 +33,7 @@
 ## Now
 - 12:41 PM: Paul paused everything. design-lead was stopped before it changed any file, and the program on port 8000 was stopped
 - Settle D18 (Principal chat window) with Paul, then update PRD.md and TECH_PLAN.md, get his OK, build it, then style the page
+- After the chat works: a guardrail round, trying to push it off topic, make it hire, change scores, approve or leak the private link
 - D16 (how the design is built) needs Paul's OK
 - README.md is a first draft, not committed; it must be updated for the chat window
 - Not uploaded yet: everything after de5d9d7. Ask Paul first
