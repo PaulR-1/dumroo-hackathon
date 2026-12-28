@@ -303,3 +303,6 @@ Every known weakness is kept here and nowhere else in this doc.
 - **Word problems:** code proves that an answer matches its sum, not that the sum matches the words. The Answer Checker’s blind solution covers that, but two AIs could make the same mistake.
 - **Student information:** the nickname, grade, mistakes, schedule and notes are sent to Claude through the user’s own account. A parent could still type a real name.
 - **Sign-in:** the program uses the Claude Code sign-in already on the computer. Anthropic’s documents point other people’s products to API keys and don’t clearly cover this use.
+- **Badly written sums:** if a Maker's answer fits the words but its sum is written wrongly, code trusts the sum. The Maker loses 20, and so does a Checker that gave the same answer.
+- **Form of an answer:** code checks the value, not how it is written. If a question asks for lowest terms, 6/8 would pass for 3/4.
+- **Forgetting a student:** "Forget this student" deletes what is saved on the computer. It can't take back what was already sent to Claude.
