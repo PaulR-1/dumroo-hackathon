@@ -18,6 +18,7 @@ import search
 import signing
 
 IDLE_SECONDS = 0.3
+AGAIN = "You can start a new job."
 LOCAL = urllib.request.build_opener(urllib.request.ProxyHandler({}))  # no proxy: stay local
 
 conn = None  # the worker's own database connection, opened by run()
@@ -140,10 +141,11 @@ async def hire(job):
 
     def find(skill, can_send):
         found = search.find(conn, skill, can_send, job)
-        names = ", ".join(f"{a['name']} ({a['score']})" for a in found) or "nobody"
+        names = ", ".join(f"{a['name']} (score {a['score']})" for a in found) or "nobody"
+        role = next((role[0] for role in agents.ROLES.values() if role[1] == skill), "a helper")
         with open_job(job_id):  # the parent sees what was discovered
             db.log_event(conn, job_id, "mayor", "network", {"skill": skill, "found": found},
-                         f"The Mayor searched for {skill} and found: {names}")
+                         f"The Mayor looked for: {role}. It found: {names}.")
         return found
 
     needs = ["maker"] if again else ["maker", "checker", "balancer"]
@@ -159,7 +161,8 @@ async def run_task(message):
     reply = "verdict" if task["kind"] == "check" else "work"
     with db.transaction(conn):
         set_waiting(conn, job_id, f"{helper}:accept")
-    await send(helper, "mayor", job_id, "accept", {"task": message["nonce"]}, "Task accepted.")
+    await send(helper, "mayor", job_id, "accept", {"task": message["nonce"]},
+               "I accept this task.")
     with db.transaction(conn):
         set_waiting(conn, job_id, f"{helper}:{reply}")
     if task["kind"] == "week":
@@ -201,7 +204,7 @@ async def take_work(message):
         set_waiting(conn, job_id, "mayor:task")
         conn.execute("UPDATE jobs SET worksheet = ? WHERE id = ?", (json.dumps(sheet), job_id))
         db.log_event(conn, job_id, "code", "parent", {"wrong_ids": wrong}, "Code checked the"
-                     f" answers: {f'wrong on {found}' if wrong else 'all 5 right'}")
+                     f" answers: {f'wrong on {found}' if wrong else 'all 5 are right.'}")
     checker = team[job_id]["checker"]
     task = {"kind": "check", "lesson": lesson_text(get_job(job_id)), **sheet}
     await send("mayor", checker["agent"], job_id, "task", task, checker["reason"])
@@ -216,7 +219,8 @@ async def take_week(job_id, blocks):
     found = "; ".join(problems)
     with open_job(job_id):  # all or nothing: the log, the score and what happens next
         db.log_event(conn, job_id, "code", "parent", {"problems": problems},
-                     f"Code checked the week plan: {found or 'it fits the free time and limit'}")
+                     f"Code checked the week plan: "
+                     f"{found or 'it fits the free time and the daily limit.'}")
         if not problems:
             conn.execute("UPDATE jobs SET week = ? WHERE id = ?",
                          (json.dumps({"blocks": blocks}), job_id))
@@ -235,7 +239,8 @@ async def take_week(job_id, blocks):
     else:
         await send("mayor", "parent", job_id, "work",
                    {"kind": "pack", "summary": pack_summary(job, blocks)},
-                   "Put together by code from the saved results; no extra Claude call.")
+                   "Your lesson, worksheet and week plan are ready. Please read them and"
+                   " decide.")
 
 
 async def take_verdict(message):
@@ -246,9 +251,10 @@ async def take_verdict(message):
     wrong = school.wrong_answers(**json.loads(job["worksheet"]))
     matches = verdict["matches_lesson"]
     if not wrong and matches:
-        note = "The worksheet passed the code check."
+        note = "Code found that every answer is right."
         if verdict["result"] != "pass":
-            note += " The Answer Checker disagreed and said fail, but the sums are right."
+            note += (" The Answer Checker disagreed, but code worked out each sum again and the"
+                     " answers are right.")
         with db.transaction(conn):
             set_waiting(conn, job_id, "mayor:task")
             db.log_event(conn, job_id, "code", "parent", verdict, note)
@@ -334,12 +340,12 @@ async def step():
     except claude.Stopped:
         pass
     except claude.ClaudeFailed as why:
-        fail(job_id, str(why))
+        fail(job_id, f"The job stopped because of a problem with Claude: {why}. {AGAIN}")
     except SendRefused as why:
-        fail(job_id, f"A message was refused: {why}")
+        fail(job_id, f"A message was refused: {why}. {AGAIN}")
     except Exception:
         traceback.print_exc()
-        fail(job_id, "internal error")
+        fail(job_id, f"The program had a problem. {AGAIN}")
     return message is not None
 
 
@@ -351,7 +357,8 @@ async def run(address):
         with db.transaction(conn):
             for job in conn.execute("SELECT id FROM jobs"
                                     " WHERE status IN ('drafting', 'working')").fetchall():
-                end_job(conn, job["id"], "failed", "The program was restarted")
+                end_job(conn, job["id"], "failed",
+                        f"The program was restarted, so this job could not go on. {AGAIN}")
         while True:
             _step = asyncio.create_task(step())
             await asyncio.wait({_step})  # does not raise if the step was cancelled

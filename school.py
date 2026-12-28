@@ -24,12 +24,12 @@ def week_problems(blocks, lesson_minutes, worksheet_minutes, free_minutes, daily
     for item, needed in (("lesson", lesson_minutes), ("worksheet", worksheet_minutes)):
         placed = sum(b["minutes"] for b in blocks if b["item"] == item)
         if placed != needed:
-            problems.append(f"The {item} needs {needed} minutes but the plan has {placed}")
+            problems.append(f"The {item} needs {needed} minutes, but the plan has {placed} minutes")
     for day in dict.fromkeys(b["day"] for b in blocks):  # each day once, in the plan's order
         used = sum(b["minutes"] for b in blocks if b["day"] == day)
         most = min(free_minutes.get(day, 0), daily_limit)
         if used > most:
-            problems.append(f"{day} is over {most} minutes")
+            problems.append(f"{day} has {used} minutes, but the most is {most} minutes")
     return problems
 
 

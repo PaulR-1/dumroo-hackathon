@@ -19,7 +19,7 @@ from claude_agent_sdk import (  # noqa: E402
 EMPTY_FOLDER = tempfile.TemporaryDirectory(prefix="dumroo-claude-", ignore_cleanup_errors=True)
 PAUSE_SECONDS = 2
 # Problems that trying again cannot fix. Retrying them would only waste plan limits.
-NO_RETRY = {"authentication_failed": "sign-in or API key was not accepted",
+NO_RETRY = {"authentication_failed": "the sign-in or API key was not accepted",
             "billing_error": "there is a billing problem on the account",
             "rate_limit": "the usage limit is reached",
             "invalid_request": "Claude rejected the request"}
@@ -48,7 +48,7 @@ def _check_init(data, allowed):
     extra_tools = set(data.get("tools", [])) - set(allowed) - {"StructuredOutput"}
     extra_servers = {s["name"] for s in data.get("mcp_servers", [])} - {"dumroo"}
     if extra_tools or extra_servers:
-        raise ClaudeFailed(f"unexpected tools or servers: {sorted(extra_tools | extra_servers)}")
+        raise ClaudeFailed(f"it had tools it should not have: {sorted(extra_tools | extra_servers)}")
 
 
 async def _one_call(prompt, options):
@@ -106,11 +106,11 @@ async def ask(prompt, system, schema, model, tools=(), timeout=120, retries=2,
         except CLINotFoundError:
             raise ClaudeFailed("Claude Code is not installed") from None
         except TimeoutError:
-            reason = f"no answer within {timeout} seconds"
+            reason = f"there was no answer within {timeout} seconds"
         except jsonschema.ValidationError:
             reason = "the answer was not in the required format"
         except Exception as error:  # network or process trouble
-            reason = f"network or Claude error ({type(error).__name__})"
+            reason = f"the connection to Claude failed ({type(error).__name__})"
         _raise_if_cancelled()
         if attempt < retries:
             await asyncio.sleep(PAUSE_SECONDS)

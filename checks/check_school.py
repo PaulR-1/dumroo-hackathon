@@ -30,15 +30,15 @@ def week(*blocks):
 
 assert week(("Mon", "lesson", 30), ("Thu", "worksheet", 30)) == []
 assert week(("Mon", "lesson", 30), ("Mon", "worksheet", 15), ("Tue", "worksheet", 15)) == []
-assert week(("Thu", "lesson", 30), ("Thu", "worksheet", 30)) == ["Thu is over 45 minutes"]
-assert week(("Wed", "lesson", 30), ("Mon", "worksheet", 30)) == ["Wed is over 0 minutes"]
-assert week(("Sat", "lesson", 30), ("Mon", "worksheet", 30)) == ["Sat is over 20 minutes"]
-assert week(("Mon", "lesson", 30)) == ["The worksheet needs 30 minutes but the plan has 0"]
+assert week(("Thu", "lesson", 30), ("Thu", "worksheet", 30)) == ["Thu has 60 minutes, but the most is 45 minutes"]
+assert week(("Wed", "lesson", 30), ("Mon", "worksheet", 30)) == ["Wed has 30 minutes, but the most is 0 minutes"]
+assert week(("Sat", "lesson", 30), ("Mon", "worksheet", 30)) == ["Sat has 30 minutes, but the most is 20 minutes"]
+assert week(("Mon", "lesson", 30)) == ["The worksheet needs 30 minutes, but the plan has 0 minutes"]
 assert week(("Mon", "lesson", 31), ("Thu", "worksheet", 29)) == [
-    "The lesson needs 30 minutes but the plan has 31",
-    "The worksheet needs 30 minutes but the plan has 29"]
+    "The lesson needs 30 minutes, but the plan has 31 minutes",
+    "The worksheet needs 30 minutes, but the plan has 29 minutes"]
 assert school.week_problems([{"day": "Fri", "item": "lesson", "minutes": 30}], 30, 0, {}, 45) == [
-    "Fri is over 0 minutes"]
+    "Fri has 30 minutes, but the most is 0 minutes"]
 assert school.week_has_room(free, limit) and school.week_has_room({"Mon": 60}, 60)
 assert not school.week_has_room({"Mon": 600}, 45) and not school.week_has_room({"Mon": 59}, 90)
 assert not school.week_has_room({}, 45)

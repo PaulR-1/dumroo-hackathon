@@ -125,16 +125,17 @@ shot("03-lesson-review-night", state(log, review), steps=OPEN_HALL, night=True)
 
 log.event("parent", "mayor", {"text": TEXT}, "The parent approved the lesson")
 before_hire = state(log, job("working", "mayor:task", lesson=LESSON))
-for skill, who in [("make-fraction-worksheet", "QuickSheets (80), BrightPage Worksheet Maker (70)"),
-                   ("check-fractions", "Answer Checker (100)"),
-                   ("balance-week", "Workload Balancer (70)")]:
+for skill, role, who in [("make-fraction-worksheet", "Worksheet Maker", "QuickSheets (score 80),"
+                          " BrightPage Worksheet Maker (score 70)"),
+                         ("check-fractions", "Answer Checker", "Answer Checker (score 100)"),
+                         ("balance-week", "Workload Balancer", "Workload Balancer (score 70)")]:
     log.event("mayor", "network", {"skill": skill, "found": []},
-              f"The Mayor searched for {skill} and found: {who}")
+              f"The Mayor looked for: {role}. It found: {who}.")
 log.add("mayor", QS, "task", {"kind": "worksheet", "lesson": TEXT, "count": 5},
         "80 against 70: a stronger record of checked, parent-approved work.")
 hired = state(log, job("working", f"{QS}:accept", lesson=LESSON, maker=QS), [QS])
 shot("04-first-hire", hired, before=before_hire, wait=2600)
-log.add(QS, "mayor", "accept", {"task": "x"}, "Task accepted.")
+log.add(QS, "mayor", "accept", {"task": "x"}, "I accept this task.")
 shot("04-working", state(log, job("working", f"{QS}:work", lesson=LESSON, maker=QS), [QS]))
 shot("04-working-inside", state(log, job("working", f"{QS}:work", lesson=LESSON, maker=QS), [QS]),
      steps=OPEN_HALL)
@@ -149,7 +150,7 @@ log.event("code", "parent", {"wrong_ids": [2, 4, 5]}, "Code checked the answers:
           " says 13/12; question 5: 1/2 + 2/5 = 9/10, the key says 19/10")
 log.add("mayor", AC, "task", {"kind": "check", "lesson": TEXT, **bad_sheet},
         "It has the best record for checking fractions, 100.")
-log.add(AC, "mayor", "accept", {"task": "x"}, "Task accepted.")
+log.add(AC, "mayor", "accept", {"task": "x"}, "I accept this task.")
 checking = job("working", f"{AC}:verdict", lesson=LESSON, worksheet=bad_sheet, maker=QS, checker=AC)
 before_eviction = state(log, checking, [QS, AC])
 log.add(AC, "mayor", "verdict", {"result": "fail", "wrong_ids": [2, 4, 5], "matches_lesson": True},
@@ -162,7 +163,7 @@ gone = job("working", "mayor:task", lesson=LESSON, maker=QS, checker=AC, tried_m
 shot("05-evicted", state(log, gone, [AC], [QS]), fallen, before=before_eviction, wait=2700)
 log.add("mayor", BP, "task", {"kind": "worksheet", "lesson": TEXT, "count": 5},
         "70 against 60: its past work gives you more reason to trust it.")
-log.add(BP, "mayor", "accept", {"task": "x"}, "Task accepted.")
+log.add(BP, "mayor", "accept", {"task": "x"}, "I accept this task.")
 swapped = state(log, job("working", f"{BP}:work", lesson=LESSON, maker=BP, checker=AC,
                          tried_makers=[QS]), [AC, BP], [QS])
 shot("05-caught-and-replaced", swapped, fallen)
@@ -175,27 +176,27 @@ def finish(log, maker, score, tried=None):
     more = {"lesson": LESSON, "maker": maker, "checker": AC, "tried_makers": tried}
     log.add(maker, "mayor", "work", {"kind": "worksheet", **SHEET},
             "Here are 5 questions and an answer key for the approved lesson.")
-    log.event("code", "parent", {"wrong_ids": []}, "Code checked the answers: all 5 right")
+    log.event("code", "parent", {"wrong_ids": []}, "Code checked the answers: all 5 are right.")
     log.add("mayor", AC, "task", {"kind": "check", "lesson": TEXT, **SHEET},
             "It has the best record for checking fractions, 100.")
-    log.add(AC, "mayor", "accept", {"task": "y"}, "Task accepted.")
+    log.add(AC, "mayor", "accept", {"task": "y"}, "I accept this task.")
     checking = state(log, job("working", f"{AC}:verdict", worksheet=SHEET, **more), [maker, AC],
                      tried or [])
     log.add(AC, "mayor", "verdict", {"result": "pass", "wrong_ids": [], "matches_lesson": True},
             "All 5 answers are right, and every question fits the lesson.")
-    log.event("code", "parent", {}, "The worksheet passed the code check.")
+    log.event("code", "parent", {}, "Code found that every answer is right.")
     log.add("mayor", WB, "task", {"kind": "week", "free_minutes": sample.FREE_MINUTES,
                                   "daily_limit": 45}, "The only planner on the list, with 70.")
-    log.add(WB, "mayor", "accept", {"task": "z"}, "Task accepted.")
+    log.add(WB, "mayor", "accept", {"task": "z"}, "I accept this task.")
     more["balancer"] = WB
     planning = state(log, job("working", f"{WB}:work", worksheet=SHEET, **more), [maker, AC, WB],
                      tried or [])
     log.add(WB, "mayor", "work", {"kind": "week", **WEEK},
             "Lesson on Monday, worksheet on Thursday, 30 minutes each. Every other day is free.")
     log.event("code", "parent", {"problems": []},
-              "Code checked the week plan: it fits the free time and limit")
+              "Code checked the week plan: it fits the free time and the daily limit.")
     log.add("mayor", "parent", "work", {"kind": "pack", "summary": "Made up."},
-            "Put together by code from the saved results; no extra Claude call.")
+            "Your lesson, worksheet and week plan are ready. Please read them and decide.")
     pack = job("pack_review", worksheet=SHEET, week=WEEK, **more)
     ready = state(log, pack, [maker, AC, WB], tried or [])
     rejected, stopped = copy.deepcopy(log), copy.deepcopy(log)
@@ -237,7 +238,7 @@ off = Log()
 off.event("parent", "mayor", {}, "The parent started a job")
 off.add("mayor", QS, "task", {"kind": "worksheet"}, "80 against 70: a stronger record.")
 off.add(QS, "mayor", "work", {"kind": "worksheet", **SHEET}, "Five questions.")
-off.event("code", "parent", {"wrong_ids": []}, "Code checked the answers: all 5 right")
+off.event("code", "parent", {"wrong_ids": []}, "Code checked the answers: all 5 are right.")
 off.add(AC, "mayor", "verdict", {"result": "fail", "wrong_ids": [], "matches_lesson": False},
         "The questions are about like bottoms, which the lesson is not about.")
 off.event("code", "parent", {"wrong_ids": [], "matches_lesson": False}, "The worksheet was thrown"
@@ -246,7 +247,8 @@ shot("05-off-topic", state(off, job("working", "mayor:task", lesson=LESSON, make
                                     tried_makers=[QS]), [QS, AC]))
 
 # ---- Failures ----
-why = "no answer within 120 seconds"
+why = ("The job stopped because of a problem with Claude: there was no answer within 120 seconds."
+       " You can start a new job.")
 failed = Log()
 failed.event("parent", "mayor", {}, "The parent started a job")
 failed.event("code", "parent", {"status": "failed"}, why)

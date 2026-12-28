@@ -37,7 +37,7 @@ QS, BP, AC, WB = "quicksheets", "brightpage", "answer-checker", "workload-balanc
 ROLE = {"worksheet": "Worksheet Maker", "check": "Answer Checker", "week": "Workload Balancer"}
 # How worker.py starts the reason when a job fails because of agents' work or our program.
 # Any other reason for a failed job is Claude or network trouble.
-NOT_CLAUDE = ("No worksheet was delivered", "No pack was made", "internal error",
+NOT_CLAUDE = ("No worksheet was delivered", "No pack was made", "The program had a problem",
               "A message was refused", "The program was restarted")
 STALL_SECONDS = 420  # one Claude call can take 3 tries of 120 seconds
 LOCAL = urllib.request.build_opener(urllib.request.ProxyHandler({}))  # no proxy: stay local

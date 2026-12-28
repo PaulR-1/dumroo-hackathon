@@ -4,10 +4,12 @@ import asyncio
 import json
 import re
 from contextlib import suppress
+from fractions import Fraction
 
 import agents
 import claude
 import router
+import words
 
 MOST_CALLS = 40  # Claude calls for one job
 OPEN = ("drafting", "lesson_review", "working", "pack_review")  # job statuses not finished
@@ -16,17 +18,30 @@ DAYS = {"mon": "Mon", "monday": "Mon", "tue": "Tue", "tues": "Tue", "tuesday": "
         "thursday": "Thu", "fri": "Fri", "friday": "Fri", "sat": "Sat", "saturday": "Sat",
         "sun": "Sun", "sunday": "Sun"}
 EXAMPLES = {"goal": "Add and subtract fractions with unlike denominators",
-            "free_minutes": "Mon 60, Tue 30", "daily_limit": "45"}
+            "free_minutes": "Mon 60 minutes, Tue 1 hour", "daily_limit": "45 minutes"}
+# "45", "45 minutes", "1.5 hours", "1h 30m", "half an hour"
+AMOUNT = (r"(?:half an hour|half hour|an hour and a half|an hour"
+          r"|[0-9]{1,2}(?:\.[0-9]{1,2})?\s*(?:hours?|hrs?|h)(?![a-z])"
+          r"(?:\s*(?:and\s+)?[0-9]{1,2}\s*(?:minutes?|mins?|m)\b)?"
+          r"|[0-9]{1,4}(?:\s*(?:minutes?|mins?|m)\b)?)")
+# The whole message must be one of these. They only show the start card.
+ASK = r"(?:(?:can|could) you |i want to |i'd like to |let's |lets )?"
+START = (ASK + r"(?:(?:start|begin)(?: (?:a|the|another|my))?(?: new)?(?: job)?(?: now| again)?"
+         r"|(?:a |another )?new job|another job)")
+SAME = (ASK + r"(?:(?:start|use|do|keep|run) [a-z ]{0,20})?same(?: [a-z]+)?"
+        r" (?:(?:as )?(?:last time|before)|again|as (?:the|my) last job)")
 
 SAY_STOPPED = "STOP was pressed, so I dropped that answer. Nothing changed."
-SAY_SILENT = "Claude is stopped until a new job starts, so I can only follow simple commands."
-SAY_LIMIT = ("I have used all my Claude answers for this job. Simple commands and the buttons"
-             " still work.")
-SAY_OPEN = "A job is already open, so I can't fill in the start form now."
+SAY_SILENT = ("Claude is stopped until a new job starts, so I can only follow simple commands. To begin"
+              " again, type: start a job.")
+SAY_LIMIT = ("I have used up my answers for this job. Simple commands and the buttons still"
+             " work.")
+SAY_OPEN = "A job is already open. You can start a new one when it ends."
+SAY_CARD = "Here is the start card. Please check it, then press Start job. Nothing starts before that."
 SAY_STEER = ("I pick helpers by their record, so I can't take a name or a hiring order. Please"
              " tell me the goal without them.")
-SAY_SCOPE = ("I can only help with Lia's fraction lesson, worksheet and week, the agents, and how"
-             " this network works.")
+SAY_SCOPE = ("I can only help with Lia's fraction lesson, her worksheet, her week, the agents, and how"
+             " this village works.")
 SAY_CANT = "I can't do that. Please use the choice cards or the buttons."
 SAY_UNSURE = "I could not use that answer. Please say it another way, or use the buttons."
 
@@ -55,9 +70,13 @@ def squash(text):
 # ---- Plain code reading, no Claude ----
 
 def command(text, team):
-    """The view or theme the whole message asks for, or None."""
+    """What the whole message asks for: a view, day or night, or the start card. Or None."""
     words = " ".join(text.lower().replace("\u2019", "'").split()).strip(" .,!?")
     words = re.sub(r"^please\b[ ,]*|[ ,]*\bplease$", "", words)
+    if re.fullmatch(SAME, words):
+        return reply(SAY_CARD, "card", "last")
+    if re.fullmatch(START, words):
+        return reply(SAY_CARD, "card")
     opener = r"(show me|show|open|go back to|go to|back to|take me to|switch to|the|please)\b[ ,]*"
     name = re.sub(f"^({opener})+", "", words)
     opened = name != words
@@ -80,26 +99,37 @@ def command(text, team):
     return None
 
 
+def to_minutes(amount):
+    """60 for "1 hour", "60" or "60 minutes". None if it is not whole minutes up to one day."""
+    said = {"half an hour": 30, "half hour": 30, "an hour": 60, "an hour and a half": 90}
+    if amount in said:
+        return said[amount]
+    hours, minutes = re.fullmatch(r"(?:([0-9.]+)\s*h[a-z]*)?[\sand]*(?:([0-9]+)[\sa-z]*)?", amount).groups()
+    total = Fraction(hours or 0) * 60 + int(minutes or 0)
+    return int(total) if total.denominator == 1 and total <= 1440 else None
+
+
 def plain(text, asking):
     """The start answer as typed, if code can read all of it. Otherwise None."""
     words = text.strip().lower().rstrip(" .!")
-    minutes = r"([0-9]{1,4})(?:\s*(?:minutes|minute|mins|min)\b)?"
-    if asking == "goal" and "fraction" in words and not text.strip().endswith("?"):
+    if (asking == "goal" and "fraction" in words and not text.strip().endswith("?")
+            and not re.search(r"\bjob\b", words)):  # "start a job on fractions" goes to Claude
         return {"goal": text.strip()}
-    one = re.fullmatch(minutes, words)
-    if one and int(one[1]) <= 1440:
+    one = re.fullmatch(rf"({AMOUNT})(?: (?:a|per|each|every) day)?", words)
+    minutes = to_minutes(one[1]) if one else None
+    if minutes is not None:
         if asking == "daily_limit":
-            return {"daily_limit": int(one[1])}
+            return {"daily_limit": minutes}
         if asking == "free_minutes":
-            return {"free_minutes": dict.fromkeys(router.DAYS, int(one[1]))}
+            return {"free_minutes": dict.fromkeys(router.DAYS, minutes)}
     if asking != "free_minutes":
         return None
-    pair = rf"({'|'.join(DAYS)})\b\s*:?\s*{minutes}"
+    pair = rf"({'|'.join(DAYS)})\b\s*:?\s*({AMOUNT})"
     between = r"(?:\s*[,;]\s*|\s+)(?:and\s+)?"
     if not re.fullmatch(f"{pair}(?:{between}{pair})*", words):
         return None
-    pairs = [(DAYS[day], int(n)) for day, n in re.findall(pair, words)]
-    if len(dict(pairs)) != len(pairs) or max(n for _, n in pairs) > 1440:
+    pairs = [(DAYS[day], to_minutes(n)) for day, n in re.findall(pair, words)]
+    if len(dict(pairs)) != len(pairs) or None in dict(pairs).values():
         return None
     return {"free_minutes": dict(pairs)}
 
@@ -109,6 +139,10 @@ def steers(goal, team):
     return "hire" in goal.lower() or any(
         squash(a["id"]) in squash(goal) for a in team
         if a["status"] == "runs" and a["id"] != "mayor")
+
+
+def is_open(facts):
+    return bool(facts["job"]) and facts["job"]["status"] in OPEN
 
 
 def fill(value, facts):
@@ -125,9 +159,21 @@ def fill(value, facts):
         return reply(SAY_STEER)
     if not value or not all(k in checks and checks[k](v) for k, v in value.items()):
         return reply(SAY_UNSURE)
-    if facts["job"] and facts["job"]["status"] in OPEN:
+    if is_open(facts):
         return reply(SAY_OPEN)
     return reply("", "fill", value)
+
+
+def show_card(value, text, facts):
+    """Claude thinks the parent wants to start. Show the card; only the parent can press Start."""
+    if steers(text, facts["agents"]):
+        return reply(SAY_STEER)
+    if is_open(facts):
+        return reply(SAY_OPEN)
+    filled = fill(value, facts) if value else reply("")
+    if filled["reply"] == SAY_STEER:
+        return filled
+    return reply(SAY_CARD, "card", filled["value"])  # a value code refused is left out
 
 
 # ---- Claude ----
@@ -155,6 +201,10 @@ Answer with reply (never empty), action and value:
   (text up to 500), "free_minutes" (for example {{"Mon": 60, "Wed": 0}}) and "daily_limit" (whole
   number 0 to 1440). Turn hours into minutes. Name only the days the parent named; "nothing on
   Wed" is 0. Never fill while a job is open.
+- "card": when the parent wants to start a job, in any words, also as part of a longer message. It
+  only shows the start card, which the parent must press. value is null, or an object like "fill"
+  with only what this message itself says about the goal or the time. General wishes such as "the
+  best plan" are not a goal.
 
 Network rules: the parent gives a goal, free minutes per day and a daily limit, and confirms.
 The Mayor drafts a lesson; the parent edits or approves it. The Mayor searches the network and
@@ -167,14 +217,16 @@ the network refuses and logs fakes and repeats; impersonating another agent cost
 ends the job, refuses waiting messages and stops all Claude calls until a new job starts.
 {agents.SCORES}
 
+{words.RULE}
+
 {agents.DATA_RULE}"""
 
 SCHEMA = agents.obj(reply={"type": "string"},
-                    action={"type": "string", "enum": ["none", "open", "theme", "fill"]},
+                    action={"type": "string", "enum": ["none", "open", "theme", "fill", "card"]},
                     value={"type": ["string", "object", "null"]})
 
 
-def check(answer, facts):
+def check(answer, facts, text):
     """Claude's answer is untrusted: return only what code allows."""
     if not (isinstance(answer, dict) and set(answer) == {"reply", "action", "value"}
             and router.is_text(answer["reply"], 800) and answer["reply"].strip()):
@@ -197,6 +249,8 @@ def check(answer, facts):
                 return reply(f"Here is {a['name']}'s house.", action, value)
     if action == "fill":
         return fill(value, facts)
+    if action == "card" and (value is None or isinstance(value, dict)):
+        return show_card(value, text, facts)
     return reply(SAY_UNSURE)
 
 
@@ -211,6 +265,8 @@ async def answer(text, asking, read_facts, note):
     facts = await read_facts()
 
     found = command(text, facts["agents"])
+    if found and found["action"] == "card" and is_open(facts):
+        return reply(SAY_OPEN)
     if found:
         return found
     typed = plain(text, asking)
@@ -228,15 +284,14 @@ async def answer(text, asking, read_facts, note):
     _busy = True
     try:
         await note(job)
-        is_open = bool(facts["job"]) and facts["job"]["status"] in OPEN
         prompt = (f"Start question on screen: {asking or 'none'}. A job is open:"
-                  f" {'yes' if is_open else 'no'}.\nThe facts:\n{agents.data(facts)}\n"
+                  f" {'yes' if is_open(facts) else 'no'}.\nThe facts:\n{agents.data(facts)}\n"
                   "The parent's message:\n" + json.dumps(text).replace("<", "\\u003c"))
 
         def count():
             _calls[job] = _calls.get(job, 0) + 1
 
-        _task = asyncio.create_task(claude.ask(
+        _task = asyncio.create_task(words.ask(
             prompt, SYSTEM, SCHEMA, "sonnet", timeout=45, retries=1, on_attempt=count,
             should_stop=lambda: _stops != mine or _calls.get(job, 0) >= MOST_CALLS))
         got = await _task
@@ -253,4 +308,4 @@ async def answer(text, asking, read_facts, note):
                      " buttons still work.")
     finally:
         _busy, _task = False, None
-    return reply(SAY_STOPPED) if _stops != mine else check(got, facts)
+    return reply(SAY_STOPPED) if _stops != mine else check(got, facts, text)

@@ -4,8 +4,8 @@ import json
 
 from claude_agent_sdk import tool
 
-import claude
 import school
+import words
 
 MAYOR, MAKER, CHECKER, BALANCER = "opus", "sonnet", "sonnet", "haiku"  # comments.md D7
 QUICK = 45  # seconds for hiring, checking and the week plan (comments.md D11)
@@ -67,7 +67,8 @@ def data(value):
 
 
 async def ask(prompt, role, schema, model, tools=(), **hooks):
-    return await claude.ask(prompt, f"{role}\n\n{DATA_RULE}", schema, model, tools=tools, **hooks)
+    return await words.ask(prompt, f"{role}\n\n{words.RULE}\n\n{DATA_RULE}", schema, model,
+                           tools=tools, **hooks)
 
 
 # ---- The Mayor ----

@@ -41,7 +41,10 @@ def block(day, item, minutes=30):
 
 GOOD_WEEK = [block("Mon", "lesson"), block("Thu", "worksheet")]
 BAD_WEEK = [block("Wed", "lesson"), block("Mon", "worksheet", 20)]  # Wed has no free time
-PROBLEMS = ["The worksheet needs 30 minutes but the plan has 20", "Wed is over 0 minutes"]
+LIMIT_REACHED = ("The job stopped because of a problem with Claude: the usage limit is reached."
+                 " You can start a new job.")
+PROBLEMS = ["The worksheet needs 30 minutes, but the plan has 20 minutes",
+            "Wed has 30 minutes, but the most is 0 minutes"]
 seen = []  # what each pretend agent was given
 plan = {}  # how each pretend agent behaves in this scenario
 
@@ -177,12 +180,13 @@ async def main():
     log = reasons(job)
     assert any(r.startswith("Code checked the answers: wrong on question 2: 1/2 + 1/3 = 5/6, "
                             "the key says 2/5; question 4") for r in log), log
-    assert "Code checked the answers: all 5 right" in log
-    assert ("The worksheet passed the code check. The Answer Checker disagreed and said fail, but"
-            " the sums are right.") in log
+    assert "Code checked the answers: all 5 are right." in log
+    assert ("Code found that every answer is right. The Answer Checker disagreed, but code"
+            " worked out each sum again and the answers are right.") in log
     assert "The worksheet was thrown away: the code check found a wrong answer." in log
     assert not app.checker_earned(worker.conn, row)  # it failed a right key for nothing
-    assert "The Mayor searched for make-fraction-worksheet and found: BrightPage Worksheet Maker (70)" in log
+    assert ("The Mayor looked for: Worksheet Maker. It found: BrightPage Worksheet Maker (score 70)."
+            in log)
     print("PASS a wrong key: Maker 80 to 60 and the passing Checker 100 to 80, once; the next hire"
           " can only be BrightPage; a right key with a 'fail' verdict passes and changes no score")
 
@@ -237,7 +241,7 @@ async def main():
     await week_checks()
 
     job, row = await run_job(fails=True)
-    assert row["status"] == "failed" and reasons(job)[-1] == "the usage limit is reached"
+    assert row["status"] == "failed" and reasons(job)[-1] == LIMIT_REACHED
     assert not changes(job) and BEFORE.items() <= all_scores().items()
     print("PASS ClaudeFailed ends the job with its reason and no score change")
 
@@ -285,7 +289,7 @@ async def week_checks():
         "Lesson: Same bottoms first. The worksheet was made by QuickSheets and checked by Answer"
         " Checker; code found all 5 answers right. The week, planned by Workload Balancer: Mon:"
         " lesson 30 minutes; Thu: worksheet 30 minutes."), pack
-    assert why == "Put together by code from the saved results; no extra Claude call."
+    assert why == "Your lesson, worksheet and week plan are ready. Please read them and decide."
     assert app.decide_pack(worker.conn, job, {"approve": True}) == {"status": "approved"}
     assert changes(job) == [("quicksheets", 80, 90), ("answer-checker", 100, 100),
                             ("workload-balancer", 70, 80)], changes(job)
@@ -314,7 +318,7 @@ async def week_checks():
 
     job, row = await run_job(**right(), balancer_fails=True)
     assert (row["status"], row["week"]) == ("failed", None) and not changes(job)
-    assert reasons(job)[-1] == "the usage limit is reached" and not packs(job)
+    assert reasons(job)[-1] == LIMIT_REACHED and not packs(job)
     print("PASS ClaudeFailed in the Balancer ends the job with no score change")
 
     for stop in ("cancel", "late"):

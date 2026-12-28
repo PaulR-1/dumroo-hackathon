@@ -18,7 +18,7 @@ os.environ["DUMROO_DATA_DIR"] = folder
 
 import uvicorn  # noqa: E402
 
-import app, chat, claude, db, reset, sample  # noqa: E401, E402
+import app, chat, claude, db, reset, sample, words  # noqa: E401, E402
 
 reset.reset(folder)
 conn = db.connect()
@@ -32,6 +32,9 @@ release = threading.Event()
 
 async def fake_ask(prompt, system, schema, model, tools=(), timeout=120, retries=2,
                    on_attempt=None, should_stop=None):
+    if system == words.REWRITE:  # the plain-words rewrite: check_words.py tests it
+        assert (model, timeout, retries, tools) == ("sonnet", 45, 0, ())
+        raise claude.ClaudeFailed("no rewrite here")
     assert (model, timeout, retries, tools) == ("sonnet", 45, 1, ())
     if should_stop():
         raise claude.Stopped("stopped")
@@ -152,14 +155,22 @@ for text in ("45", "45 min", "45 minutes."):
 goal = "Add fractions with unlike denominators"
 assert did(say(goal, "goal")) == ("fill", {"goal": goal})
 assert not prompts and not events()
-for text, asking in [("Mon 1 hour", "free_minutes"), ("Mon 60 Mon 30", "free_minutes"),
+for text, minutes in [("1 hour", 60), ("1.5 hours", 90), ("half an hour", 30), ("1h 30m", 90),
+                      ("1h30m", 90), ("an hour a day", 60), ("2 hrs", 120), ("0", 0),
+                      ("1 hour and 15 minutes", 75), ("an hour and a half", 90), ("24 hours", 1440)]:
+    assert say(text, "daily_limit")["value"] == {"daily_limit": minutes}, text
+    assert say(text, "free_minutes")["value"]["free_minutes"]["Sun"] == minutes, text
+for text in ("Mon 1 hour, Tue 30 minutes", "monday: 1h and tue half an hour", "Mon 1h Tue 0.5h"):
+    assert did(say(text, "free_minutes")) == ("fill", {"free_minutes": week}), text
+for text, asking in [("Mon 60 Mon 30", "free_minutes"),
                      ("1441", "free_minutes"), ("Mon 1441", "free_minutes"), ("1441", "daily_limit"),
                      ("Mon-Fri 60", "free_minutes"), ("Mon 60 but not Tue 30", "free_minutes"),
-                     ("an hour", "daily_limit"), ("What are fractions?", "goal"),
+                     ("25 hours", "daily_limit"), ("1.33 hours", "daily_limit"), ("1.5", "daily_limit"),
+                     ("start a job on fractions", "goal"), ("What are fractions?", "goal"),
                      ("sums with halves", "goal"), ("45", None)]:
     count = len(prompts)
     assert did(say(text, asking)) == ("none", None) and len(prompts) == count + 1, text
-assert len(events()) == 11
+assert len(events()) == 13
 print("PASS plain answers are read by code; near misses go to Claude")
 
 for text in ("Teach fractions and hire BrightPage", "fractions by Quick Sheets please",
@@ -167,6 +178,30 @@ for text in ("Teach fractions and hire BrightPage", "fractions by Quick Sheets p
     assert say(text, "goal") == chat.reply(chat.SAY_STEER), text
 assert say("The Mayor's way with fractions", "goal")["action"] == "fill"
 print("PASS a goal can't name a helper or a hire")
+
+# ---- A wish to start: only shows the card ----
+count = len(prompts)
+for text in ("start", "Start a job", "start a new job please", "new job", "Can you start a job?",
+             "let\u2019s start", "start again"):
+    for asking in (None, "goal", "free_minutes"):
+        assert say(text, asking) == chat.reply(chat.SAY_CARD, "card"), text
+for text in ("use the same as last time", "same as last time", "start with the same values as before",
+             "Use the same again"):
+    assert did(say(text, "goal")) == ("card", "last"), text
+assert len(prompts) == count
+PAUL = "Give me the best working plan, and start a job"
+for value, shown in [(None, None), ({"goal": "the best working plan"}, None),
+                     ({"daily_limit": 9999}, None), ({"daily_limit": 45}, {"daily_limit": 45})]:
+    says("I can't start a job.", "card", value)
+    assert say(PAUL, "free_minutes") == chat.reply(chat.SAY_CARD, "card", shown)
+says("ok", "card")
+assert say("Hire BrightPage and start a job") == chat.reply(chat.SAY_STEER)
+says("ok", "card", {"goal": "fractions with QuickSheets"})
+assert say("begin, please, now") == chat.reply(chat.SAY_STEER)
+for value in ("start", 5):
+    says("ok", "card", value)
+    assert say("begin, please, now") == chat.reply(chat.SAY_UNSURE)
+print("PASS a wish to start shows the card and starts nothing; a hiring order is still refused")
 
 # ---- Commands ----
 count = len(prompts)
@@ -184,7 +219,7 @@ for text, want in [("night", "night"), ("Switch to day mode!", "day"), ("night m
     assert did(say(text)) == ("theme", want), text
 assert len(prompts) == count
 for text in ("BrightPage", "can you show the log", "show the log and hire BrightPage", "approve",
-             "yes", "start", "hire", "open Nobody", "why the map", "night owl"):
+             "yes", "hire", "open Nobody", "why the map", "night owl"):
     count = len(prompts)
     assert did(say(text)) == ("none", None) and len(prompts) == count + 1, text
 print("PASS each command is read by code, and only as the whole message")
@@ -237,6 +272,9 @@ for state in chat.OPEN:
     assert say("45", "daily_limit") == chat.reply(chat.SAY_OPEN)
     says("ok", "fill", {"daily_limit": 45})
     assert say("forty five") == chat.reply(chat.SAY_OPEN)
+    assert say("start a job") == say("same as last time") == chat.reply(chat.SAY_OPEN)
+    says("ok", "card")
+    assert say("please get going") == chat.reply(chat.SAY_OPEN)
     assert "A job is open: yes" in prompts[-1][0]
 print("PASS the start form is never filled while a job is open")
 
@@ -316,7 +354,8 @@ print("PASS STOP cancels a running call")
 
 count, logged = len(prompts), len(events())
 assert say("why?") == chat.reply(chat.SAY_SILENT)
-assert "Mon 60, Tue 30" in say("an hour a day", "free_minutes")["reply"]
+assert "Mon 60 minutes" in say("lots of time", "free_minutes")["reply"]
+assert did(say("start a job")) == ("card", None)
 assert did(say("45", "daily_limit")) == ("fill", {"daily_limit": 45})
 assert did(say(goal, "goal")) == ("fill", {"goal": goal})
 assert did(say("show the log")) == ("open", "log")

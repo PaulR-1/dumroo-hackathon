@@ -193,9 +193,9 @@ def start_job(conn, data):
     if chat.steers(goal, profiles(conn)):  # The Mayor hires, not the goal (comments.md D9)
         raise router.Refused("the goal can't name a helper or say who to hire")
     if not (router.is_free_minutes(free) and router.is_minutes(limit)):
-        raise router.Refused("free time and daily limit must be whole minutes for Mon to Sun")
+        raise router.Refused("free time and the daily limit must be whole minutes, from 0 to 1440")
     if not school.week_has_room(free, limit):
-        raise router.Refused("the week has no room for the lesson and the worksheet")
+        raise router.Refused("the week has no room for a 30 minute lesson and a 30 minute worksheet")
     with db.transaction(conn):
         if conn.execute(f"SELECT 1 FROM jobs WHERE is_sample = 0 AND status IN {OPEN}").fetchone():
             raise router.Refused("a job is already open")
@@ -273,8 +273,8 @@ def decide_pack(conn, job_id, data):
         if data["approve"]:
             checker = job["checker"]
             if not checker_earned(conn, job):
-                db.log_event(conn, job_id, "code", checker, {}, "Not paid: one of its"
-                             " verdicts called a right answer wrong")
+                db.log_event(conn, job_id, "code", checker, {}, "The Answer Checker earned no"
+                             " points, because it called a right answer wrong.")
                 checker = None
             scores.passed_and_approved(conn, job["maker"], checker, job["balancer"], job_id)
     return {"status": status}
@@ -335,8 +335,8 @@ async def main():
     port = int(os.environ.get("DUMROO_PORT", "8000"))
     address = f"http://127.0.0.1:{port}"
     # A chat call still running can't hold up Ctrl+C.
-    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port,
-                                           timeout_graceful_shutdown=3))
+    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, access_log=False,
+                                           log_level="warning", timeout_graceful_shutdown=3))
     print(f"Parent link (keep it private): {address}/#code={PARENT_CODE}", flush=True)
     serving = asyncio.create_task(server.serve())
     while not server.started and not serving.done():

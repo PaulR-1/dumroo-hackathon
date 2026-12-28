@@ -174,7 +174,7 @@ def broken(error):
 
 
 for error, reason in ((claude.ClaudeFailed("the usage limit is reached"), "usage limit"),
-                      (ValueError("a test error, this traceback is expected"), "internal error"),
+                      (ValueError("a test error, this traceback is expected"), "The program had a problem"),
                       (None, "A message was refused: wrong receiver")):
     worker.deliver = broken(error)
     job = new_job()
@@ -206,8 +206,8 @@ running = start_worker()
 wait(lambda: job_status(job) == "failed")
 assert job_status(waiting) == "failed" and job_status(review) == "lesson_review"
 assert (message_status(first), message_status(second)) == ("done", "refused")
-assert one("SELECT COUNT(*) FROM messages WHERE job = ? AND reason = "
-           "'The program was restarted'", job) == 1
+assert one("SELECT COUNT(*) FROM messages WHERE job = ? AND reason LIKE "
+           "'The program was restarted%'", job) == 1
 print("closing cancels the step; a restart fails leftover jobs and leaves lesson_review")
 
 assert all_scores() == scores_before and one("SELECT COUNT(*) FROM score_changes WHERE job > 9") == 0

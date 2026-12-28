@@ -218,7 +218,7 @@ before = all_scores()
 decide(job, True)
 assert moved(before) == {"brightpage": 10, "workload-balancer": 10}, moved(before)
 assert conn.execute("SELECT 1 FROM messages WHERE job = ? AND receiver = 'answer-checker'"
-                    " AND reason LIKE 'Not paid%'", (job,)).fetchone()
+                    " AND reason LIKE 'The Answer Checker earned no points%'", (job,)).fetchone()
 print("PASS a Checker that called a good answer wrong is not paid; the other two are")
 
 def checker_pay(*verdicts):
