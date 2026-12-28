@@ -26,13 +26,13 @@ def page(name,theme,built,title,line,msgs,choices,puffing=None):
     b='<div id=map>'+m+'</div>'
     for k,(x,y) in LOTS.items():
         if k not in built: b+=f'<div class="map-piece lot" style="position:absolute;left:{x-85}px;top:{y-52}px">{rd("empty-lot.svg")}<b>Empty lot</b></div>'
-    b+=art(rd('town-hall.svg'),524.5,163.25,1.15)
+    b+=art(rd('town-hall.svg'),567,240,.9)
     for k in built:
         x,y,z=PLACE[k]; b+=art(rd(f'house-{k}.svg'),x,y,z)
     if puffing: b+=puff(*puffing)
     for k in built:
         n,x,y,s=SIGN[k]; b+=f'<div class="box sign {"hired" if puffing and k==built[-1] else ""}" style="left:{x}px;top:{y}px"><b>{n}</b><i>{s}</i></div>'
-    b+='<div class="box sign sun" style="left:720px;top:600px;--bg:var(--sun);flex-direction:column;gap:0;padding:9px 22px 13px"><span class=let style="font-size:24px">Town Hall</span>Records and controls</div>'
+    b+='<div class="box sign sun" style="left:720px;top:612px;--bg:var(--sun);flex-direction:column;gap:0;padding:9px 22px 13px"><span class=let style="font-size:24px">Town Hall</span>Records and controls</div>'
     b+=f'<div class="box card" style="left:24px;top:20px"><span style="font-size:18px">The Village</span><div class=let>{title}</div>{line}</div>'
     b+=f'<div class="box btn" style="left:1140px;top:24px;width:138px;height:62px">{"Day" if theme=="night" else "Night"}</div>'+('<div class="box btn" style="left:1292px;top:24px;width:124px;height:62px;--bg:var(--tomato)"><span class=let>Stop</span></div>' if built else '')
     b+='<div class="box sun" style="right:24px;top:98px;padding:6px 14px 9px;--bg:var(--sun);--r:11px;font-size:18px">Sample data. All families are made up.</div><div class="box" style="right:24px;top:140px;padding:6px 14px 9px;--r:11px;font-size:18px">Claude sign-in</div>'

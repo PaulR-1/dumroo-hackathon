@@ -1,6 +1,7 @@
 <svg width="340" height="366" viewBox="0 0 340 366" fill="none" xmlns="http://www.w3.org/2000/svg">
 <g>
 <ellipse cx="170" cy="348" rx="165" ry="10" fill="var(--art-ground-deep, #93c245)"/>
+<g class="tower" transform="translate(0 2)">
 <g class="flag"><path d="M168.5 14H171.5V52H168.5Z" fill="var(--art-frame-dark, #5b2a3c)"/><path d="M171.5 15L204 24L171.5 34Z" fill="var(--art-red, #f4553b)"/></g>
 <path d="M160 50H180V66H160Z" fill="var(--art-white, #ffffff)"/>
 <path d="M126 100C126 74 146 62 170 62C194 62 214 74 214 100Z" fill="var(--art-gold, #ffc629)"/>
@@ -9,6 +10,9 @@
 <path d="M138 146V126C138 117 152 117 152 126V146Z" fill="var(--art-window-lit, #ffd74a)"/>
 <path d="M163 146V126C163 117 177 117 177 126V146Z" fill="var(--art-window-lit, #ffd74a)"/>
 <path d="M188 146V126C188 117 202 117 202 126V146Z" fill="var(--art-window-lit, #ffd74a)"/>
+</g>
+<rect x="114" y="160" width="112" height="40" fill="var(--art-wall-brick, #ffe6b3)"/>
+<rect x="108" y="152" width="124" height="11" rx="3" fill="var(--art-white, #ffffff)"/>
 <path d="M18 236H322V340H18Z" fill="var(--art-wall, #fff3d6)"/>
 <path d="M8 238L26 208H314L332 238Z" fill="var(--art-red-deep, #d9402a)"/>
 <path d="M32 258H54V300H32Z" fill="var(--art-window-lit, #ffd74a)"/><path d="M43 258V300M32 278H54" stroke="var(--art-frame-dark, #5b2a3c)" stroke-width="3"/>
