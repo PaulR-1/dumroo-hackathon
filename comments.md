@@ -84,6 +84,22 @@ Why things are the way they are. Read this before changing a decision or asking 
 - **Status:** accepted, Dec 28, 11:57 AM
 - **Decision:** Paul accepted phase 2, asked for it to be uploaded to GitHub, and moved the team to phase 3.
 
+### D13. Phase 3 is done; start design from Paul's Figma file
+- **Status:** accepted, Dec 28, 12:28 PM
+- **Decision:** Paul accepted phase 3 and asked for it to be uploaded (done, de5d9d7). Design follows his Figma file: https://www.figma.com/design/fXgbpyBO0QuTXEXQ3f66s5 (file key fXgbpyBO0QuTXEXQ3f66s5).
+- **His reference picture:** a hand-drawn browser window called "lildudemaker". Cream background; warm grey window with a darker grey title bar (back, forward, reload, address bar, star, window buttons); thick, slightly wobbly black outlines with a heavier bottom edge like a small shadow; rounded cream boxes; hand-lettered white capital labels with black outlines; score bars made of 8 blocks; small animal-face tiles; one flat red cartoon character with a grumpy face; light paper grain. Use the style only. The character and drawing belong to someone else: don't copy them.
+
+### D14. Design builders use Sonnet, not Haiku
+- **Status:** accepted, Dec 28, 12:28 PM
+- **Decision:** page-builder runs on Sonnet. PRD.md's build team table still says Haiku.
+
+### D15. Paul is away; the Planner finishes everything alone
+- **Status:** accepted, Dec 28, 12:28 PM
+- **Context:** Paul said: "I will leave and you have to finish everything and decide by yourself. I will be back in 4 hours to see everything. Leave me the finished work." He is back at about 4:30 PM.
+- **Decision:** the Planner decides design, wording and fixes without asking, does phases 4 and 5 (styled page, README, one-page write-up, demo script), and records every choice here. Uploads to the private repository at the end of each phase are included.
+- **Still Paul's alone:** recording the video, submitting, making the repository public or inviting judges, changing scope or trust rules, spending money.
+- **Consequences:** nothing waits for an answer. If something needs one of Paul's own steps, leave it ready and list it in PROGRESS.md under "For Paul when he is back".
+
 ## Good to know (end of phase 2)
 - **Not tested with real Claude yet:** a wrong answer key (the bad work attack will cover it), an off-topic worksheet, a second try at the week plan, and hitting the usage limit. Code-only checks cover the first three.
 - **Checker mistakes:** if the Checker wrongly calls a good worksheet off-topic, it is thrown away. No scores change, but it costs time and Claude calls. This is in PRD.md's Weaknesses.

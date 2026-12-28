@@ -4,8 +4,8 @@
 | --- | --- |
 | 1. Plan | Done, approved 10:46 AM |
 | 2. Working program | Done, accepted 11:57 AM |
-| 3. Attacks | Built and run for real at 12:18 PM; waiting for Paul's OK |
-| 4. Design | Not started |
+| 3. Attacks | Done, accepted 12:28 PM, uploaded |
+| 4. Design | In progress (started 12:28 PM) |
 | 5. Submit | Not started |
 
 ## Done
@@ -29,8 +29,14 @@
 - 12:18 PM: Planner ran all four commands: impersonation, reviews, badwork (5 Claude calls) and demo (10 Claude calls, 63 s). All "same as the PRD", exit 0. The 9 checks that don't call Claude PASS
 
 ## Now
-- Waiting for Paul's OK on phase 3, then: upload to GitHub, start phase 4 (design). Paul has a Figma agent working from DESIGN_HANDOFF.md; ask for his ideas or the Figma link first
+- Phase 4 steps: (1) Planner reads the Figma file and saves screenshots and exact values for the team, (2) design-lead writes a short DESIGN_PLAN.md, (3) page-builder on Sonnet styles page.html, (4) Planner tests a real job, STOP and the page checks in the browser, (5) commit and upload
+- Phase 5 steps: README.md (setup and attack steps), WRITEUP.md (one page with the AI log), DEMO_SCRIPT.md, then a last full test, commit and upload
 - Not tested with real Claude yet: an off-lesson worksheet, a week redo, a real usage limit. Not tested in attack.py: a real Ctrl+C, a network drop
 - Before recording the demo: run python reset.py so the normal program's scores start fresh. attack.py always starts fresh by itself
 - README must say: only a saved Claude sign-in or ANTHROPIC_API_KEY works; other Claude variables are removed. Attacks run as .venv\Scripts\python.exe attack.py <name>
 - Learn for the live part: router.py and the short attack functions in attack.py
+- The normal program may still be running on port 8000 from the app's preview (launch.json name "dumroo")
+
+## For Paul when he is back
+- Check the design and the write-up
+- Record the video, give the judges access, and submit (cutoffs: 8 PM record, 9 PM submit, 9:30 PM deadline)

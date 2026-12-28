@@ -1,6 +1,6 @@
 # Dumroo hackathon
 
-**Current phase: 3 (Attacks). Phase 2 is done and accepted. Follow TECH_PLAN.md steps 7 and 8. Plain, unstyled page only. See PROGRESS.md for the current step.**
+**Current phase: 4 (Design), then 5 (Submit). Phases 1 to 3 are done and accepted. Paul is away until about 4:30 PM and asked the Planner to finish everything and decide alone: read comments.md D13 to D15 first. Don't wait for his answers. See PROGRESS.md for the current step.**
 
 PRD.md is the source of truth. See comments.md for decisions and why, PROGRESS.md for status and AI_LOG.md for the AI log.
 At the start of a session, read PRD.md, comments.md and PROGRESS.md.
