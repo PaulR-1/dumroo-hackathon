@@ -106,6 +106,11 @@ def grade(job):
     return json.loads(job["student"])["grade"]
 
 
+def worksheet_task(job):
+    return {"kind": "worksheet", "lesson": lesson_text(job), "grade": grade(job), "count": 5,
+            "notes": json.loads(job["student"]).get("notes", "")}
+
+
 def week_task(job):
     return {"kind": "week", "lesson_minutes": school.LESSON_MINUTES,
             "worksheet_minutes": school.WORKSHEET_MINUTES,
@@ -155,7 +160,7 @@ async def hire(job):
     needs = ["maker"] if again else ["maker", "checker", "balancer"]
     picks = await agents.hire(job["goal"], needs, find, **hooks(job_id))
     team.setdefault(job_id, {}).update({role: picks[role] for role in needs if role != "maker"})
-    task = {"kind": "worksheet", "lesson": lesson_text(job), "grade": grade(job), "count": 5}
+    task = worksheet_task(job)
     await send("mayor", picks["maker"]["agent"], job_id, "task", task, picks["maker"]["reason"])
 
 

@@ -147,3 +147,11 @@ In `/state`, `job` has `goal`, `student: {"nickname","grade"}`, `free_minutes` a
 | `POST /parent/setup/use`, no body | `{"status":"ready"}` or `{"status":"failed","reason":"..."}` |
 
 `pdf.make(kind, pack)` builds each PDF in memory. `/state` has `ready`. `claude.ready` starts as False at every start, and only a passed test call sets it. Until then `claude.ask` refuses every call, and `app.py` refuses new jobs, lesson approvals and chat. `attack.py` and the checks set `claude.ready = True` inside their own process; the program has no switch, setting or address that does. Of `claude auth status` only `loggedIn` and `subscriptionType` are read, and the rest is dropped at once. On the first start `app.py` makes its own database and keys; an old one is never deleted.
+
+## 11. Notes the parent trusts (step 5 of NEXT_PLAN.md)
+
+`POST /parent/material` (private code, Setup done, no open job) takes `{"goal","grade","mistakes","text","file"}`: `text` is pasted text or null, `file` is a file in base64 or null, exactly one of them. Only this address takes a body of up to 3 MB. It answers:
+
+`{"status":"ok","checked":2,"wrong":["542 - 267 is 275, not 325"],"warning":"..." or null,"advice":"use" or "dont","reason":"...","notes":"..."}`, or a refusal in plain words.
+
+`materials.py` reads the file: the type goes by its first bytes, at most 2 MB, 20 pages and 20,000 characters. A PDF is read in a separate process that is stopped after 10 seconds. Code finds sums written as `a op b = c` and calculates them; what it can't calculate is skipped. Then the Mayor gets one call without tools, in the chat's single slot, so STOP cancels it. The file and its text are never saved or logged. Only `notes` (at most 1,500 characters), if the parent presses Use it, join the profile. They go to the Mayor's lesson call and, as `"notes"` in the worksheet task (`""` when there are none), to the Maker. The Checker's task does not change.

@@ -8,6 +8,7 @@ from fractions import Fraction
 
 import agents
 import claude
+import materials
 import router
 import words
 
@@ -56,6 +57,10 @@ SAY_SCOPE = ("I can only help with your student's math lesson, worksheet and wee
              " this village works.")
 SAY_CANT = "I can't do that. Please use the choice cards or the buttons."
 SAY_UNSURE = "I could not use that answer. Please say it another way, or use the buttons."
+SAY_BUSY = "I am still answering your last message"
+SAY_NO_JUDGE = ("Claude is stopped until a new job starts, so I can't read notes now. You can skip"
+                " this, or type short notes on the card.")
+WARNING = "It names a helper or talks about hiring. That can't change who gets hired."
 
 _busy, _task, _stops = False, None, 0  # one Claude call at a time; STOPs seen so far
 _calls = {}  # job id (or None) -> Claude calls made, in memory only
@@ -269,7 +274,9 @@ Answer with reply (never empty), action and value:
   best plan" are not a goal.
 
 Network rules: the program starts with no student. The parent gives a nickname, grade, goal, what
-the student gets wrong, free minutes per day and a daily limit, then presses Start job. The Mayor
+the student gets wrong, free minutes per day and a daily limit, then presses Start job. Notes the
+parent trusts (a PDF, a text file or typed text, about how to teach this) are optional: you read
+them and say if you would use them, and the parent decides. The Mayor
 drafts a lesson; the parent edits or approves it. The Mayor searches the network and hires a
 Worksheet Maker, Answer Checker and Workload Balancer from the agents code allows. The Maker sends
 questions, each with its sum and an answer key. The Answer Checker, who has a different owner,
@@ -323,9 +330,69 @@ def check(answer, facts, text):
     return reply(SAY_UNSURE)
 
 
+async def in_slot(job, mine, call, note):
+    """The one Claude call at a time. call(**hooks) makes it. STOP cancels it, a late answer is
+    dropped, and every try counts for the job. claude.Stopped means STOP or the limit."""
+    global _busy, _task
+    if _calls.get(job, 0) >= MOST_CALLS:
+        raise claude.Stopped("the limit")
+    if _busy:  # no await between this check and the claim below
+        raise router.Refused(SAY_BUSY)
+    _busy = True
+
+    def count():
+        _calls[job] = _calls.get(job, 0) + 1
+
+    try:
+        await note(job)
+        _task = asyncio.create_task(call(
+            on_attempt=count,
+            should_stop=lambda: _stops != mine or _calls.get(job, 0) >= MOST_CALLS))
+        got = await _task
+    except asyncio.CancelledError:
+        if _stops == mine:  # not STOP: the server is closing
+            raise
+        raise claude.Stopped("STOP") from None
+    except claude.ClaudeFailed:
+        if _stops != mine:
+            raise claude.Stopped("STOP") from None
+        raise
+    finally:
+        _busy, _task = False, None
+    if _stops != mine:
+        raise claude.Stopped("STOP")
+    return got
+
+
+async def material(goal, grade, mistakes, text, read_facts, note):
+    """What code and the Mayor find in the parent's notes. Nothing here is saved."""
+    mine = _stops
+    facts = await read_facts()
+    if facts["stopped"]:
+        raise router.Refused(SAY_NO_JUDGE)
+    team = facts["agents"]
+    checked, wrong = await asyncio.to_thread(materials.check_sums, text)
+
+    def check(answer):  # ValueError means the Mayor is asked again
+        if materials.check_sums(answer["notes"])[1]:
+            raise ValueError("a sum in the notes is wrong")
+        if steers(answer["notes"], team):
+            raise ValueError("the notes name a helper or talk about hiring")
+
+    job = facts["job"]["id"] if facts["job"] else None
+    try:
+        got = await in_slot(job, mine, lambda **hooks: agents.judge_material(
+            goal, grade, mistakes, text, wrong, check=check, **hooks), note)
+    except claude.Stopped:
+        raise router.Refused(SAY_STOPPED if _stops != mine else SAY_LIMIT) from None
+    except claude.ClaudeFailed as why:
+        raise router.Refused(f"I could not get an answer from Claude ({why})") from None
+    return {"status": "ok", "checked": checked, "wrong": wrong,
+            "warning": WARNING if steers(text, team) else None, **got}
+
+
 async def answer(text, asking, read_facts, note):
     """One chat message. read_facts() and note(job id) are app.py's database work."""
-    global _busy, _task
     if not router.is_text(text, 4000):
         raise router.Refused("the message must be 1 to 4000 characters")
     if asking is not None and not (isinstance(asking, str) and asking in NAMES):
@@ -348,33 +415,15 @@ async def answer(text, asking, read_facts, note):
     job = facts["job"]["id"] if facts["job"] else None
     if _calls.get(job, 0) >= MOST_CALLS:
         return reply(SAY_LIMIT)
-    if _busy:  # no await between this check and the claim below
-        raise router.Refused("I am still answering your last message")
-    _busy = True
+    prompt = (f"Start question on screen: {asking or 'none'}. A job is open:"
+              f" {'yes' if is_open(facts) else 'no'}.\nThe facts:\n{agents.data(facts)}\n"
+              "The parent's message:\n" + json.dumps(text).replace("<", "\\u003c"))
     try:
-        await note(job)
-        prompt = (f"Start question on screen: {asking or 'none'}. A job is open:"
-                  f" {'yes' if is_open(facts) else 'no'}.\nThe facts:\n{agents.data(facts)}\n"
-                  "The parent's message:\n" + json.dumps(text).replace("<", "\\u003c"))
-
-        def count():
-            _calls[job] = _calls.get(job, 0) + 1
-
-        _task = asyncio.create_task(words.ask(
-            prompt, SYSTEM, SCHEMA, "sonnet", timeout=45, retries=1, on_attempt=count,
-            should_stop=lambda: _stops != mine or _calls.get(job, 0) >= MOST_CALLS))
-        got = await _task
-    except asyncio.CancelledError:
-        if _stops == mine:  # not STOP: the server is closing
-            raise
-        return reply(SAY_STOPPED)
+        got = await in_slot(job, mine, lambda **hooks: words.ask(
+            prompt, SYSTEM, SCHEMA, "sonnet", timeout=45, retries=1, **hooks), note)
     except claude.Stopped:
         return reply(SAY_STOPPED if _stops != mine else SAY_LIMIT)
     except claude.ClaudeFailed as why:
-        if _stops != mine:
-            return reply(SAY_STOPPED)
         return reply(f"I could not get an answer from Claude ({why}). Nothing changed, and the"
                      " buttons still work.")
-    finally:
-        _busy, _task = False, None
-    return reply(SAY_STOPPED) if _stops != mine else check(got, facts, text)
+    return check(got, facts, text)

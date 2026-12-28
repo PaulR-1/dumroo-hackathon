@@ -107,7 +107,8 @@ FREE, LIMIT = KID["free_minutes"], KID["daily_limit"]
 paths = [path.replace("{job_id}", "1") for path in app.app.openapi()["paths"]
          if path.startswith("/parent")]
 assert sorted(paths) == ["/parent/chat", "/parent/jobs", "/parent/jobs/1/decision",
-                         "/parent/jobs/1/lesson", "/parent/jobs/1/pdf/{kind}", "/parent/setup",
+                         "/parent/jobs/1/lesson", "/parent/jobs/1/pdf/{kind}", "/parent/material",
+                         "/parent/setup",
                          "/parent/setup/use", "/parent/stop", "/parent/student",
                          "/parent/student/forget"], paths
 for path in paths:
@@ -189,7 +190,8 @@ print("PASS the parent can edit the lesson, then approve it, only while it waits
 
 # ---- STOP ----
 task = {"sender": "mayor", "receiver": "quicksheets", "job": first, "type": "task",
-        "content": {"kind": "worksheet", "lesson": "Edited.", "grade": "4", "count": 5},
+        "content": {"kind": "worksheet", "lesson": "Edited.", "grade": "4", "count": 5,
+                    "notes": ""},
         "reason": "Top score.",
         "time": db.utc_now(), "nonce": secrets.token_hex(16)}
 signed = signing.sign(task, signing.load_key("mayor"))
@@ -230,7 +232,8 @@ print("PASS a new job lifts STOP; no score moved; importing app starts no worker
 # ---- Forget this student ----
 change("UPDATE jobs SET status = 'stopped' WHERE id = ?", second)
 change("DELETE FROM jobs WHERE id = ?", second)  # keep one job: the one with a full history
-kid = post("/parent/jobs", KID)["job"]
+note_line = "Use blue blocks for the tens."
+kid = post("/parent/jobs", {**KID, "notes": note_line})["job"]
 keys = {name: signing.load_key(name) for name in ("mayor", "quicksheets", "answer-checker")}
 mistake_line = KID["mistakes"].splitlines()[1]
 words = f"{KID['nickname']} has 36 marbles and gives 20 away. How many are left?"
@@ -259,7 +262,7 @@ with db.transaction(conn):
                  (kid, f"Good for {KID['nickname']}"))
 change("UPDATE jobs SET status = 'working' WHERE id = ?", kid)
 post("/parent/student/forget", refusal="stop or finish the open job first")
-assert post("/parent/student")["student"] == KID
+assert post("/parent/student")["student"] == {**KID, "notes": note_line}
 change("UPDATE jobs SET status = 'failed' WHERE id = ?", kid)
 
 
@@ -275,7 +278,7 @@ def in_database(text):
     return text.encode() in (Path(folder) / "network.db").read_bytes()
 
 
-secrets_typed = (KID["nickname"], mistake_line, "marbles and gives", KID["goal"])
+secrets_typed = (KID["nickname"], mistake_line, "marbles and gives", KID["goal"], note_line)
 assert all(in_database(text) for text in secrets_typed)
 before, lots = kept(), state()["village"]
 worker.team[kid] = {"failed": ["x"]}

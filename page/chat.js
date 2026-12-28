@@ -16,6 +16,8 @@ const QUESTIONS = [
   ["grade", "What grade is X in?"],
   ["goal", "What should X learn?"],
   ["mistakes", "What does X get wrong? Describe it or paste a quiz."],
+  ["notes", "Do you have notes you trust? Adding them helps me make this fit X better."
+            + " You can skip this."],
   ["free_minutes", "When is X free this week? For example: Mon 45 minutes, Tue 1 hour."],
   ["daily_limit", "What is the most X should do in one day?"]
 ];
@@ -23,7 +25,6 @@ let seenJob = null;         // "id:status" the chat has already reacted to
 let asking = null;          // the start question on screen, or "confirm" for the grade
 let gradeSure = false;      // the parent has said the grade is right
 let student = null;         // the remembered student, as /parent/student gave it
-let notes = "";             // their notes, sent along with a job
 const answered = new Set(); // start questions the parent answered, here or on the card
 let chatRequest = null;     // the running chat request
 let chatCount = 0;          // raised by every send and by STOP, so late answers are dropped
@@ -85,6 +86,7 @@ function look(label, action, work) {
 // ---- The questions, and the start card that sums them up ----
 
 const FORM = {nickname: ["nickname"], grade: ["grade"], goal: ["goal"], mistakes: ["mistakes"],
+              notes: ["notes"],
               free_minutes: DAYS.map(day => "free-" + day), daily_limit: ["limit"]};
 const MISSING = {nickname: "the nickname", grade: "the grade", goal: "what to learn",
                  mistakes: "what goes wrong now", free_minutes: "the free time",
@@ -110,7 +112,6 @@ function clearForm() {
   Object.values(FORM).flat().forEach(id => { byId(id).value = ""; });
   answered.clear();
   gradeSure = false;
-  notes = "";
   asking = null;
   byId("start-form").hidden = true;
   show("start-from", "");
@@ -130,6 +131,7 @@ function nextQuestion() {
   if (next) {
     asking = next[0];
     say(question(asking));
+    if (asking === "notes") showNotesCard();
   } else {
     showForm();
     say("Please check the card below, then press Start job.");
@@ -156,18 +158,106 @@ function gradeIs(right) {
   nextQuestion();
 }
 
+// ---- The parent's trusted notes (optional) ----
+
+const NOTES_FILE_LIMIT = 2 * 1024 * 1024; // bytes
+
+function showNotesCard() {
+  const input = el("input");
+  input.type = "file";
+  input.id = "notes-file";
+  input.className = "unseen";
+  input.accept = ".pdf,.txt,application/pdf,text/plain";
+  input.addEventListener("change", () => chooseFile(input));
+  const label = box("label", "button box main file", "Choose a file", input);
+  label.htmlFor = input.id;
+  showCard("A PDF or a text file, or paste your notes below.", [], [
+    label, " ", look("Skip", "start", () => useNotes(""))]);
+  updateButtons();
+}
+
+async function chooseFile(input) {
+  const file = input.files[0];
+  input.value = ""; // the same file can be chosen again
+  if (!file) return;
+  if (file.size > NOTES_FILE_LIMIT) return say("That file is over 2 MB. Please choose a smaller one.");
+  const url = await new Promise(done => {
+    const reader = new FileReader();
+    reader.addEventListener("load", () => done(reader.result));
+    reader.readAsDataURL(file);
+  });
+  readNotes(null, url.slice(url.indexOf(",") + 1)); // the part after "base64,"
+}
+
+// The parent has the last word: these notes, or none. Then the next question.
+function useNotes(text) {
+  dropChatAnswer(); // notes still being read are thrown away
+  removeCard();
+  byId("notes").value = text;
+  answered.add("notes");
+  nextQuestion();
+}
+
+// Sends pasted text or a file to be read and judged. A late answer is dropped, like chat answers.
+async function readNotes(text, file) {
+  if (chatRequest) {
+    show("chat-warn", "The Mayor is still answering. Please try again in a moment.");
+    return;
+  }
+  const mine = ++chatCount;
+  const request = chatRequest = new AbortController();
+  const timer = setTimeout(() => request.abort(), 150000); // a PDF, then up to two 60 s tries
+  show("chat-thinking", "Reading your notes...");
+  const typed = id => byId(id).value.trim();
+  let answer, ok;
+  try {
+    const reply = await postAsParent("/parent/material", {goal: typed("goal"), grade: typed("grade"),
+      mistakes: typed("mistakes"), text, file}, request.signal);
+    ok = reply.ok;
+    answer = await reply.json();
+  } catch {
+    answer = null;
+  }
+  clearTimeout(timer);
+  if (mine !== chatCount) return; // STOP, Skip or a new job
+  chatRequest = null;
+  show("chat-thinking", "");
+  show("chat-warn", "");
+  if (!ok && text && !byId("chat-text").value) byId("chat-text").value = text;
+  if (!answer) return say("The program did not answer. Please check that it is running, then try again.");
+  if (!ok) return say(answer.refusal ?? "I could not read that.");
+  showJudgement(answer);
+}
+
+function showJudgement({checked, wrong, warning, advice, reason, notes}) {
+  const sums = checked === 1 ? "1 sum" : `${checked} sums`;
+  if (checked) {
+    say(wrong.length ? `Code checked ${sums}. Wrong: ${wrong.join("; ")}.`
+      : `Code checked ${sums} and ${checked === 1 ? "it is" : "they are"} right.`);
+  }
+  if (warning) say(warning);
+  say(`${advice === "use" ? "I would use it." : "I would not use it."} ${reason}`);
+  const shown = el("p", notes);
+  shown.className = "notes";
+  shown.tabIndex = 0; // long notes scroll, also with the keyboard
+  showCard("Notes for the helpers:", [shown], [
+    look("Use it", "start", () => useNotes(notes)), " ",
+    look("Leave it out", "start", () => useNotes(""))]);
+  updateButtons();
+  byId("chat-log").scrollTop = byId("chat-log").scrollHeight; // the card took room
+}
+
 // Puts what the Mayor understood into the form. Returns the fields it filled.
 function putInForm(value) {
   const minutes = n => Number.isInteger(n) && n >= 0 && n <= 1440;
   const got = [];
-  for (const field of ["nickname", "grade", "goal", "mistakes"]) {
+  for (const field of ["nickname", "grade", "goal", "mistakes", "notes"]) {
     const text = value[field];
     if (typeof text !== "string" || !text.trim() || text.length > byId(field).maxLength) continue;
     if (field === "grade" && text !== byId(field).value) gradeSure = false;
     byId(field).value = text;
     got.push(field);
   }
-  if (typeof value.notes === "string") notes = value.notes;
   const days = DAYS.filter(day => minutes(value.free_minutes?.[day]));
   if (days.length) {
     // The first answer sets the days not named to 0.
@@ -214,7 +304,6 @@ function useStudent() {
   removeCard();
   clearForm();
   gradeSure = true;
-  notes = student.notes ?? "";
   Object.values(FORM).flat().forEach(id => {
     byId(id).value = id === "limit" ? student.daily_limit
       : id.startsWith("free-") ? student.free_minutes?.[id.slice("free-".length)] ?? 0 : student[id] ?? "";
@@ -299,7 +388,7 @@ function formEdited(event) {
 }
 
 async function pressStart() {
-  const profile = formProfile(notes);
+  const profile = formProfile(byId("notes").value.trim());
   const missing = Object.keys(MISSING).filter(field => [null, ""].includes(profile[field]));
   if (missing.length) {
     say(`Please fill in ${missing.map(field => MISSING[field]).join(", ")}.`);
@@ -339,6 +428,7 @@ function syncChat() {
   seenJob = now;
   removeCard();
   const open = OPEN_STATUSES.includes(job?.status);
+  if (asking === "notes") dropChatAnswer(); // a new job drops notes still being read
   clearForm();
   if (job && (open || !first)) say(STATUS_WORDS[job.status] ?? job.status);
   if (open) showDecisionCard(job.id, job.status);
@@ -357,7 +447,8 @@ async function sendChat() {
     return;
   }
   if ([...text].length > 4000) {
-    show("chat-warn", "That is over 4000 characters. Please shorten it.");
+    show("chat-warn", asking === "notes" ? "That is over 4000 characters. Please choose a .txt file."
+      : "That is over 4000 characters. Please shorten it.");
     return;
   }
   if (chatRequest) {
@@ -366,6 +457,13 @@ async function sendChat() {
   }
   input.value = "";
   say(text, "You");
+  if (asking === "notes") { // all but a short question or a command is the notes
+    if (/^(skip|no)[\s.!]*$/i.test(text)) return useNotes("");
+    const question = text.endsWith("?") && !text.includes("\n") && text.length <= 80;
+    const command = !text.includes("\n")
+      && /^(please )?(show|open|go|take me|switch|start a|forget (this|the|my) student)\b/i.test(text);
+    if (!question && !command) return readNotes(text, null);
+  }
   if (asking === "confirm") { // yes or no is read here; anything else may correct the grade
     if (/^(yes|y|yep|yeah|right|correct)[\s.!]*$/i.test(text)) return gradeIs(true);
     if (/^(no|n|nope|wrong)[\s.!]*$/i.test(text)) return gradeIs(false);

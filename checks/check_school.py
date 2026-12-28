@@ -90,7 +90,7 @@ print("PASS search: running agents with the skill and permission, highest score 
 keys = {row["id"]: signing.load_key(row["id"]) for row in conn.execute("SELECT id FROM agents")}
 QUESTIONS = [{"id": n, "words": "What is one half plus one third?"} for n in range(1, 6)]
 MINUTES = {"lesson_minutes": 30, "worksheet_minutes": 30, "free_minutes": free, "daily_limit": 45}
-TASKS = {"worksheet": {"kind": "worksheet", "lesson": "Lesson.", "grade": "4", "count": 5},
+TASKS = {"worksheet": {"kind": "worksheet", "lesson": "Lesson.", "grade": "4", "count": 5, "notes": ""},
          "check": {"kind": "check", "lesson": "Lesson.", "grade": "4", "questions": QUESTIONS},
          "week": {"kind": "week", **MINUTES}}
 

@@ -165,7 +165,8 @@ FORMATS = {
                                                              "sum": school.is_sum}),
                        "answer_key": is_answer_key},
     "work week": {"blocks": is_blocks},
-    "task worksheet": {"lesson": is_text, "grade": is_grade, "count": lambda v: is_int(v, 5, 5)},
+    "task worksheet": {"lesson": is_text, "grade": is_grade, "count": lambda v: is_int(v, 5, 5),
+                       "notes": lambda v: v == "" or is_text(v, 4000)},  # the parent's material
     # The Checker must never see a sum or the key: these exact keys are all that fit.
     "task check": {"lesson": is_text, "grade": is_grade,
                    "questions": lambda v: is_questions(v, {"words": is_words})},

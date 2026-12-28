@@ -182,7 +182,7 @@ async def main():
     assert hires[1][2] == {"maker": ["brightpage"]}, hires[1]
     assert [s[1] for s in seen if s[0] == "make"] == ["quicksheets", "brightpage"]
     task = [s for s in seen if s[0] == "make"][0][2]
-    assert task == {"kind": "worksheet", "count": 5, "grade": KID["grade"],
+    assert task == {"kind": "worksheet", "count": 5, "grade": KID["grade"], "notes": KID["notes"],
                     "lesson": "Same bottoms first\n\nEdited by the parent."}, task
     assert (row["status"], row["waiting_for"], row["maker"], row["checker"]) == (
         "pack_review", None, "brightpage", "answer-checker"), dict(row)

@@ -235,7 +235,7 @@ good = [
     ("mayor", "work", "parent", "drafting", lesson),
     ("mayor", "work", "parent", "working", {"kind": "pack", "summary": "s"}),
     ("mayor", "task", "brightpage", "working",
-     {"kind": "worksheet", "lesson": "x", "grade": "4", "count": 5}),
+     {"kind": "worksheet", "lesson": "x", "grade": "4", "count": 5, "notes": ""}),
     ("mayor", "task", "answer-checker", "working", CHECK),
     ("mayor", "task", "workload-balancer", "working", {"kind": "week", **week}),
     ("mayor", "redo", "workload-balancer", "working",

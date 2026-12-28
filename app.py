@@ -1,5 +1,6 @@
 """The web addresses. Only this computer can connect. Run: python app.py"""
 import asyncio
+import base64
 import contextlib
 import json
 import os
@@ -16,6 +17,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 import chat
 import claude
 import db
+import materials
 import pdf
 import reset
 import router
@@ -26,11 +28,13 @@ import search
 import worker
 
 LIMIT = 64 * 1024  # bytes
+FILE_LIMIT = 3 * 1024 * 1024  # only for /parent/material: a 2 MB file in base64 fits
 SAMPLE_IDS = {agent[0] for agent in sample.AGENTS}
 OPEN = "('drafting', 'lesson_review', 'working', 'pack_review')"  # job statuses not finished
 # The parent's secret link (comments.md D2). In memory only: never save, log or return it.
 PARENT_CODE = secrets.token_urlsafe(32)
 CHAT_NOTE = "The parent asked the Mayor something"  # logged instead of the words
+NOTES_NOTE = "The parent showed the Mayor some notes"  # never the file or its text
 PAGE = Path(__file__).with_name("page.html")
 INCLUDE = re.compile(r"<!-- include ([a-z-]+(?:/[a-z-]+)?\.(?:css|js|svg)) -->")  # a file in page/
 FONTS = {name: Path(__file__).with_name("fonts") / name  # the only files the page can load
@@ -56,14 +60,18 @@ app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
 
 
-async def read_body(request: Request):
+async def read_up_to(request, limit):
     """The raw bytes, or None once they pass the limit. Stops before reading it all."""
     body = b""
     async for chunk in request.stream():
         body += chunk
-        if len(body) > LIMIT:
+        if len(body) > limit:
             return None
     return body
+
+
+async def read_body(request: Request):
+    return await read_up_to(request, LIMIT)
 
 
 def run(work, *args):
@@ -374,6 +382,26 @@ def note_chat(conn, job_id):  # that the parent asked, never the words
         db.log_event(conn, job_id, "parent", "mayor", {}, CHAT_NOTE)
 
 
+def note_notes(conn, job_id):
+    with db.transaction(conn):
+        db.log_event(conn, job_id, "parent", "mayor", {}, NOTES_NOTE)
+
+
+def notes_text(data):
+    """The text the parent pasted, or the text in the file they chose. Nothing is saved."""
+    text, file = data["text"], data["file"]
+    if (text is None) == (file is None) or not isinstance(file if text is None else text, str):
+        raise router.Refused("send either text or a file")
+    try:
+        if file is None:
+            if not router.is_storable(text):
+                raise ValueError(materials.NOT_A_FILE)
+            return materials.read(text.encode())
+        return materials.read(base64.b64decode(file, validate=True))
+    except ValueError as why:
+        raise router.Refused(str(why)) from None
+
+
 # Every address under /parent gets the code check from here.
 parent = APIRouter(prefix="/parent", dependencies=[Depends(parent_only)])
 
@@ -426,6 +454,22 @@ def post_pdf(job_id: int, kind: str):
     return Response(pdf.make(kind, run(approved_pack, job_id)), media_type="application/pdf",
                     headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
                              "Content-Disposition": f'attachment; filename="{kind}.pdf"'})
+
+
+@parent.post("/material")
+async def post_material(request: Request):
+    setup_done()
+    data = read_fields(await read_up_to(request, FILE_LIMIT),
+                       "goal", "grade", "mistakes", "text", "file")
+    for name in ("goal", "grade", "mistakes"):
+        if not (router.is_text(data[name], TEXTS[name]) and data[name].strip()):
+            raise router.Refused(f"the {name} must be text of up to {TEXTS[name]} characters")
+    if await asyncio.to_thread(run, open_job_exists):
+        raise router.Refused("a job is already open")
+    text = await asyncio.to_thread(notes_text, data)  # in a thread: a PDF can take seconds
+    return await chat.material(data["goal"], data["grade"], data["mistakes"], text,
+                               lambda: asyncio.to_thread(run, chat_facts),
+                               lambda job: asyncio.to_thread(run, note_notes, job))
 
 
 # On the server's loop, so STOP can cancel it. The database work runs in threads.

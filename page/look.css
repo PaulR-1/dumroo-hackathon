@@ -183,6 +183,9 @@ input, textarea { background: var(--cream); border: 3px solid var(--line); borde
 #chat-card p:last-child { margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 #chat-card .button { min-height: 42px; padding: 5px 14px 9px; font: 19px/1.1 var(--text-font);
   --corner: 13px; }
+#chat-card .file:focus-within { outline: 4px solid var(--cobalt); outline-offset: 1px; }
+#chat-body:has(#chat-card p.notes) { max-height: 600px; } /* room for the verdict too */
+#chat-card p.notes { display: block; max-height: 80px; overflow-y: auto; white-space: pre-wrap; }
 /* With a card, the window is taller, so the newest message still has room. */
 #chat-body:has(#chat-card:not(:empty)) { max-height: 460px; }
 #chat-body:has(#start-form:not([hidden])) { max-height: 620px; }
