@@ -4,20 +4,47 @@
 
 **Safety net:** the working version is saved on GitHub as `v1-village`. If the new version isn't solid by **7:00 PM**, we submit that one.
 
+## Only the product, no test content
+
+- **Lia is removed completely** from the program, page, chat, attacks and checks. No sample student replaces her, and there is no "Use the sample student" button.
+- The program starts with **no student in it**. Whoever uses it types in a student, and so does the Planner when testing.
+- The two made-up students, Kai and Mira, are only in `TEST_STUDENTS.md`. Judges can copy from there. No product file contains them.
+- **What stays, to confirm with Paul:** the made-up past jobs, still labelled as made up, because they explain why QuickSheets starts at 80 and BrightPage at 70. The three attack commands stay too, separate from the product. The ones that need a student use the text in `TEST_STUDENTS.md`.
+
+## The Setup page
+
+It opens first, with one thing to do:
+
+> **We found your Claude account (Team plan).**
+> The agents will use it to work. **[Use this account]**
+
+- The program looks for the Claude account already signed in on that computer. When the person presses the button, all five agents run on **that person's** account.
+- A small real call then proves it works, and the Village opens.
+- **No account found:** the page says "Sign in to Claude first", shows the one command to copy, and has a "Check again" button. Signing in happens in Claude's own window. Our program never sees or saves a password.
+- The page shows the plan type, not the email address, so nothing private appears in the video.
+- The program prepares its own data on the first start, so nobody has to run `reset.py` first.
+- An API key set in the terminal still works, as today. There is no key box on the page.
+
 ## What the parent does
 
-1. **The Mayor asks, one question at a time:**
-   - a nickname for the student ("please don't use a real full name")
-   - the grade, then it checks: "So Kai is in grade 4. Is that right?"
-   - what the student should learn
-   - what they get wrong: paste a quiz, or describe it. The Mayor works out the pattern
-   - "If you have materials you trust, add them. They help me make something better and more tailor-made for your child." This can be skipped
-   - free time and the most work in one day
+1. **The Mayor asks short questions, one at a time:**
+
+   | The Mayor says | Example answer |
+   | --- | --- |
+   | "What should I call your student? A nickname is best." | Kai |
+   | "What grade is Kai in?" | 4 |
+   | "Grade 4, right?" | Yes |
+   | "What should Kai learn?" | Subtraction |
+   | "What does Kai get wrong? Describe it or paste a quiz." | a pasted quiz |
+   | "Do you have notes you trust? Adding them helps me make this fit Kai better. You can skip this." | Skip |
+   | "When is Kai free this week?" | Mon 45 minutes, Tue 30 minutes |
+   | "What is the most Kai should do in one day?" | 30 minutes |
+
 2. **A summary card** shows everything. The parent presses Start job.
 3. The lesson, approval, hiring, checks and pack work as they do now.
 4. **After approval:** download the PDFs.
 
-The Mayor remembers the student for next time, and "Forget this student" deletes everything saved. **"Use the sample student"** starts Lia's job at once, for judges.
+The Mayor remembers the student for next time, and "Forget this student" deletes everything saved.
 
 ## How math is checked
 
@@ -51,21 +78,29 @@ Each agent's card shows how many of its steps are done, for example "2 of 3 step
 
 ## Privacy
 
-Everything is saved only on the parent's computer, outside this project. The page says plainly what is sent to Claude: the nickname, grade, mistakes, schedule and notes from materials.
+Everything is saved only on the parent's computer, outside this project. The page says plainly what is sent to Claude, through the person's own account: the nickname, grade, mistakes, schedule and notes from materials.
 
 ## Build order
 
+Nothing starts before Paul approves this plan. These times need his yes by about 4:15 PM.
+
 | Step | What | Target |
 | --- | --- | --- |
-| 1 | New math check and question format, and the student profile (program side) | 4:45 PM |
-| 2 | The Mayor's questions, summary card and "sample student" (at the same time as 1) | 4:45 PM |
-| 3 | PDFs | 5:30 PM |
-| 4 | Uploads (at the same time as 3) | 5:45 PM |
-| 5 | Progress bars, and the chat no longer covering results | 6:15 PM |
-| 6 | Full test with both test students, and all attacks again | 7:00 PM |
-| 7 | Only if there is time: design notes (D20: letters, sheep, trees, sound), slides, online search | 8:00 PM |
+| 1 | New math check and question format, the student profile, and Lia removed (program side) | 5:00 PM |
+| 2 | The Mayor's questions, the summary card, and Lia removed (page and chat, at the same time as 1) | 5:00 PM |
+| 3 | PDFs | 5:40 PM |
+| 4 | Setup page (at the same time as 3) | 5:40 PM |
+| 5 | Uploads. Dropped if not working by 6:15 | 6:15 PM |
+| 6 | Progress bars, and the chat no longer covering results (at the same time as 5) | 6:15 PM |
+| 7 | Full test: the Planner types in both test students, and runs all attacks again | 7:00 PM |
+| 8 | Only if there is time: design notes (D20: letters, sheep, trees, sound), slides, online search | 8:00 PM |
+| Last | Let people use other AIs they already have. See below | Not tonight unless all else is done |
 
-Meanwhile the Planner writes the README, write-up, demo script and **`TEST_STUDENTS.md`**: two made-up students in different grades, with everything Paul types in.
+Meanwhile the Planner writes the README, write-up and demo script. `TEST_STUDENTS.md` is done.
+
+## Last: use the AI you already have
+
+Paul wants people to be able to use the AI they have, not only Claude. We work this out last. Today every agent is built on Claude, so another AI needs its own connection, sign-in and tests. Still to decide: which AIs, and whether one job can mix them.
 
 ## What changes in the PRD
 
@@ -73,6 +108,7 @@ Meanwhile the Planner writes the README, write-up, demo script and **`TEST_STUDE
 - Math in general, not only fractions
 - Uploaded materials and PDFs
 - The Answer Checker solves the questions blind
-- One more made-up-data rule: the sample student and past jobs stay labelled as made up
+- No sample student: Lia and her quiz are removed. The past jobs stay, labelled as made up
+- A Setup page that uses the Claude account already on the computer
 
 **Not changing:** the scores, who hires, the three attacks, signatures, STOP, and that only the parent approves.

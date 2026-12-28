@@ -212,6 +212,15 @@ Code can prove a fraction answer is right. It can't do that for reading or scien
 - **Proposed, not confirmed:** "Use the sample student" and the attacks use Kai instead of Lia.
 - **Setup page:** a simple page where people connect their own AI account and do whatever else is needed to get started. Details are being settled one question at a time.
 
+### D27. Only the product, and Setup uses the account already there
+- **Status:** the goals are Paul's, Dec 28, about 4 PM. NEXT_PLAN.md is updated and waits for his approval. No code before that.
+- **No test content in the product:** no sample student at all. To test, someone types in a student from TEST_STUDENTS.md. This replaces "Use the sample student" and the idea in D26 of Kai taking Lia's place.
+- **Setup:** find the Claude account already on the computer and run the agents on it. This replaces the Planner's idea of an API key box.
+- **Simpler questions:** Paul found the questions too complicated. Setup is now one button, and the Mayor's questions are one short sentence each.
+- **Other AIs:** people should be able to use the AI they already have. Paul wants this worked out last.
+- **Risk to know:** Anthropic's documents say other people's products can't offer a Claude account login without approval, and should use an API key. They also say people may sign in to Claude Code themselves. They don't clearly cover a program like ours using that sign-in. So the page has no login of its own, and an API key still works. Source: code.claude.com/docs/en/legal-and-compliance.md
+- **Not confirmed:** the made-up past jobs and the three attack commands stay.
+
 ## Good to know (end of phase 2)
 - **Not tested with real Claude yet:** a wrong answer key (the bad work attack will cover it), an off-topic worksheet, a second try at the week plan, and hitting the usage limit. Code-only checks cover the first three.
 - **Checker mistakes:** if the Checker wrongly calls a good worksheet off-topic, it is thrown away. No scores change, but it costs time and Claude calls. This is in PRD.md's Weaknesses.
