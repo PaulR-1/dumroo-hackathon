@@ -5,8 +5,8 @@
 | 1. Plan | Done, approved 10:46 AM |
 | 2. Working program | Done, accepted 11:57 AM |
 | 3. Attacks | Done, accepted 12:28 PM, uploaded |
-| 4. Design | Built and run for real at 2:09 PM; waiting for Paul's OK |
-| 5. Submit | Not started |
+| 4. Design | Done: map, trees, animals and sounds approved by Paul |
+| 5. Submit | README, write-up and demo script ready; video and submission left |
 
 ## Done
 - 9:49 AM: PRD read; ANTHROPIC_API_KEY confirmed not set (process, user, machine)
@@ -47,6 +47,9 @@
 - 5:20 PM: steps 3 and 4 done (974c8ca). Mira: Setup to four PDFs with real Claude, all correct. One hire hung 45 s and retried by itself. Steps 5 and 6 in progress; uploads dropped if not working by 6:20
 - 5:52 PM: steps 5 and 6 tested by the Planner on b4adf61 with real Claude. Kai: PDF notes, lesson, 5 right answers, live progress bars, pack, 4 downloads by button, STOP in a second job (0 new log rows in 12 s), no page errors. `attack.py demo`: "same as the PRD", 11 calls. Map fixes done and checked at 5:55 PM (ed96266, 7dbea74, 50cb266)
 - 6:20 PM: sounds approved by Paul and locked; sheep and ducks in (fe20b72); all 14 checks without Claude PASS on fe20b72. Final test on hold until Paul's questions are done. tech-lead adds an API key option to Setup (D29)
+- **6:38 PM: FINAL TEST PASSED on 49ac128** (only documents and one check's time limit changed after it). 15 checks without Claude PASS. Kai: Setup, PDF notes, 5 right answers, bars, 4 downloads, STOP. Mira: pasted notes, 5 right answers, 4 downloads, forgotten with nothing left in the data files. impersonation, reviews, badwork (5 calls) and demo (11 calls): all "same as the PRD"
+- Not tested: a real API key, a computer with no Claude account, printing on paper, the Checker disagreeing with real Claude, browsers other than Chrome
+- Next: Paul's OK to upload, record the video, give judges access, submit
 - README.md, WRITEUP.md and DEMO_SCRIPT.md are drafts for the new version; check every line in step 7. If we submit v1-village, its README is the old one (see commit 0a86b17)
 - Design notes (D20) wait. Before recording: python reset.py, and pause OneDrive
 - Cutoffs: 8 PM stop features and record, 9 PM submit, 9:30 PM deadline
