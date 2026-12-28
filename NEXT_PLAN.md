@@ -23,7 +23,7 @@ It opens first, with one thing to do:
 - **No account found:** the page says "Sign in to Claude first", shows the one command to copy, and has a "Check again" button. Signing in happens in Claude's own window. Our program never sees or saves a password.
 - The page shows the plan type, not the email address, so nothing private appears in the video.
 - The program prepares its own data on the first start, so nobody has to run `reset.py` first.
-- An API key set in the terminal still works, as today. There is no key box on the page.
+- An API key set in the terminal still works. The page also offers "Use an API key instead" (Paul, about 6:20 PM, D29).
 
 ## What the parent does
 

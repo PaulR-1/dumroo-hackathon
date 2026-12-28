@@ -232,6 +232,13 @@ Code can prove a fraction answer is right. It can't do that for reading or scien
 - **Sheep and ducks (Paul, about 5:57 PM):** improve both: paper-look sheep and smoother movement for both, built after the sounds are in. Paul saw the moving sample (design/animals-sample/sample.html) at about 6:05 PM and approved both as they are. Hard stop 7:30 PM.
 - **Still waiting from D20:** letters that disappear, and which cards are smushed.
 
+### D29. An API key can also be used on the Setup page
+- **Status:** accepted, Dec 28, about 6:20 PM. Paul: "would it be possible to sign in using an API key? If not, add the option."
+- **Context:** a key only worked when set in the terminal before starting. D27 had left out a key box.
+- **Decision:** the Setup page keeps "Use this account" and also offers "Use an API key instead".
+- **Consequences:** this is also the way Anthropic's documents recommend for other people's products, so it suits judges. The key stays in memory while the program runs and is never saved or shown. It must be pasted again after each start. Without a real key, a successful call with one can't be tested by the team.
+- **Sound:** Paul said the sound is all good. Locked.
+
 ## Good to know (end of phase 2)
 - **Not tested with real Claude yet:** a wrong answer key (the bad work attack will cover it), an off-topic worksheet, a second try at the week plan, and hitting the usage limit. Code-only checks cover the first three.
 - **Checker mistakes:** if the Checker wrongly calls a good worksheet off-topic, it is thrown away. No scores change, but it costs time and Claude calls. This is in PRD.md's Weaknesses.
