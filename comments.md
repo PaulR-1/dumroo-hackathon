@@ -163,6 +163,27 @@ Why things are the way they are. Read this before changing a decision or asking 
 - **4.** Something he can really use to make his own lessons.
 - **Conflicts with PRD.md today:** logins for people, real students' data and other subjects are out of scope. The code check only knows fractions, so other subjects would have no proof that the answers are right.
 
+## How far are we from real use? (3:01 PM, Dec 28)
+**For fractions, on your own laptop: close.** The agents, checks and approvals are real. What's fake is the data going in.
+
+| What you need | How big |
+| --- | --- |
+| Progress bar for each agent | Small. It would count finished steps, because Claude doesn't report a true percentage |
+| Your own student, quiz and schedule | Medium. Lia's quiz is currently written into the code |
+| PDF worksheet and lesson | Medium |
+| Slides | Medium |
+| A real login with passwords | Medium, but on one laptop it adds little. The Planner would use a simple "Set up your school" screen instead |
+| **Subjects other than fractions** | **Large. This is the real gap** |
+
+Code can prove a fraction answer is right. It can't do that for reading or science, and that proof is what the whole trust system rests on. Other kinds of math could come next, but not every subject tonight.
+
+**Suggestion for tonight:** progress bars, your own data, and PDFs, for fractions only. That gets rid of the "toy" feeling and keeps what makes the project special. Slides come next if there's time.
+
+### D23. Who decides if an answer is right?
+- **Status:** open. Paul asked at 3:08 PM whether the agents should validate the fractions instead of code.
+- **Today:** both check. The Answer Checker (an agent) reviews without being told what code found; code works out every sum itself and has the final say. No answers are stored in the code.
+- **Planner's pick:** keep both. For subjects code can't calculate, two Checkers with different owners could each review and have to agree, and the page would say "checked by agents, not proven". That is an idea, not approved.
+
 ## Good to know (end of phase 2)
 - **Not tested with real Claude yet:** a wrong answer key (the bad work attack will cover it), an off-topic worksheet, a second try at the week plan, and hitting the usage limit. Code-only checks cover the first three.
 - **Checker mistakes:** if the Checker wrongly calls a good worksheet off-topic, it is thrown away. No scores change, but it costs time and Claude calls. This is in PRD.md's Weaknesses.
