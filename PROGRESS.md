@@ -28,15 +28,14 @@
 - 12:15 PM: D11 and steps 7 and 8 committed (attack.py)
 - 12:18 PM: Planner ran all four commands: impersonation, reviews, badwork (5 Claude calls) and demo (10 Claude calls, 63 s). All "same as the PRD", exit 0. The 9 checks that don't call Claude PASS
 
-## Now
-- Phase 4 steps: (1) Planner reads the Figma file and saves screenshots and exact values for the team, (2) design-lead writes a short DESIGN_PLAN.md, (3) page-builder on Sonnet styles page.html, (4) Planner tests a real job, STOP and the page checks in the browser, (5) commit and upload
-- Phase 5 steps: README.md (setup and attack steps), WRITEUP.md (one page with the AI log), DEMO_SCRIPT.md, then a last full test, commit and upload
-- Not tested with real Claude yet: an off-lesson worksheet, a week redo, a real usage limit. Not tested in attack.py: a real Ctrl+C, a network drop
-- Before recording the demo: run python reset.py so the normal program's scores start fresh. attack.py always starts fresh by itself
-- README must say: only a saved Claude sign-in or ANTHROPIC_API_KEY works; other Claude variables are removed. Attacks run as .venv\Scripts\python.exe attack.py <name>
-- Learn for the live part: router.py and the short attack functions in attack.py
-- The normal program may still be running on port 8000 from the app's preview (launch.json name "dumroo")
+- 12:39 PM: Figma design, fonts and a spec saved in design/ and fonts/; attack.py now waits for Enter before closing its page
 
-## For Paul when he is back
-- Check the design and the write-up
-- Record the video, give the judges access, and submit (cutoffs: 8 PM record, 9 PM submit, 9:30 PM deadline)
+## Now
+- 12:41 PM: Paul paused everything. design-lead was stopped before it changed any file, and the program on port 8000 was stopped
+- Settle D18 (Principal chat window) with Paul, then update PRD.md and TECH_PLAN.md, get his OK, build it, then style the page
+- D16 (how the design is built) needs Paul's OK
+- README.md is a first draft, not committed; it must be updated for the chat window
+- Not uploaded yet: everything after de5d9d7. Ask Paul first
+- Not tested with real Claude yet: an off-lesson worksheet, a week redo, a real usage limit
+- Before recording the demo: run python reset.py so the normal program's scores start fresh
+- Cutoffs: 7 PM skip design if the attacks don't work (they do), 8 PM stop features and record, 9 PM submit, 9:30 PM deadline

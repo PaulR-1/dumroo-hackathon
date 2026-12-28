@@ -94,20 +94,30 @@ Why things are the way they are. Read this before changing a decision or asking 
 - **Decision:** page-builder runs on Sonnet. PRD.md's build team table still says Haiku.
 
 ### D15. Paul is away; the Planner finishes everything alone
-- **Status:** accepted, Dec 28, 12:28 PM
+- **Status:** replaced by D17 (accepted Dec 28, 12:28 PM)
 - **Context:** Paul said: "I will leave and you have to finish everything and decide by yourself. I will be back in 4 hours to see everything. Leave me the finished work." He is back at about 4:30 PM.
 - **Decision:** the Planner decides design, wording and fixes without asking, does phases 4 and 5 (styled page, README, one-page write-up, demo script), and records every choice here. Uploads to the private repository at the end of each phase are included.
 - **Still Paul's alone:** recording the video, submitting, making the repository public or inviting judges, changing scope or trust rules, spending money.
 - **Consequences:** nothing waits for an answer. If something needs one of Paul's own steps, leave it ready and list it in PROGRESS.md under "For Paul when he is back".
 
 ### D16. How the design is built
-- **Status:** decided by the Planner while Paul is away (D15), Dec 28, 12:39 PM. Paul can change any of it.
+- **Status:** proposed. The Planner chose these while Paul was going to be away; at 12:41 PM Paul said he will decide himself. Already done locally, not uploaded: Figma files in design/, the two fonts, and the Enter step in attack.py. The page itself was not started.
 - **Follow the Figma file, "The Neighborhood", closely.** It is a map with one house per agent owner. It looks different from the reference picture (no wobbly lines, cream page or paper grain), but it is detailed, has its own written rules, and keeps the picture's thick outlines, rounded boxes and playful feel. Mixing the two would weaken both. Everything from Figma is saved in design/.
 - **Fonts:** Grandstander and Poppins, as in Figma. Both are free under the SIL Open Font License. They were downloaded from Google's official font repository on GitHub, are kept in fonts/ with their licences, and are served by our own program, never from Google.
 - **Show only true things.** Where a Figma screen shows something the program doesn't know (family names in a score history, "Seen in questions...", a robot saying it did something), the page uses real data or leaves it out. Agent messages show the real reason, not Figma's sample wording.
 - **Missing screens** (rejected, failed, off-topic worksheet, other working steps, other agents' profiles) reuse the nearest Figma screen.
 - **Night mode** is included, because the design depends on it. **No phone version**, as Figma says.
 - **attack.py waits for Enter before closing** when a person runs it, so the page can show the blocked attack on video.
+
+### D17. Paul is staying; back to the normal workflow
+- **Status:** accepted, Dec 28, 12:41 PM. Replaces D15.
+- **Decision:** everything was stopped. Paul makes the decisions again: one question at a time with the Planner's pick, and his OK before each phase and each upload.
+
+### D18. Principal becomes a floating chat window
+- **Status:** the idea is accepted, Dec 28, 12:41 PM; the details are proposed and being settled one question at a time
+- **What Paul asked for:** Principal acts like a terminal: a floating window that helps with everything. It asks the start questions (goal, free minutes, daily limit) one by one, and Paul answers by typing. He can check things with it, and it can take him around the page.
+- **Fixed limits:** hiring stays with the agent (D9); the chat can't be used to choose or order a hire. The rest of the flow stays as it is.
+- **Open:** real Claude or fixed questions, which actions it may do, what still needs a button, the look.
 
 ## Good to know (end of phase 2)
 - **Not tested with real Claude yet:** a wrong answer key (the bad work attack will cover it), an off-topic worksheet, a second try at the week plan, and hitting the usage limit. Code-only checks cover the first three.
