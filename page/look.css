@@ -234,6 +234,9 @@ input, textarea { background: var(--cream); border: 3px solid var(--line); borde
 #setup-card .found { font: 800 26px/1.2 var(--title-font); }
 #setup-card .command { align-self: stretch; padding: 10px 14px; font: 17px/1.4 Consolas, monospace;
   overflow-wrap: anywhere; user-select: all; --bg: var(--cream); }
+#setup-card .choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+#setup-card .little { min-height: 40px; padding: 4px 14px 8px; font-size: 16px; }
+#api-key { align-self: stretch; }
 #setup-card .problem { padding: 8px 14px 10px; --bg: var(--cream); }
 #notices { z-index: 9; } /* "Copied" and "can't reach the program" show over Setup */
 

@@ -121,11 +121,11 @@ print("PASS page.html has no HTML-building, storage, console, inline handler or 
 assert PAGE.count('"X-Parent-Code": parentCode') == 1 and PAGE.count('redirect: "error"') == 1
 paths = re.findall(r"sendAsParent\(\"\w+\", [\"`]([^\"`]*)", PAGE)
 paths += re.findall(r"postAsParent\([\"`]([^\"`]*)", PAGE)  # chat, Setup and PDFs call it themselves
-assert len(set(paths)) == len(paths) == 11, paths
+assert len(set(paths)) == len(paths) == 12, paths
 assert all(path.startswith("/parent/") for path in paths), paths
 # No other way to post: the definition, sendAsParent, the chat, the remembered student, the notes,
-# the two Setup addresses and the PDF download; the other fetch only reads.
-assert PAGE.count("postAsParent(") == 8 and PAGE.count("fetch(") == 2 and PAGE.count('"POST"') == 1
+# the three Setup addresses and the PDF download; the other fetch only reads.
+assert PAGE.count("postAsParent(") == 9 and PAGE.count("fetch(") == 2 and PAGE.count('"POST"') == 1
 print("PASS the code goes only in X-Parent-Code, to /parent/ addresses, with no redirects")
 
 fields = {"nickname", "grade", "limit", *(f"free-{day}" for day in router.DAYS)}

@@ -33,10 +33,10 @@ replies = []  # every answer the server sent
 PROJECT = Path(__file__).resolve().parent.parent
 
 # Nothing a real answer of `claude auth status` holds besides two fields may get out.
-SECRETS = ["SECRET-EMAIL@example.com", "SECRET-ORG", "SECRET-FOLDER", "sk-ant-SECRET-KEY"]
+SECRETS = ["SECRET-PLAN", "SECRET-EMAIL@example.com", "SECRET-ORG", "SECRET-FOLDER", "sk-ant-SECRET-KEY"]
 
 
-def auth(logged_in=True, plan="team", code=0, text=None):
+def auth(logged_in=True, plan="team SECRET-PLAN", code=0, text=None):
     """Replace the run of `claude auth status`."""
     def run(command, **kwargs):
         assert command[1:] == ["auth", "status"], command
@@ -44,7 +44,7 @@ def auth(logged_in=True, plan="team", code=0, text=None):
         assert kwargs["stdin"] == subprocess.DEVNULL and "env" not in kwargs
         out = text if text is not None else json.dumps({
             "loggedIn": logged_in, "authMethod": "claude.ai", "subscriptionType": plan,
-            "email": SECRETS[0], "orgName": SECRETS[1], "configDirectory": SECRETS[2]})
+            "email": SECRETS[1], "orgName": SECRETS[2], "configDirectory": SECRETS[3]})
         return subprocess.CompletedProcess(command, code, out.encode(), b"")
     claude.subprocess.run = run
 
@@ -53,17 +53,16 @@ def found():
     with contextlib.redirect_stdout(printed), contextlib.redirect_stderr(printed):
         answer = claude.find_account()
     replies.append(json.dumps(answer))
-    assert set(answer) == {"found", "plan", "command"}
+    assert set(answer) == {"found", "command"}
     return answer
 
 
 # ---- Which account ----
 real_run, real_program = subprocess.run, claude._program
-for plan, shown in [("team", "Team"), ("pro", "Pro"), ("max", "Max"), ("enterprise", "Enterprise"),
-                    ("free", "Free"), (None, None), ("SECRET-ORG", None), (["team"], None)]:
+for plan in ("team", "pro", "max", "enterprise", "free", None):
     auth(plan=plan)
-    assert found() == {"found": "account", "plan": shown, "command": ""}, plan
-print("PASS signed in: \"account\", and only a known plan name is shown")
+    assert found() == {"found": "account", "command": ""}, plan
+print("PASS signed in: \"account\", and never which plan")
 
 auth(logged_in=False, plan=None, code=1)
 none = found()
@@ -78,7 +77,7 @@ print("PASS not signed in: \"none\", with the command to run:", none["command"])
 for name, how in [("junk", {"text": "no JSON " + SECRETS[0]}), ("a list", {"text": "[1]"}),
                   ("no loggedIn", {"text": "{}"}), ("exit code 1", {"code": 1})]:
     auth(**how)
-    assert found() == {"found": "missing", "plan": None, "command": ""}, name
+    assert found() == {"found": "missing", "command": ""}, name
 
 
 def slow(command, **kwargs):
@@ -86,7 +85,7 @@ def slow(command, **kwargs):
 
 
 claude.subprocess.run = slow
-assert found() == {"found": "slow", "plan": None, "command": ""}
+assert found() == {"found": "slow", "command": ""}
 auth()
 claude.look_early()
 claude._early.result()
@@ -104,8 +103,8 @@ def never(command, **kwargs):
 
 
 claude.subprocess.run = never
-os.environ["ANTHROPIC_API_KEY"] = SECRETS[3]
-assert found() == {"found": "key", "plan": None, "command": ""}
+os.environ["ANTHROPIC_API_KEY"] = SECRETS[4]
+assert found() == {"found": "key", "command": ""}
 print("PASS an API key: \"key\", and nothing is run")
 
 # ---- The first start ----
@@ -147,11 +146,14 @@ print("PASS a start cut off half way is made again; an old database is left byte
 
 # ---- Before and after Setup, over the real addresses ----
 calls = []  # what reached the call to Claude
+keys = []  # the pasted key each call was given, or None
 outcome = claude.ClaudeFailed("the usage limit is reached")
 
 
 async def fake_call(prompt, options):
     calls.append(options.model)
+    keys.append(options.env.get("ANTHROPIC_API_KEY"))
+    assert "no-session-persistence" in options.extra_args
     await asyncio.sleep(0.3)
     if outcome:
         raise outcome
@@ -184,18 +186,18 @@ def http(path, data=None, code=app.PARENT_CODE, method="POST"):
 
 
 for code in (None, "wrong"):
-    for path in ("/parent/setup", "/parent/setup/use"):
+    for path in ("/parent/setup", "/parent/setup/use", "/parent/setup/key"):
         status, got = http(path, code=code)
         assert status == 403 and set(got) == {"status", "refusal"}, got
 assert not calls
 print("PASS without the private code there is no Setup answer and no call")
 
 status, got = http("/parent/setup")
-assert (status, got) == (200, {"status": "ok", "found": "key", "plan": None, "command": "",
+assert (status, got) == (200, {"status": "ok", "found": "key", "command": "",
                                "ready": False})
 del os.environ["ANTHROPIC_API_KEY"]
 auth()
-assert http("/parent/setup")[1] == {"status": "ok", "found": "account", "plan": "Team",
+assert http("/parent/setup")[1] == {"status": "ok", "found": "account", 
                                     "command": "", "ready": False}
 assert http("/state", method="GET")[1]["ready"] is False
 
@@ -245,6 +247,75 @@ for why in (claude.ClaudeFailed("the sign-in or API key was not accepted"), OSEr
     assert len(calls) - count in (1, 2) and "try again" in reason and not claude.ready, reason  # some problems get a second try
 print("PASS each failure says what to do next, after at most two tries")
 
+# ---- An API key pasted on the page ----
+PASTED, OTHER = "sk-ant-api03-" + "PASTED-SECRET_" * 5, "sk-ant-api03-" + "OTHER-SECRET_" * 5
+SECRETS += ["PASTED-SECRET", "OTHER-SECRET"]
+count = len(calls)
+for wrong in ("", "hello", None, 5, ["sk-ant-"], "sk-ant-short", PASTED + "\n", PASTED + " x", PASTED + "\u00e9",
+              "sk-ant-" + "x" * 300, PASTED.replace("sk-ant-api03", "sk-ant-oat01")):
+    got = http("/parent/setup/key", {"key": wrong})[1]
+    assert got["status"] == "failed" and got["reason"].startswith("That "), got
+assert http("/parent/setup/key", {"key": PASTED, "more": 1})[0] == 403
+assert len(calls) == count and not claude.ready
+print("PASS a key with the wrong shape is refused in plain words, without a call")
+
+for why, words in [("the sign-in or API key was not accepted", "Check the key"),
+                   ("Claude refused the call (status 401)", "Check the key"),
+                   ("there is a billing problem on the account", "Check the billing"),
+                   ("the usage limit is reached", "limit resets"),
+                   ("Claude did not use that API key", "Check the key")]:
+    outcome = claude.ClaudeFailed(why)
+    got = http("/parent/setup/key", {"key": PASTED})[1]
+    assert got["status"] == "failed" and words in got["reason"], got
+outcome = OSError(PASTED)  # Claude's own error text could quote the key
+assert "internet" in http("/parent/setup/key", {"key": PASTED})[1]["reason"]
+assert set(keys[count:]) == {PASTED} and claude._key is None and not claude.ready
+assert claude._testing is None and claude.login_type() == "Claude sign-in"
+assert http("/parent/setup")[1]["found"] == "account"
+print("PASS a key that fails is forgotten; the account is still offered, and each reason is plain")
+
+for source, right in [("ANTHROPIC_API_KEY", True), ("none", False), ("/login managed key", False)]:
+    try:
+        claude._check_init({"apiKeySource": source}, [], True)
+        assert right, source
+    except claude.ClaudeFailed as why:
+        assert not right and str(why) == "Claude did not use that API key"
+claude._key_source = None
+print("PASS a call that would use the account instead of the pasted key is a failure")
+
+
+def together(*presses):
+    results = []
+    threads = [threading.Thread(target=lambda given=given: results.append(http(*given)[1]))
+               for given in presses]
+    for thread in threads:
+        thread.start()
+        time.sleep(0.05)
+    for thread in threads:
+        thread.join()
+    return results
+
+
+outcome, count = claude.ClaudeFailed("the usage limit is reached"), len(calls)
+got = together(("/parent/setup/key", {"key": PASTED}), ("/parent/setup/key", {"key": PASTED}),
+               ("/parent/setup/key", {"key": OTHER}), ("/parent/setup/use",))
+assert len(calls) == count + 1 and sum("Another test" in one["reason"] for one in got) == 2, got
+print("PASS two presses with one key make one call; a different choice meanwhile must wait")
+
+outcome, count = None, len(calls)
+with db.transaction(conn):
+    conn.execute("UPDATE jobs SET status = 'working' WHERE id = ?", (job,))
+assert http("/parent/setup/key", {"key": PASTED})[1]["refusal"] == "a job is running"
+with db.transaction(conn):
+    conn.execute("UPDATE jobs SET status = 'stopped' WHERE id = ?", (job,))
+assert http("/parent/setup/key", {"key": PASTED})[1] == {"status": "ready"} and claude.ready
+assert asyncio.run(claude.ask("Hi", "Reply.", {"type": "object"}, "haiku")) == {"ok": True}
+assert keys[count:] == [PASTED, PASTED]
+assert http("/parent/setup/key", {"key": OTHER})[1]["refusal"] == "Setup is already finished"
+assert PASTED not in repr(dict(os.environ))
+print("PASS a key that passes opens Setup, and every later call uses it")
+claude.ready, claude._key = False, None  # as after a new start
+
 outcome, count, results = None, len(calls), []
 presses = [threading.Thread(target=lambda: results.append(http("/parent/setup/use")))
            for _ in range(2)]
@@ -258,10 +329,13 @@ assert http("/parent/setup/use")[1] == {"status": "ready"} and len(calls) == cou
 assert http("/parent/jobs", test_student.load())[0] == 200
 print("PASS a passed test call opens Setup; two presses make one call, and later ones none")
 
+assert keys[-1] is None  # the account's own calls carry no key
+files = b"".join(path.read_bytes() for path in Path(folder).rglob("*") if path.is_file())
+assert not any(secret.encode() in files for secret in SECRETS)
 everything = "".join(replies) + printed.getvalue() + logged.getvalue()
 for secret in SECRETS:
     assert secret not in everything, secret
-print(f"PASS no email, organisation, folder or key in {len(replies)} answers, the log or the"
+print(f"PASS no email, organisation, folder or key in {len(replies)} answers, the files, the log or the"
       " printed text")
 
 claude.subprocess.run = real_run

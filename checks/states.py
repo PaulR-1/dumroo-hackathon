@@ -137,21 +137,28 @@ OPEN_HALL = "openView('house');"
 # ---- Setup: the first screen. The answers of /parent/setup are made up too. ----
 
 
-def setup_shot(name, found, plan=None, command="", **more):
-    shot(name, state(Log(), ready=False), setup={"status": "ok", "found": found, "plan": plan,
+def setup_shot(name, found, command="", **more):
+    shot(name, state(Log(), ready=False), setup={"status": "ok", "found": found,
                                                   "command": command, "ready": False}, **more)
 
 
-setup_shot("00-setup-account", "account", "Team")
-setup_shot("00-setup-account-night", "account", "Team", night=True)
+setup_shot("00-setup-account", "account")
+setup_shot("00-setup-account-night", "account", night=True)
 setup_shot("00-setup-key", "key")
 setup_shot("00-setup-none", "none", command=r".venv\Lib\site-packages\claude_agent_sdk\_bundled"
            r"\claude.exe auth login")
 setup_shot("00-setup-missing", "missing")
 setup_shot("00-setup-slow", "slow")
-setup_shot("00-setup-failed", "account", "Team", test={"status": "failed", "reason": "The test call did"
+setup_shot("00-setup-failed", "account", test={"status": "failed", "reason": "The test call did"
            " not work: the usage limit is reached. Wait until the limit resets, then try again."},
            steps="byId('setup-card').querySelector('button[data-action=setup]').click();")
+OPEN_KEY = "[...document.querySelectorAll('#setup-card button')].at(-1).click();"
+setup_shot("00-setup-key-box", "account", steps=OPEN_KEY)
+setup_shot("00-setup-key-box-small", "account", steps=OPEN_KEY, size=(800, 560))
+setup_shot("00-setup-key-failed", "account", test={"status": "failed", "reason": "The test call"
+           " did not work: the sign-in or API key was not accepted. Check the key, then paste it again."},
+           steps=OPEN_KEY + "byId('api-key').value = 'made-up';"
+           " byId('setup-card').querySelector('.main').click();")
 setup_shot("00-setup-view-only", "account", view_only=True)
 
 # ---- One job, step by step. Each part adds to the same log. ----

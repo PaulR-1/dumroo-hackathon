@@ -143,10 +143,11 @@ In `/state`, `job` has `goal`, `student: {"nickname","grade"}`, `free_minutes` a
 | Address (needs the private code) | Answer |
 | --- | --- |
 | `POST /parent/jobs/{id}/pdf/{kind}`, kind `lesson`, `worksheet`, `answer-key` or `week-plan` | the PDF; refused unless that job's pack is approved and not forgotten |
-| `POST /parent/setup`, no body | `{"status":"ok","found":"account" or "key" or "none" or "slow" or "missing","plan":"Team" or null,"command":"...","ready":false}` |
+| `POST /parent/setup`, no body | `{"status":"ok","found":"account" or "key" or "none" or "slow" or "missing","command":"...","ready":false}` |
 | `POST /parent/setup/use`, no body | `{"status":"ready"}` or `{"status":"failed","reason":"..."}` |
+| `POST /parent/setup/key`, `{"key":"sk-ant-..."}` | the same; refused once Setup is finished or while a job runs |
 
-`pdf.make(kind, pack)` builds each PDF in memory. `/state` has `ready`. `claude.ready` starts as False at every start, and only a passed test call sets it. Until then `claude.ask` refuses every call, and `app.py` refuses new jobs, lesson approvals and chat. `attack.py` and the checks set `claude.ready = True` inside their own process; the program has no switch, setting or address that does. Of `claude auth status` only `loggedIn` and `subscriptionType` are read, and the rest is dropped at once. On the first start `app.py` makes its own database and keys; an old one is never deleted.
+`pdf.make(kind, pack)` builds each PDF in memory. `/state` has `ready`. `claude.ready` starts as False at every start, and only a passed test call sets it. Until then `claude.ask` refuses every call, and `app.py` refuses new jobs, lesson approvals and chat. `attack.py` and the checks set `claude.ready = True` inside their own process; the program has no switch, setting or address that does. Of `claude auth status` only `loggedIn` is read, and the rest is dropped at once. A pasted key lives only in `claude.py`'s memory: it is handed to the test call, kept only if that passes, and a call that would use the account instead counts as failed. Claude Code is told to keep no copy of our calls. On the first start `app.py` makes its own database and keys; an old one is never deleted.
 
 ## 11. Notes the parent trusts (step 5 of NEXT_PLAN.md)
 

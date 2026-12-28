@@ -214,6 +214,11 @@ def open_job_exists(conn):
                         ).fetchone() is not None
 
 
+def job_is_running(conn):
+    return conn.execute("SELECT 1 FROM jobs WHERE is_sample = 0 AND status IN"
+                        " ('drafting', 'working')").fetchone() is not None
+
+
 def start_job(conn, data):
     """data holds the 7 profile fields. They are also remembered for next time."""
     setup_done()
@@ -414,6 +419,20 @@ def post_setup():
 @parent.post("/setup/use")
 async def post_setup_use():
     reason = await claude.try_account()
+    return {"status": "failed", "reason": reason} if reason else {"status": "ready"}
+
+
+@parent.post("/setup/key")
+async def post_setup_key(body=Depends(read_body)):
+    """An API key pasted on the Setup page. It is only handed to claude.py: never saved, logged
+    or sent back."""
+    key = read_fields(body, "key")["key"]
+    if claude.ready:
+        raise router.Refused("Setup is already finished")
+    if await asyncio.to_thread(run, job_is_running):
+        raise router.Refused("a job is running")
+    problem = claude.key_problem(key)
+    reason = problem or await claude.try_account(key)
     return {"status": "failed", "reason": reason} if reason else {"status": "ready"}
 
 

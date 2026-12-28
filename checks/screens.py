@@ -57,7 +57,8 @@ class Fake(BaseHTTPRequestHandler):
         self.rfile.read(int(self.headers.get("Content-Length", 0)))
         answers = {"/parent/student": {"status": "ok", "student": Fake.shot.get("student")},
                    "/parent/setup": Fake.shot.get("setup"),
-                   "/parent/setup/use": Fake.shot.get("test")}
+                   "/parent/setup/use": Fake.shot.get("test"),
+                   "/parent/setup/key": Fake.shot.get("test")}
         answer = answers.get(self.path)
         self.send_response(200 if answer else 403)
         self.end_headers()

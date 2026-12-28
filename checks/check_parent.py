@@ -108,7 +108,7 @@ paths = [path.replace("{job_id}", "1") for path in app.app.openapi()["paths"]
          if path.startswith("/parent")]
 assert sorted(paths) == ["/parent/chat", "/parent/jobs", "/parent/jobs/1/decision",
                          "/parent/jobs/1/lesson", "/parent/jobs/1/pdf/{kind}", "/parent/material",
-                         "/parent/setup",
+                         "/parent/setup", "/parent/setup/key",
                          "/parent/setup/use", "/parent/stop", "/parent/student",
                          "/parent/student/forget"], paths
 for path in paths:
