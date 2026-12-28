@@ -137,6 +137,15 @@ Why things are the way they are. Read this before changing a decision or asking 
 - **The Mayor is Principal's new name** (Paul, 1:12 PM): same agent, model, key and rules. Renamed in the code, page, checks, PRD.md, TECH_PLAN.md, CHAT_PLAN.md and README.md. Older entries in this file, AI_LOG.md and DESIGN_HANDOFF.md still say Principal. Old saved data uses the old name, so `python reset.py` must be run once before the next start.
 - **Planner's readings, not confirmed:** buildings stay for later jobs until the data is reset; the three profile-only agents never move in, so their lots stay empty and their profiles are listed in the Town Hall.
 
+### D20. Design improvements Paul wants
+- **Status:** noted, Dec 28, 2:13 PM. Not started: Paul said to keep these as notes for now, and that he will improve them further himself soon. Ask him for his additions before building.
+- **Letters:** they just disappear. They need a proper ending.
+- **Sheep:** should look like paper, with some animation.
+- **Sound:** must be added. Which sounds is not decided.
+- **Bridge:** improve it and line it up better.
+- **Cards:** some are smushed together. Which ones is not decided.
+- **Trees:** should move in the wind.
+
 ## Good to know (end of phase 2)
 - **Not tested with real Claude yet:** a wrong answer key (the bad work attack will cover it), an off-topic worksheet, a second try at the week plan, and hitting the usage limit. Code-only checks cover the first three.
 - **Checker mistakes:** if the Checker wrongly calls a good worksheet off-topic, it is thrown away. No scores change, but it costs time and Claude calls. This is in PRD.md's Weaknesses.

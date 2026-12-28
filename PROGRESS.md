@@ -40,7 +40,9 @@
 - 2:09 PM: Planner ran it for real in the browser: a job typed to the Mayor, lesson approved in the Town Hall, three agents moved in, pack approved (5 calls); and attack.py demo on its own page: QuickSheets evicted, BrightPage hired, then chosen again in job two (10 calls, "same as the PRD"). 10 checks PASS. Four small layout problems fixed
 
 ## Now
-- Waiting for Paul's OK on phase 4, then: upload to GitHub, start phase 5
+- 2:13 PM: Paul is trying the program himself from start to finish. Wait for his notes
+- Design improvements are noted in comments.md D20; not started, Paul will add to them
+- After his OK on phase 4: upload to GitHub, start phase 5
 - Phase 5: README.md (draft exists, needs the Village, the chat and new files), WRITEUP.md (one page with the AI log), DEMO_SCRIPT.md, a last full test
 - Before recording: stop the program, run python reset.py, start it again, so the village starts empty and scores are 80 and 70
 - PRD.md still says Claude Pro and page-builder on Haiku; fix before submitting
