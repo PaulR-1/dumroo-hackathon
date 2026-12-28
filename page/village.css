@@ -3,9 +3,10 @@
 /* isolation keeps everything on the map underneath the chat window */
 #map { isolation: isolate; overflow: clip; }
 
-/* The ground: grass, river, lake, roads and bridges. It never moves. */
+/* The ground: grass, river, lake, roads and bridges. It never moves. The bridges are inside it, so
+   the wobble bends them and their roads together. It is drawn a little past the edges of the map. */
 #ground, #ground > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-#map-ground { filter: url(#wobble); transform: scale(1.03); transform-origin: 50% 50%; }
+#map-ground { filter: url(#wobble); }
 #map .map-piece { filter: url(#wobble); }
 #map .map-piece :is(path, rect, circle, ellipse):not([stroke]):not([fill*="ground"]) {
   stroke: var(--line); stroke-width: 2.6; stroke-linejoin: round; }

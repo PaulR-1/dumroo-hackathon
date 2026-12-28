@@ -8,14 +8,14 @@
 // sign: the middle of its name sign. roof: where smoke comes out, and dots: where the waiting
 // dots go (both counted from the building's corner).
 const HOMES = new Map(Object.entries({
-  quicksheets: {lot: [236, 306], art: [131, 103.45, 1.05], size: [200, 232], sign: [236, 354],
+  quicksheets: {lot: [200, 306], art: [95, 103.45, 1.05], size: [200, 232], sign: [200, 354],
     house: "house-quicksheets", roof: [147, 40], dots: [190, 90]},
   brightpage: {lot: [1000, 226], art: [902, 28.56, 0.98], size: [200, 232], sign: [1000, 264],
     house: "house-brightpage", roof: [150, 118], dots: [-40, 90]},
   "answer-checker": {lot: [1235, 488], art: [1120, 251.88, 1.15], size: [200, 232],
     sign: [1235, 524], house: "house-kapit", roof: [58, 92], dots: [-30, 80]},
-  "workload-balancer": {lot: [200, 650], art: [102, 472.61, 0.98], size: [200, 210],
-    sign: [200, 688], house: "house-steadyweek", roof: [146, 94], dots: [184, 60]}
+  "workload-balancer": {lot: [182.89, 674], art: [84.89, 496.61, 0.98], size: [200, 210],
+    sign: [182.89, 712], house: "house-steadyweek", roof: [146, 94], dots: [184, 60]}
 }));
 const SPARE_LOTS = [[560, 176], [470, 776], [848, 782]]; // nobody ever moves in here
 const HALL = {anchor: [720, 400], art: [567, 240, 0.9], size: [340, 366], sign: [720, 612],
@@ -37,7 +37,7 @@ const LIFE = [
 const SIZES = new Map([["tree-pine", [60, 90]], ["tree-round", [60, 90]],
   ["tree-fruit", [60, 90]], ["sailboat", [90, 90]], ["duck", [42, 30]], ["sheep", [44, 34]]]);
 // Short white lines that drift on the river and the lake.
-const GLINTS = [[436, 66], [428, 190], [430, 262], [300, 428], [130, 440], [24, 462],
+const GLINTS = [[436, 66], [428, 190], [430, 262], [290, 432], [110, 440], [24, 458],
   [1388, 672], [1330, 850], [1224, 868], [1402, 796]];
 const FIREFLIES = [[60, 440], [330, 30], [430, 560], [820, 250], [640, 790], [1080, 540],
   [560, 560], [1330, 560]];
