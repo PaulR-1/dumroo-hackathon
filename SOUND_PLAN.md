@@ -1,4 +1,4 @@
-# Sound plan for the Village (proposed, waiting for Paul)
+# Sound plan for the Village (Paul chose the sounds, Dec 28, about 5:55 PM)
 
 **Goal:** the village sounds alive, but quiet enough to read and talk over. Every sound means something, and one button turns it all off.
 
@@ -26,7 +26,7 @@ Inside the Town Hall and the houses, nature gets quieter and duller, as if a doo
 
 | Animal | When |
 | --- | --- |
-| Sheep | A soft "baa" every 25 to 60 seconds |
+| Sheep | A deep, soft "baa" every 25 to 60 seconds |
 | Ducks | One or two quacks every 30 to 70 seconds |
 
 Only one animal at a time. Each has 3 variations.
@@ -54,7 +54,7 @@ If many things pop up at once, only the most important one plays.
 | Normal buttons and tabs | Wooden "tock", with 4 variations so it doesn't get boring |
 | Approve, Start job | Warmer, with a happy second note |
 | Reject, Forget | Softer and lower |
-| STOP | One firm, short thud. The nature sounds fade for a moment |
+| STOP | Two firm wooden knocks. The nature sounds fade for a moment |
 | Opening a building | Door |
 | Night / Day | A short falling / rising shimmer |
 
@@ -80,7 +80,7 @@ If the sheep and ducks sound bad, we leave them out or use recordings for those 
 
 ## Build steps
 
-Not before the full test passes at 7:00 PM. Stop at 8:00 PM, when recording starts.
+The feature test passed at 5:52 PM, so this starts now. Target 7:00 PM. Stop at 8:00 PM, when recording starts.
 
 | Step | What | About |
 | --- | --- | --- |
