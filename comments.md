@@ -122,6 +122,11 @@ Why things are the way they are. Read this before changing a decision or asking 
 - **Settled 12:47 PM, approvals:** decisions (start, approve, reject) show as a small choice card in the chat, like Claude's own prompts. Click a choice, or pick it with the arrow keys and press Enter. Free text never approves anything. The page's normal buttons stay too.
 - **Settled 12:50 PM, the rest:** Paul approved CHAT_PLAN.md: Sonnet, the fixed list of actions, the topics, no lesson editing, silent after STOP, and the limits. PRD.md has a new requirement 12 and a new step 1.
 
+### D19. The Village and the town hall
+- **Status:** proposed by Paul, Dec 28, 1:06 PM. Details not settled. Nothing gets built until they are.
+- **What Paul said:** the agent network becomes "the Village". The control panel, until now "Your house", becomes a town hall and should look like one. He wants to reread the original concept first, then work out the new concept note, then the design.
+- **Still open from before:** whether agents that aren't working are faded, hidden or always in color (D16), and his yes to the hand-drawn sample.
+
 ## Good to know (end of phase 2)
 - **Not tested with real Claude yet:** a wrong answer key (the bad work attack will cover it), an off-topic worksheet, a second try at the week plan, and hitting the usage limit. Code-only checks cover the first three.
 - **Checker mistakes:** if the Checker wrongly calls a good worksheet off-topic, it is thrown away. No scores change, but it costs time and Claude calls. This is in PRD.md's Weaknesses.

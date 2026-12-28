@@ -1,6 +1,6 @@
 # Dumroo hackathon
 
-**Current phase: 4 (Design), with a flow change first. Paul is here and makes the decisions (comments.md D17). Now: build Principal's chat window from CHAT_PLAN.md (approved) on the plain page. The Figma design waits for his OK on D16. See PROGRESS.md.**
+**Current phase: 4 (Design), paused by Paul. Principal's chat window is built (CHAT_PLAN.md). Now: settle the Village concept with Paul (comments.md D19), one question at a time, before any design or building. See PROGRESS.md.**
 
 PRD.md is the source of truth. See comments.md for decisions and why, PROGRESS.md for status and AI_LOG.md for the AI log.
 At the start of a session, read PRD.md, comments.md and PROGRESS.md.

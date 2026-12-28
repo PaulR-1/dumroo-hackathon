@@ -30,13 +30,14 @@
 
 - 12:39 PM: Figma design, fonts and a spec saved in design/ and fonts/; attack.py now waits for Enter before closing its page
 
+- 1:05 PM: Principal's chat window built and committed. Planner read the code and reran 10 checks that don't call Claude, all PASS. The start form now also refuses goals that name a helper
+- 1:06 PM: Paul stopped the Planner's own full test of the chat. No program is running
+
 ## Now
-- 12:41 PM: Paul paused everything. design-lead was stopped before it changed any file, and the program on port 8000 was stopped
-- 12:50 PM: CHAT_PLAN.md approved. tech-lead builds the chat on the plain page; then a guardrail round; then the design
-- After the chat works: a guardrail round, trying to push it off topic, make it hire, change scores, approve or leak the private link
-- D16 (how the design is built) needs Paul's OK
-- README.md is a first draft, not committed; it must be updated for the chat window
+- Settle the Village concept (D19) with Paul, then the design (D16)
+- Chat still to test for real: a full job to an approved pack, "why QuickSheets?" after a hire, and the guardrail round
+- README.md is a draft, not committed; it needs the chat window and the new concept
 - Not uploaded yet: everything after de5d9d7. Ask Paul first
 - Not tested with real Claude yet: an off-lesson worksheet, a week redo, a real usage limit
 - Before recording the demo: run python reset.py so the normal program's scores start fresh
-- Cutoffs: 7 PM skip design if the attacks don't work (they do), 8 PM stop features and record, 9 PM submit, 9:30 PM deadline
+- Cutoffs: 8 PM stop features and record, 9 PM submit, 9:30 PM deadline
