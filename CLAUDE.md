@@ -1,6 +1,6 @@
 # Dumroo hackathon
 
-**Current phase: 2 (Working program). Paul approved TECH_PLAN.md. Follow its build order, steps 1a to 6. Plain, unstyled page only. See PROGRESS.md for the current step.**
+**Current phase: 3 (Attacks). Phase 2 is done and accepted. Follow TECH_PLAN.md steps 7 and 8. Plain, unstyled page only. See PROGRESS.md for the current step.**
 
 PRD.md is the source of truth. See comments.md for decisions and why, PROGRESS.md for status and AI_LOG.md for the AI log.
 At the start of a session, read PRD.md, comments.md and PROGRESS.md.

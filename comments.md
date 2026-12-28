@@ -74,6 +74,23 @@ Why things are the way they are. Read this before changing a decision or asking 
 - **Decision:** stop the job and show the parent why. No worksheet is delivered. The parent can start a new job.
 - **Consequences:** a failed agent is never rehired in the same job, and we don't build a third Maker.
 
+### D11. Shorter time limit for quick Claude calls
+- **Status:** accepted, Dec 28, 11:57 AM
+- **Context:** the approved plan let every call run 120 seconds before a retry. One hire hung for that whole time.
+- **Decision:** hiring, checking and the week plan get 45 seconds. The lesson and the worksheet keep 120. Still up to 2 retries.
+- **Consequences:** a hung call costs 45 seconds of the demo, not 120. A slow but working call could be cut off and retried, which uses an extra Claude call.
+
+### D12. Phase 2 is done; start the attacks
+- **Status:** accepted, Dec 28, 11:57 AM
+- **Decision:** Paul accepted phase 2, asked for it to be uploaded to GitHub, and moved the team to phase 3.
+
+## Good to know (end of phase 2)
+- **Not tested with real Claude yet:** a wrong answer key (the bad work attack will cover it), an off-topic worksheet, a second try at the week plan, and hitting the usage limit. Code-only checks cover the first three.
+- **Checker mistakes:** if the Checker wrongly calls a good worksheet off-topic, it is thrown away. No scores change, but it costs time and Claude calls. This is in PRD.md's Weaknesses.
+- **Before recording:** stop the program, run `python reset.py`, start it again. Scores are then back to 80 and 70.
+- **The private link:** reloading the page turns the buttons off. Open the link again. Restarting the program makes a new link.
+- **STOP:** tested with real calls during a lesson and during a worksheet. Not tested during hiring, checking or the week plan.
+
 ## Other notes
 - Network: connections to Claude from Paul's laptop sometimes drop. The same small call took 86 seconds once and 3 seconds the next time.
 - The desktop app's sign-in does not carry over to our program. It needed its own sign-in, and judges will need one too (or an API key).

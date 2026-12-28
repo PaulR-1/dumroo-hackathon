@@ -3,8 +3,8 @@
 | Phase | Status |
 | --- | --- |
 | 1. Plan | Done, approved 10:46 AM |
-| 2. Working program | Built and run for real at 11:52 AM; waiting for Paul's OK |
-| 3. Attacks | Not started |
+| 2. Working program | Done, accepted 11:57 AM |
+| 3. Attacks | In progress (started 11:57 AM) |
 | 4. Design | Not started |
 | 5. Submit | Not started |
 
@@ -26,8 +26,8 @@
 - 11:52 AM: step 6, run by the Planner in the browser. Job 10: goal to approved pack, 5 Claude calls, parent's lesson edit reached the Maker, QuickSheets 80 to 90, Balancer 70 to 80, Checker 100 (the cap). Job 11: STOP while QuickSheets was writing; nothing new in the log for 20 s and no Claude process left
 
 ## Now
-- Waiting for Paul's OK on phase 2, then: upload to GitHub, start phase 3 (attacks)
-- Proposed to Paul: cut the Claude time limit from 120 to 45 seconds, because one hire hung for 120 s
+- Steps 7 and 8: attack.py (tech-lead with attack-builder)
+- Time limit for hiring, checking and the week plan goes from 120 to 45 seconds (D11)
 - Not tested with real Claude yet: a wrong key (comes with the bad work attack), an off-lesson worksheet, a week redo, a real usage limit
 - Before recording the demo: run python reset.py so the scores start fresh
 - README must say: only a saved Claude sign-in or ANTHROPIC_API_KEY works; other Claude variables are removed
