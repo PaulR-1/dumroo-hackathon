@@ -1,4 +1,4 @@
-# Village AI: demo script (about 3 minutes)
+# Village AI: demo script (about 3 and a half minutes)
 
 ## Before recording
 
@@ -22,12 +22,16 @@
 | 1:20 | Buildings appear | "Now the Mayor hires. Code decides who is allowed, and the Mayor chooses and says why. Each agent proves who it is with a signature." |
 | 1:35 | The checks in the Town Hall | "The Checker solves every question without seeing the answers. Then code calculates them too." |
 | 1:50 | Approve the pack, open the PDFs | "I approve, the scores go up, and I have something real to print." |
-| 2:05 | `attack.py demo` on its page: QuickSheets is evicted | "Now watch one get it wrong. For this attack, QuickSheets' dishonest owner changes three answers. That was our script, not Claude. Code catches it, it drops from 80 to 60, and it's evicted." |
-| 2:30 | BrightPage moves in, then job two | "BrightPage takes over, passes, and goes up to 80. In the next job, the Mayor sees those records when it chooses." |
-| 2:45 | The village | "One chatbot asks you to trust it. Here, trust is earned, checked, and lost." |
+| 2:05 | A second terminal: run `attack.py impersonation` | "Now three attacks. First, Copycat pretends to be BrightPage. The signature doesn't match, so it's refused. Copycat drops from 50 to 20, and BrightPage keeps its 70." |
+| 2:25 | Run `attack.py reviews` | "Next, five extra accounts praise their friend. All five are refused, because they never worked together. Its score stays at 50." |
+| 2:45 | The page of `attack.py demo`: QuickSheets is evicted | "Last, bad work. QuickSheets accepts a task and sends three wrong answers. Our script changed them, not Claude. Code catches all three, and it drops from 80 to 60 and is evicted." |
+| 3:05 | BrightPage moves in, then job two | "BrightPage takes over, passes, and goes up to 80. In the next job, the Mayor sees those records and hires BrightPage." |
+| 3:20 | The village | "One chatbot asks you to trust it. Here, trust is earned, checked, and lost." |
+
+The hackathon asks for agents working together **and all three attacks**, so don't cut any of these.
 
 ## Check while recording
 
 - In job two, the Mayor's choice is a real AI decision. If it picks someone else, say what it really did.
 - Don't say something worked if it isn't in the video.
-- If you show the other attacks: impersonation goes from 50 to 20, and fake reviews stay at 50.
+- The attack commands print no private link, so their terminal can be shown. The terminal that runs `app.py` can't.

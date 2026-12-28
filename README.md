@@ -43,7 +43,7 @@ The first start makes its own database and keys. Open the **Parent link** the te
 
 ## Run a normal job
 
-You need a student. Use your own with a nickname, or copy Kai or Mira, two made-up students, from [TEST_STUDENTS.md](TEST_STUDENTS.md).
+You need a student. **For the hackathon, use made-up data only:** copy Kai or Mira, two made-up students, from [TEST_STUDENTS.md](TEST_STUDENTS.md).
 
 1. Answer the Mayor's short questions in the chat. You can add notes you trust, as a PDF, a text file or pasted text, or skip that.
 2. Check the summary card and press **Start job**.

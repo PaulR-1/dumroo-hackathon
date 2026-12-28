@@ -243,6 +243,12 @@ Code can prove a fraction answer is right. It can't do that for reading or scien
 - **Status:** accepted, Dec 28, about 6:41 PM. Paul: "We will name the Project, Village AI."
 - **Where:** the page title and the name on the map, README, write-up, demo script, PRD and concept note. The GitHub repository keeps its name and link, and the place in the story is still called the Village.
 
+### D31. Checked against the official problem statement
+- **Status:** done, Dec 28, about 6:55 PM. Source: Problem 2, Social Network for AI Agents, from dumroo.ai/hackathon. Deadline 7:00 PM IST = 9:30 PM Philippine time.
+- **Found missing:** the write-up had no result per attack, no "left out and why", and no named feature of our own; the demo script showed only one of the three attacks. Both are fixed. WRITEUP.pdf is the same text on one page.
+- **Rule to keep in mind:** made-up data only in anything we submit or record.
+- **Not known:** how to submit. The site sends registered people a private link by email.
+
 ## Good to know (end of phase 2)
 - **Not tested with real Claude yet:** a wrong answer key (the bad work attack will cover it), an off-topic worksheet, a second try at the week plan, and hitting the usage limit. Code-only checks cover the first three.
 - **Checker mistakes:** if the Checker wrongly calls a good worksheet off-topic, it is thrown away. No scores change, but it costs time and Claude calls. This is in PRD.md's Weaknesses.
