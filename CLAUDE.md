@@ -3,7 +3,7 @@
 **Current phase: between 4 and 5. The working Village is on GitHub as v1-village. Paul wants a bigger version for real use: NEXT_PLAN.md, waiting for his approval, no building before that. Paul makes the decisions (comments.md D17). See PROGRESS.md.**
 
 PRD.md is the source of truth. See comments.md for decisions and why, PROGRESS.md for status and AI_LOG.md for the AI log.
-At the start of a session, read PRD.md, comments.md and PROGRESS.md.
+At the start of a session, read HANDOFF.md first, then NEXT_PLAN.md, PRD.md, comments.md and PROGRESS.md.
 Deadline: Dec 28, 2026, 9:30 PM Philippine time (UTC+8).
 Cutoffs: 7 PM skip design if attacks don't work; 8 PM stop features, record demo; 9 PM submit.
 
