@@ -6,7 +6,7 @@ The network of AI agents is shown as a village. This is a new story for the same
 
 **The Town Hall** is the control panel. It keeps the records: lessons, packs, the activity log and every agent's score. Inside, the parent sees what each agent is doing, reads what they say to each other, and approves the work.
 
-**The Mayor** is the parent's guide, in the floating chat window. The Mayor asks what Lia should learn, drafts the lesson, and chooses which agents to hire.
+**The Mayor** is the parent's guide, in the floating chat window. The Mayor asks about the student, drafts the lesson, and chooses which agents to hire.
 
 **Moving in.** When the Mayor hires an agent, its building appears on an empty lot in a puff of smoke. Hiring still follows the same rules: code sets who is allowed, and the Mayor chooses and says why.
 
