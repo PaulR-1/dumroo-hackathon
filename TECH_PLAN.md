@@ -7,6 +7,7 @@
 | `app.py`, `page.html` | Web addresses; plain page |
 | `router.py`, `signing.py` | Check, log and queue messages; signatures |
 | `worker.py`, `agents.py`, `claude.py` | Delivery and job steps; the five agents and their tools; the Claude call |
+| `chat.py` | Principal's chat window: plain reading, one guarded Claude call, no database (CHAT_PLAN.md) |
 | `school.py`, `search.py`, `scores.py` | Fraction and week checks; search; the only code that changes scores |
 | `db.py`, `sample.py`, `reset.py` | Tables; made-up data; `python reset.py` resets data and keys |
 | `attack.py`, `checks/`, `requirements.txt` | Attacks (fresh data, own folder); automatic checks; packages |
@@ -68,6 +69,7 @@ Only the agent in `waiting_for` may send the next job message. No task passes be
 | `GET /agents/search?skill=&can_send=` | Discovery: runnable agents, highest score first |
 | `POST /agents`, `/messages` | Register at 50 (signed with a new key); all agent messages |
 | `POST /parent/...` | `jobs`: start. `stop`: STOP. Then `jobs/{id}/` plus `lesson`: edit, approve. `decision`: approve or reject pack |
+| `POST /parent/chat` | `{"text", "asking"}` in; `{"reply", "action", "value"}` out, checked by code. It can only open a view, switch day or night, or fill in the start form |
 
 **Secret link:** each start prints a private link with a random code. `/parent/...` refuses requests without it. The code sits after `#` and travels in a header, so it is never logged. Only this computer can connect.
 
