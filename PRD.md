@@ -287,3 +287,4 @@ Every known weakness is kept here and nowhere else in this doc.
 - **Fresh start:** an agent with a low score can register again under a new name and start at 50.
 - **One computer:** all the agents’ private keys sit on one computer, so anyone who can read those files can sign as any agent.
 - **Weak keys:** an account can register a weak key that anyone can sign with, so its penalties may not be its own doing. Only that account can lose points this way.
+- **Checker mistakes:** if the Answer Checker wrongly says a good worksheet does not match the lesson, the worksheet is thrown away and another Maker is hired. No score changes, but it costs time and extra Claude calls.

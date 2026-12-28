@@ -3,7 +3,7 @@
 | Phase | Status |
 | --- | --- |
 | 1. Plan | Done, approved 10:46 AM |
-| 2. Working program | In progress (started 10:46 AM) |
+| 2. Working program | Built and run for real at 11:52 AM; waiting for Paul's OK |
 | 3. Attacks | Not started |
 | 4. Design | Not started |
 | 5. Submit | Not started |
@@ -22,10 +22,12 @@
 
 - 11:23 AM: steps 3a, 3b, 4a and 4b committed. A real job went from goal to a checked worksheet in 151 s. Planner read the code and reran the 8 checks that don't call Claude at 11:25 AM, all PASS
 
+- 11:48 AM: both fixes and steps 5a and 5b committed. Planner read the code; all 9 checks that don't call Claude PASS
+- 11:52 AM: step 6, run by the Planner in the browser. Job 10: goal to approved pack, 5 Claude calls, parent's lesson edit reached the Maker, QuickSheets 80 to 90, Balancer 70 to 80, Checker 100 (the cap). Job 11: STOP while QuickSheets was writing; nothing new in the log for 20 s and no Claude process left
+
 ## Now
-- Two fixes first: a worksheet the Checker says does not match the lesson must fail; the Checker should solve all 5 sums in one tool call
-- Then steps 5a and 5b (tech-lead with agent-builder and core-builder), then step 6
-- Speed: hiring took 51 s and checking 80 s in one job; one Checker call hung for 120 s and passed on retry
-- Not tested with real Claude yet: a wrong key, both Makers failing, STOP during a hire, worksheet or check call, a real usage limit
+- Waiting for Paul's OK on phase 2, then: upload to GitHub, start phase 3 (attacks)
+- Proposed to Paul: cut the Claude time limit from 120 to 45 seconds, because one hire hung for 120 s
+- Not tested with real Claude yet: a wrong key (comes with the bad work attack), an off-lesson worksheet, a week redo, a real usage limit
+- Before recording the demo: run python reset.py so the scores start fresh
 - README must say: only a saved Claude sign-in or ANTHROPIC_API_KEY works; other Claude variables are removed
-- Next upload to GitHub: end of phase 2, ask Paul first
