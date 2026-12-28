@@ -17,7 +17,7 @@
 .spot > *, .life > *, .building > *, .lot > * { position: absolute; }
 .building > div, .mover > div { left: 0; top: 0; transform-origin: 0 0; }
 .building > .map-piece, .mover > .map-piece, .pennant > .map-piece, .beam > .map-piece,
-.head > .map-piece, .life > .map-piece, .crown-sway > .map-piece { transform-origin: 0 0; }
+.life > .map-piece, .crown-sway > .map-piece { transform-origin: 0 0; }
 .lot { width: 170px; height: 100px; }
 .plank { left: 42px; top: 4px; width: 86px; height: 28px; font: 800 12px/28px var(--title-font);
   text-align: center; text-transform: uppercase; letter-spacing: .4px; color: #2a1f3d;
@@ -73,7 +73,7 @@
   will-change: transform; }
 .letter > div { position: absolute; left: -22px; top: -16px; }
 
-/* ---- Living things. Only .mover, .pennant, .head, .beam and
+/* ---- Living things. Only .mover, .pennant, .beam, the sheep, the ducks and
    the parts of a tree move; the drawings inside are still. */
 .mover { will-change: transform; }
 .mover > div { position: absolute; }
@@ -100,26 +100,12 @@
   50% { transform: translateX(-16px) rotate(-3.5deg); }
   75% { transform: translateX(-9px) rotate(3.5deg); }
 }
-.duck { animation: drift calc(6s * var(--slow)) ease-in-out var(--delay) infinite; }
-@keyframes drift {
-  0%, 7%, 100% { transform: translateX(0); }
-  43%, 50% { transform: translateX(16px); }
-}
-/* A sheep grazes, walks a few steps, turns round, walks back and turns again. */
-.sheep { animation: stroll calc(16s * var(--slow)) linear var(--delay) infinite; }
-@keyframes stroll {
-  0%, 50% { transform: translateX(0) scaleX(1); }
-  62% { transform: translateX(-24px) scaleX(1); }
-  62.01%, 72% { transform: translateX(-24px) scaleX(-1); }
-  84% { transform: translateX(0) scaleX(-1); }
-  84.01%, 100% { transform: translateX(0) scaleX(1); }
-}
-.head { will-change: transform;
-  animation: graze calc(16s * var(--slow)) ease-in-out var(--delay) infinite; }
-@keyframes graze {
-  0%, 8%, 20%, 26%, 40%, 100% { transform: translateY(0); }
-  11%, 17%, 29%, 37% { transform: translateY(6px); }
-}
+/* Sheep and ducks: village.js moves them (film), so the feet follow the way they walk. */
+.animal div { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.animal .moves { will-change: transform; }
+.animal .map-piece { transform-origin: 0 0; }
+#map .animal .map-piece :is(path, ellipse, circle):not([stroke]) { stroke-width: 2.4; }
+.animal .wake { opacity: 0; will-change: transform, opacity; }
 .glint { position: absolute; width: 22px; height: 8px; border-top: 3px solid #fff;
   border-radius: 50%; opacity: 0; will-change: transform, opacity;
   animation: glint calc(3.8s * var(--slow)) ease-in-out var(--delay) infinite; }
