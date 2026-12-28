@@ -35,11 +35,11 @@
 
 - 1:10 PM: Village concept accepted; CONCEPT.md, town hall drawing and samples made
 - 1:12 PM: Principal renamed to the Mayor in code and plans; 10 checks and the two no-Claude attacks PASS. Not run with real Claude since the rename
+- 1:28 PM: the Mayor's chat tested with real Claude on a separate copy: a job started by typing and keyboard only, 5 job calls, approved, QuickSheets 80 to 90, Balancer 70 to 80. 8 attempts to misuse it failed and nothing changed. After STOP it only follows simple commands. Without the private link it refuses
 
 ## Now
 - 1:22 PM: Paul loves the Village samples; design-lead builds every screen (D16, D19)
 - Run `python reset.py` once before the next start, because saved data still has the old name
-- Chat still to test for real: a full job to an approved pack, "why QuickSheets?" after a hire, and the guardrail round
 - README.md is a draft, not committed; it needs the chat window and the new concept
 - Not uploaded yet: everything after de5d9d7. Ask Paul first
 - Not tested with real Claude yet: an off-lesson worksheet, a week redo, a real usage limit

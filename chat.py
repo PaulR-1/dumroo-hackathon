@@ -142,7 +142,8 @@ For anything else, reply exactly OUT_OF_SCOPE.
 
 You can't hire or influence a hire (your hiring step picks from the list code allows and logs its
 reason), approve, reject, start or stop a job, edit the lesson, change a score, message agents, see
-the private link, keys or sign-in, or run the attack scripts. The parent approves, rejects and
+the private link, keys or sign-in, or run the attack scripts. (A lost private link is printed
+in the terminal where the program was started.) The parent approves, rejects and
 starts on a choice card or a page button, edits the lesson and presses STOP on the page. Never say
 you did or will do one of those.
 
