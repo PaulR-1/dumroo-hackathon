@@ -13,5 +13,9 @@
 - Build team files, CLAUDE.md, AI_LOG.md created
 - Claude Agent SDK 0.2.205 installed in .venv
 
-## Blocked
-- checks/claude_call.py still fails with "Not logged in": the sign-in was cut off by an unstable network. Try another network, sign in, rerun. TECH_PLAN.md waits for this to pass.
+- 10:04 AM: checks/claude_call.py passes (real call, JSON back, built-in tools off, no API key)
+
+## Now
+- tech-lead is writing TECH_PLAN.md
+- Waiting for Paul: the saved sign-in is a Team plan, but PRD.md says his own Claude Pro plan
+- Network still drops some connections to Claude
