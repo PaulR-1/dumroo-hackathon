@@ -59,3 +59,18 @@ em{{font:800 15px G;text-transform:uppercase;background:var(--tomato);border:2.5
 <div class="box msg" style="left:18px;right:78px;bottom:18px;color:var(--soft)">Type a message...</div><div class="box btn sun" style="right:16px;bottom:18px;width:52px;height:50px;--bg:var(--sun);--r:14px;font-size:26px">&uarr;</div></div>
 <div id=grain></div>'''
   (S/f'{THEME}.html').write_text(html,encoding='utf-8')
+
+# "early": only the agents working now are in full color, everyone else is asleep.
+t=(S/'day.html').read_text(encoding='utf-8')
+css="""#map-house-maple,#map-house-brightpage,#map-house-kapit,#map-house-steadyweek,#map-house-northside,#map-house-pointfive{filter:url(#wob) grayscale(1) opacity(.38)}
+.sign.asleep{opacity:.6}.sign.asleep b{font-size:14px}#route-quicksheets{display:inline}.storm{display:none}
+#dots{left:325px;top:205px;padding:9px 14px 13px;display:flex;gap:9px;--r:14px}#dots span{width:13px;height:13px;border-radius:9px;border:2.5px solid var(--line)}"""
+t=t.replace('</style>',css+'</style>',1).replace('class="map-piece"><svg width="130"','class="map-piece storm"><svg width="130"')
+import re as r
+i=t.index('<div class="box sign'); j=t.index('<div class="box sign sun"')
+def zz(n,x,y): return f'<div class="box sign asleep" style="left:{x}px;top:{y}px"><b>{n}</b></div>'
+t=t[:i]+'<div class="box sign hired" style="left:236px;top:354px"><b>QuickSheets Studio</b><i>80</i></div>'+''.join(zz(n,x,y) for n,x,y,_,_ in signs if n!='QuickSheets Studio')+t[j:]
+t=t.replace('Wrong answers caught','Making the worksheet').replace('Principal hired BrightPage instead.','QuickSheets is writing 5 questions.')
+i=t.index('<div class="box card" style="right:24px;top:622px'); j=t.index('<div class=box id=win>'); t=t[:i]+'<div class=box id=dots><span style="background:#f4553b"></span><span style="background:#ffc629;margin-top:-6px"></span><span style="background:#12b5a6"></span></div>'+t[j:]
+t=t.replace('QuickSheets sent 3 wrong answers, so I hired BrightPage. Its score is 70 against 60.','I hired QuickSheets. It has the higher score, 80 against 70.').replace('show me the log','who is working now?').replace('Here it is. What would you like to do?','Only QuickSheets. The others are asleep.').replace('&gt; Keep watching','&gt; Show the log')
+(S/'early.html').write_text(t,encoding='utf-8')
