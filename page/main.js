@@ -213,7 +213,7 @@ function setTheme(theme) {
 
 // The page is drawn 900 high and at least 1440 wide, then scaled to fit the window.
 function fitWindow() {
-  const scale = Math.max(0.6, Math.min(innerWidth / 1440, innerHeight / 900));
+  const scale = Math.max(0.45, Math.min(innerWidth / 1440, innerHeight / 900));
   const app = byId("app");
   app.style.width = Math.max(1440, innerWidth / scale) + "px";
   app.style.height = Math.max(900, innerHeight / scale) + "px";

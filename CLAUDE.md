@@ -1,6 +1,6 @@
 # Dumroo hackathon
 
-**Current phase: 4 (Design). Paul approved the Village look (CONCEPT.md, comments.md D16, D19). design-lead builds it into the real page with page-builder on Sonnet. Paul is here and makes the decisions (D17). See PROGRESS.md.**
+**Current phase: 4 (Design), built and tested; waits for Paul's OK. Then phase 5 (Submit). Paul is here and makes the decisions (comments.md D17). See PROGRESS.md.**
 
 PRD.md is the source of truth. See comments.md for decisions and why, PROGRESS.md for status and AI_LOG.md for the AI log.
 At the start of a session, read PRD.md, comments.md and PROGRESS.md.

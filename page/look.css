@@ -164,9 +164,9 @@ input, textarea { background: var(--cream); border: 3px solid var(--line); borde
 #chat-bar:active { cursor: grabbing; }
 #chat-bar .face { width: 34px; height: 34px; }
 #chat-bar .letters { font-size: 19px; -webkit-text-stroke-width: 5px; }
-#chat-new { font: 800 14px var(--title-font); background: var(--sunshine); color: var(--on-bright);
+#chat-new { flex: none; font: 800 14px var(--title-font); background: var(--sunshine); color: var(--on-bright);
   border: 2.5px solid var(--line); border-radius: 9px; padding: 2px 8px; }
-#chat-toggle { margin-left: auto; font: 800 16px var(--title-font); color: var(--on-bright);
+#chat-toggle { flex: none; margin-left: auto; font: 800 16px var(--title-font); color: var(--on-bright);
   background: #fffaf0; border: 2.5px solid var(--line); border-radius: 9px; padding: 3px 10px 2px; }
 #chat-body { display: flex; flex-direction: column; gap: 9px; padding: 12px; max-height: 340px; }
 #chat-body > p:empty, #chat-card:empty { display: none; }
@@ -187,7 +187,7 @@ input, textarea { background: var(--cream); border: 3px solid var(--line); borde
 .chat-box textarea::placeholder { color: var(--ink-soft); opacity: 1; }
 #chat :focus-visible { outline-width: 4px; outline-offset: 1px; }
 #chat-send { width: 52px; min-height: 48px; padding: 0 0 5px; font-size: 26px; --corner: 14px; }
-#chat.shrunk { width: 230px; padding-bottom: 8px; }
+#chat.shrunk { width: auto; min-width: 230px; padding-bottom: 8px; }
 #chat.shrunk #chat-bar { border-bottom: 0; border-radius: 13px; height: 44px; }
 #app[data-place="hall"] #chat:not(.moved) { top: 140px; bottom: auto; right: 50%; margin-right: -656px; }
 

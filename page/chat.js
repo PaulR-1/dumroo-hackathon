@@ -52,6 +52,8 @@ function showCard(label, lines, buttons) {
   card.role = "group";
   card.ariaLabel = label;
   byId("chat-card").append(card);
+  // The card takes room from the messages, so show the newest one again.
+  byId("chat-log").scrollTop = byId("chat-log").scrollHeight;
 }
 
 // A choice that sends something. A refusal leaves the card there.

@@ -5,7 +5,7 @@
 | 1. Plan | Done, approved 10:46 AM |
 | 2. Working program | Done, accepted 11:57 AM |
 | 3. Attacks | Done, accepted 12:28 PM, uploaded |
-| 4. Design | In progress (started 12:28 PM) |
+| 4. Design | Built and run for real at 2:09 PM; waiting for Paul's OK |
 | 5. Submit | Not started |
 
 ## Done
@@ -36,12 +36,13 @@
 - 1:10 PM: Village concept accepted; CONCEPT.md, town hall drawing and samples made
 - 1:12 PM: Principal renamed to the Mayor in code and plans; 10 checks and the two no-Claude attacks PASS. Not run with real Claude since the rename
 - 1:28 PM: the Mayor's chat tested with real Claude on a separate copy: a job started by typing and keyboard only, 5 job calls, approved, QuickSheets 80 to 90, Balancer 70 to 80. 8 attempts to misuse it failed and nothing changed. After STOP it only follows simple commands. Without the private link it refuses
+- 2:04 PM: the Village page built by design-lead with two page-builders on Sonnet (page.html and page/)
+- 2:09 PM: Planner ran it for real in the browser: a job typed to the Mayor, lesson approved in the Town Hall, three agents moved in, pack approved (5 calls); and attack.py demo on its own page: QuickSheets evicted, BrightPage hired, then chosen again in job two (10 calls, "same as the PRD"). 10 checks PASS. Four small layout problems fixed
 
 ## Now
-- 1:22 PM: Paul loves the Village samples; design-lead builds every screen (D16, D19)
-- Run `python reset.py` once before the next start, because saved data still has the old name
-- README.md is a draft, not committed; it needs the chat window and the new concept
-- Not uploaded yet: everything after de5d9d7. Ask Paul first
-- Not tested with real Claude yet: an off-lesson worksheet, a week redo, a real usage limit
-- Before recording the demo: run python reset.py so the normal program's scores start fresh
+- Waiting for Paul's OK on phase 4, then: upload to GitHub, start phase 5
+- Phase 5: README.md (draft exists, needs the Village, the chat and new files), WRITEUP.md (one page with the AI log), DEMO_SCRIPT.md, a last full test
+- Before recording: stop the program, run python reset.py, start it again, so the village starts empty and scores are 80 and 70
+- PRD.md still says Claude Pro and page-builder on Haiku; fix before submitting
+- Not tested with real Claude: an off-lesson worksheet, a week redo, a real usage limit, an evicted agent hired again. Not tested: browsers other than Chrome and Edge
 - Cutoffs: 8 PM stop features and record, 9 PM submit, 9:30 PM deadline
