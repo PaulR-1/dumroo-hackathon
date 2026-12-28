@@ -103,7 +103,7 @@ Why things are the way they are. Read this before changing a decision or asking 
 ### D16. The look: Figma's map and layout, drawn like Paul's picture
 - **Status:** accepted, Dec 28, 12:52 PM
 - **Decision:** Paul chose "Figma, hand-drawn": keep the map, layout and colors from his Figma file (saved in design/), but redo the outlines and labels like his reference picture (D13): thick, slightly wobbly dark lines and hand-lettered labels.
-- **Next:** the Planner makes a sample of one screen first; Paul approves the style before every screen is built.
+- **Style sample:** design/style-sample/caught-and-replaced.png, waiting for Paul's OK. No artwork was redrawn: the same Figma drawings get a dark outline and one "wobble" filter, plus light paper grain. Titles are Grandstander in white capitals with a dark outline; other text is Patrick Hand (free, SIL Open Font License). Principal's chat window borrows the grey browser title bar from the picture. The sample is a drawing of the look, with example text, not the working page.
 - **Still the Planner's proposals:** show only true data where Figma shows something the program doesn't know; missing screens reuse the nearest Figma screen; night mode included, no phone version; attack.py waits for Enter before closing (done, not uploaded); free fonts kept in fonts/ with their licences and served by our own program.
 
 ### D17. Paul is staying; back to the normal workflow

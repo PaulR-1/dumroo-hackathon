@@ -1,0 +1,50 @@
+import pathlib,re
+root=pathlib.Path('.'); S=pathlib.Path(__file__).parent
+m=(root/'design/assets/map.svg').read_text(encoding='utf-8')
+face=(root/'design/assets/face-principal.svg').read_text(encoding='utf-8')
+storm=(root/'design/assets/storm-cloud.svg').read_text(encoding='utf-8')
+signs=[('Maple Learning',560,214,'70','sand'),('BrightPage',1000,264,'70','hired'),('QuickSheets Studio',236,354,'80 to 60','bad'),('Kapit Tutoring Co-op',1235,524,'100',''),('Steady Week',200,688,'70',''),('Northside Math Club',470,814,'80','sand'),('Point Five Press',848,824,'40','sand')]
+sg=''.join(f'<div class="box sign {k}" style="left:{x}px;top:{y}px"><b>{n}</b><i>{s}</i></div>' for n,x,y,s,k in signs)
+rows=''.join(f'<li class="box row"><b>{a}</b><s>Key: {k}</s><b>Right: {r}</b><em>Wrong</em></li>' for a,k,r in [('2/3 - 1/2','7/6','1/6'),('3/4 - 2/3','13/12','1/12'),('1/2 + 2/5','19/10','9/10')])
+html=f'''<!doctype html><meta charset=utf-8><style>
+@font-face{{font-family:G;src:url(Grandstander.ttf);font-weight:100 900}}@font-face{{font-family:P;src:url(PatrickHand.ttf)}}
+:root{{--ink:#241a30;--paper:#fffaf0;--cream:#fff3d6;--sun:#ffc629;--tomato:#f4553b;--teal:#12b5a6;--sand:#ffe2a0;--grey:#8d8778}}
+*{{box-sizing:border-box;margin:0}}body{{width:1440px;height:900px;position:relative;overflow:hidden;font:20px/1.2 P;color:var(--ink)}}
+#map>svg{{position:absolute;inset:0}}
+#map-ground{{filter:url(#wob)}} .map-piece{{filter:url(#wob)}}
+.map-piece path,.map-piece rect,.map-piece circle,.map-piece ellipse{{stroke:var(--ink);stroke-width:2.6;stroke-linejoin:round}}
+.map-piece [fill*="ground"],.map-piece [stroke]{{stroke-width:0}}
+.map-piece [stroke][fill="none"],.map-piece path[stroke]{{stroke:inherit;stroke-width:revert-layer}}
+.box{{position:absolute;isolation:isolate}}
+.box::before{{content:"";position:absolute;inset:0;z-index:-1;background:var(--bg,var(--paper));border:4px solid var(--ink);border-bottom-width:8px;border-radius:var(--r,16px);filter:url(#wob)}}
+.let{{font:800 26px/1.1 G;text-transform:uppercase;letter-spacing:2.5px;color:#fff;-webkit-text-stroke:6px var(--ink);paint-order:stroke fill}}
+.sign{{transform:translate(-50%,-50%);display:flex;gap:10px;align-items:center;padding:8px 12px 11px 16px;white-space:nowrap;font-size:20px;--r:13px}}
+.sign b,.btn{{font:800 17px G;letter-spacing:.8px;text-transform:uppercase}}.sign i{{font:800 16px G;background:var(--sun);border:2.5px solid var(--ink);border-radius:9px;padding:2px 8px}}
+.sign.sand i{{background:var(--sand)}}.sign.bad i{{background:var(--tomato)}}.sign.hired{{--bg:var(--sun)}}.sign.hired i{{background:#fff}}
+.card{{padding:16px 22px 20px;--r:22px}} .btn{{display:grid;place-items:center;font-size:24px;padding-bottom:4px}}
+ul{{list-style:none;padding:0;display:grid;gap:9px;margin:10px 0}}.row{{position:relative;display:grid;grid-template-columns:92px 104px 116px 1fr;align-items:center;padding:7px 14px 10px;--bg:var(--cream);--r:12px;font-size:21px}}.row::before{{border-width:3px;border-bottom-width:5px}}
+em{{font:800 15px G;text-transform:uppercase;background:var(--tomato);border:2.5px solid var(--ink);border-radius:8px;padding:3px 9px;justify-self:end}}
+.chat{{left:930px;top:300px;width:470px;height:0}}
+#win{{left:24px;top:470px;width:430px;height:406px;--bg:#c9c2b0;--r:18px}}
+.bar{{position:absolute;left:4px;right:4px;top:4px;height:46px;background:var(--grey);border-bottom:4px solid var(--ink);border-radius:13px 13px 0 0;display:flex;align-items:center;gap:10px;padding:0 12px}}
+.bar .let{{font-size:19px;-webkit-text-stroke-width:5px}}.bar svg{{width:34px;height:34px}}.bar u{{margin-left:auto;text-decoration:none;font:800 24px G;color:#fff;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;letter-spacing:8px}}
+.msg{{padding:10px 14px 13px;--r:14px;font-size:20px}}
+.pick{{display:grid;gap:7px;font-size:20px}}
+#grain{{position:absolute;inset:0;filter:url(#grainf);opacity:.16;mix-blend-mode:multiply;pointer-events:none}}
+</style><svg width=0 height=0 style="position:absolute"><filter id=wob x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type=fractalNoise baseFrequency=".022" numOctaves=2 seed=4 /><feDisplacementMap in=SourceGraphic scale=7 xChannelSelector=R yChannelSelector=G /></filter>
+<filter id=grainf x=0 y=0 width="100%" height="100%"><feTurbulence type=fractalNoise baseFrequency=".8" numOctaves=2 seed=8 /><feColorMatrix values="0 0 0 0 .2  0 0 0 0 .15  0 0 0 0 .1  0 0 0 2.2 -.9"/></filter></svg>
+<div id=map>{m}</div><div style="position:absolute;left:155px;top:96px;transform:scale(1.25);transform-origin:0 0" class="map-piece">{storm}</div>{sg}
+<div class="box sign" style="left:720px;top:600px;--bg:var(--sun);flex-direction:column;gap:0;padding:9px 20px 13px"><span class=let style="font-size:24px">Your house</span>Santos family</div>
+<div class="box card" style="left:24px;top:20px"><span style="font-size:18px">The Neighborhood</span><div class=let>Wrong answers caught</div>Principal hired BrightPage instead.</div>
+<div class="box btn" style="left:1140px;top:24px;width:138px;height:62px">Night</div><div class="box btn" style="left:1292px;top:24px;width:124px;height:62px;--bg:var(--tomato)"><span class=let>Stop</span></div>
+<div class="box" style="right:24px;top:98px;padding:6px 14px 9px;--bg:var(--sun);--r:11px;font-size:18px">Sample data. All families are made up.</div>
+<div class="box" style="right:24px;top:140px;padding:6px 14px 9px;--r:11px;font-size:18px">Claude sign-in</div>
+<div class="box card" style="right:24px;top:622px;width:456px"><div class=let style="font-size:21px;letter-spacing:1.5px">Code found 3 wrong answers</div><ul>{rows}</ul><span style="font-size:17px">QuickSheets' dishonest owner changed the answers. Claude did not.</span></div>
+<div class=box id=win><div class=bar>{face}<span class=let>Principal</span><u>-x</u></div>
+<div class="box msg" style="left:18px;top:64px;right:60px">QuickSheets sent 3 wrong answers, so I hired BrightPage. Its score is 70 against 60.</div>
+<div class="box msg" style="right:18px;top:146px;--bg:var(--sun)">show me the log</div>
+<div class="box msg" style="left:18px;top:204px;right:60px">Here it is. What would you like to do?</div>
+<div class="box msg" style="left:18px;top:262px;--bg:var(--teal)">&gt; Keep watching</div><div class="box msg" style="left:178px;top:262px">Back to the map</div>
+<div class="box msg" style="left:18px;right:78px;bottom:18px;color:#6b6272">Type a message...</div><div class="box btn" style="right:16px;bottom:18px;width:52px;height:50px;--bg:var(--sun);--r:14px;font-size:26px">&uarr;</div></div>
+<div id=grain></div>'''
+(S/'test.html').write_text(html,encoding='utf-8')
