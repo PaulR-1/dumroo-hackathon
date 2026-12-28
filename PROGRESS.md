@@ -42,7 +42,7 @@
 ## Now
 - 2:58 PM: Paul tried it. Fixing his list now (D21), then test, then push and tag a version to come back to
 - After the push: write one whole plan for D22 to D25 and settle it with Paul, then build in the order in D25
-- Still needed from Paul: what his rule-checking agent answered
+- The plan includes an MD file with two made-up student profiles in different grades for Paul to type in
 - Design improvements are noted in comments.md D20; not started, Paul will add to them
 - After his OK on phase 4: upload to GitHub, start phase 5
 - Phase 5: README.md (draft exists, needs the Village, the chat and new files), WRITEUP.md (one page with the AI log), DEMO_SCRIPT.md, a last full test

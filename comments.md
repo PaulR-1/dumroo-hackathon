@@ -155,6 +155,9 @@ Why things are the way they are. Read this before changing a decision or asking 
 - **Bridges:** line them up properly.
 - Seen in his screenshots too: the Mayor's window covers the sample-data label in the Town Hall, long replies are cut off at the bottom of the chat, and messages in the agent cards are sliced at the top. The Planner adds: the terminal fills with status lines, so the private link scrolls away.
 
+- **Result, 3:32 PM:** all fixed and tested with a real job started from his own sentence. Left for the design round (D20): in the Town Hall the open chat covers part of the results.
+- **OneDrive:** it uses a lot of the laptop's power and syncs this project folder. Pause syncing while running or recording the demo.
+
 ### D22. The big changes Paul wants next
 - **Status:** proposed, Dec 28, 2:58 PM. Paul is asking his rule-checking agent whether the hackathon allows them. Nothing starts before he answers.
 - **1.** A percentage bar for each agent, because it was hard to see what is going on.
@@ -199,7 +202,8 @@ Code can prove a fraction answer is right. It can't do that for reading or scien
 - **Settled 3:27 PM, grades:** the Mayor asks for the grade and makes sure of it. The code sets no grade limit and never says it is only for certain grades. Paul will mention grade 6 himself in the demo.
 - **Settled 3:27 PM, uploads:** the Mayor says it helps to add materials the parent trusts, so the result is better and more tailor-made for their child. Uploading is optional.
 - **Next step, in Paul's order:** once the fixes are tested and uploaded, the Planner writes one whole plan for all of this and works it out with him before anything is built.
-- **Still open:** what counts as good material; who reads online pages if we get to it; what his rule-checking agent says about entering a child's information.
+- **Settled 3:32 PM, student information:** build it so users can enter their own student information. For testing, the Planner makes an MD file with two made-up student profiles in different grades, with everything Paul has to type in.
+- **Still open:** what counts as good material; who reads online pages if we get to it.
 
 ## Good to know (end of phase 2)
 - **Not tested with real Claude yet:** a wrong answer key (the bad work attack will cover it), an off-topic worksheet, a second try at the week plan, and hitting the usage limit. Code-only checks cover the first three.
