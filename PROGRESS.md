@@ -45,7 +45,7 @@
 - Safety net: if the next version is not solid by 7 PM, submit v1-village
 - 4:50 PM: steps 1 and 2 done (44b7631). Kai: full real job, 5 calls, QuickSheets 80 to 90, forget works. `attack.py demo`: 11 calls, "same as the PRD". 11 checks PASS. Steps 3 and 4 in progress
 - 5:20 PM: steps 3 and 4 done (974c8ca). Mira: Setup to four PDFs with real Claude, all correct. One hire hung 45 s and retried by itself. Steps 5 and 6 in progress; uploads dropped if not working by 6:20
-- 5:52 PM: steps 5 and 6 tested by the Planner on b4adf61 with real Claude. Kai: PDF notes, lesson, 5 right answers, live progress bars, pack, 4 downloads by button, STOP in a second job (0 new log rows in 12 s), no page errors. `attack.py demo`: "same as the PRD", 11 calls. design-lead is on the map fixes until 6:30
+- 5:52 PM: steps 5 and 6 tested by the Planner on b4adf61 with real Claude. Kai: PDF notes, lesson, 5 right answers, live progress bars, pack, 4 downloads by button, STOP in a second job (0 new log rows in 12 s), no page errors. `attack.py demo`: "same as the PRD", 11 calls. Map fixes done and checked at 5:55 PM (ed96266, 7dbea74, 50cb266)
 - Sounds: Paul chose; tech-lead is putting them in
 - README.md, WRITEUP.md and DEMO_SCRIPT.md are drafts for the new version; check every line in step 7. If we submit v1-village, its README is the old one (see commit 0a86b17)
 - Design notes (D20) wait. Before recording: python reset.py, and pause OneDrive
