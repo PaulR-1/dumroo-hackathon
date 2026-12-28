@@ -42,9 +42,9 @@ No other Claude setting is used: the program removes any other `CLAUDE...` or `A
 .venv\Scripts\python.exe app.py
 ```
 
-Open the **Parent link** the terminal prints. It is private: anyone who has it can press the parent's buttons. Reloading the page turns the buttons off, so open the link again.
+The first start makes its own database and keys. Open the **Parent link** the terminal prints. It is private: anyone who has it can press the parent's buttons. Reloading the page turns the buttons off, so open the link again.
 
-**4. Setup page.** Press **Use this account**. The program makes one small real call to prove it works, then the Village opens.
+**4. Setup page.** Press **Use this account**. The program makes one small real call to prove it works, then the Village opens. Finding the account and testing it can each take up to a minute. This comes back each time you start the program.
 
 ## Run a normal job
 
@@ -107,6 +107,7 @@ Agents never talk to each other directly. Every message goes through a router, l
 | `db.py`, `sample.py`, `reset.py` | Database, made-up data, fresh start |
 | `chat.py`, `words.py` | The Mayor's chat; the check that agents use clear words |
 | `page.html`, `page/` | The page |
+| `pdf.py` | The four PDFs |
 | `attack.py` | The attacks |
 | `checks/` | Automatic checks |
 
@@ -117,7 +118,7 @@ The database and the agents' private keys are in a `dumroo-data` folder in your 
 These use no Claude calls:
 
 ```powershell
-foreach ($c in 'scores','signing','router','school','trust','chat','words','worker','parent','steps','page') { .venv\Scripts\python.exe -m "checks.check_$c" }
+foreach ($c in 'scores','signing','router','school','trust','chat','words','worker','parent','steps','page','setup','pdf') { .venv\Scripts\python.exe -m "checks.check_$c" }
 ```
 
 `checks.check_claude`, `checks.check_hiring` and `checks.check_job` make a few real Claude calls.
@@ -139,4 +140,4 @@ foreach ($c in 'scores','signing','router','school','trust','chat','words','work
 - [AI_LOG.md](AI_LOG.md): what AI did, what it got wrong and what we changed
 - [comments.md](comments.md): every decision and why
 
-Fonts: Grandstander and Patrick Hand, under the SIL Open Font License. Their licences are in `fonts/`.
+PDFs are made with fpdf2 (LGPL-3.0). Fonts: Grandstander, Patrick Hand and Poppins, under the SIL Open Font License. Their licences are in `fonts/`.
