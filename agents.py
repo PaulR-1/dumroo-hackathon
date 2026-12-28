@@ -8,6 +8,7 @@ import claude
 import school
 
 PRINCIPAL, MAKER, CHECKER, BALANCER = "opus", "sonnet", "sonnet", "haiku"  # comments.md D7
+QUICK = 45  # seconds for hiring, checking and the week plan (comments.md D11)
 
 # ---- Answer formats. They match the router's, so a bad answer is retried, not refused later. ----
 
@@ -107,7 +108,7 @@ async def hire(goal, needs, search, **hooks):
         f" {SCORES}\nFor each role, choose who you would trust with this family's job."
         " agent: the agent's id from the search. reason: one sentence telling the parent why.",
         obj(**{role: obj(agent=text(40), reason=SENTENCE) for role in needs}),
-        PRINCIPAL, tools=[find], **hooks)
+        PRINCIPAL, tools=[find], timeout=QUICK, **hooks)
 
 
 # ---- Worksheet Maker ----
@@ -163,7 +164,7 @@ async def check_worksheet(task, **hooks):
         ' result: "pass" only if every answer in the key is right, else "fail". wrong_ids: the ids'
         " answered wrongly. matches_lesson: whether the questions practise what the lesson teaches."
         " reason: one sentence telling the parent what you found.",
-        VERDICT, CHECKER, tools=[solve_fractions], **hooks)
+        VERDICT, CHECKER, tools=[solve_fractions], timeout=QUICK, **hooks)
     answer["wrong_ids"] = [int(n) for n in answer["wrong_ids"]]
     return answer
 
@@ -181,7 +182,7 @@ async def plan_week(task, **hooks):
         " lesson comes before the worksheet. Do each in one sitting on different days if it fits."
         " If the task has problems, your last plan failed for those reasons: fix them all."
         " reason: one sentence telling the parent how you spread the work.",
-        WEEK, BALANCER, **hooks)
+        WEEK, BALANCER, timeout=QUICK, **hooks)
     for block in answer["blocks"]:
         block["minutes"] = int(block["minutes"])  # as for the question ids
     return answer

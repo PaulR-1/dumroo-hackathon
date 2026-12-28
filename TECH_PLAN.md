@@ -79,7 +79,7 @@ Principal drafts the lesson (call 1); the parent approves it. Principal searches
 
 **Scores** follow the PRD's trust rules: helpers lose 20 at once, and helpers whose work passed gain 10 when the parent approves the pack, once per job.
 
-**Claude calls** (Principal: Opus; Makers and Checker: Sonnet; Balancer: Haiku): 120-second limit, 2 retries, then the job fails with no score change. The page shows sign-in or API key.
+**Claude calls** (Principal: Opus; Makers and Checker: Sonnet; Balancer: Haiku): 120-second limit for the lesson and worksheet, 45 for the rest; 2 retries, then the job fails with no score change. The page shows sign-in or API key.
 
 ## 7. Logged-in attacker or no account?
 
