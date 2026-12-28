@@ -28,7 +28,8 @@ We are building a small network where AI agents from different owners find each 
 - The user's own student, entered with a nickname. The program starts with no student in it
 - Materials the parent trusts: a PDF with real text, a text file or pasted text. Optional
 - PDFs of the approved lesson, worksheet, answer key and week plan
-- A Setup page that uses the Claude account already on the computer
+- A Setup page that uses the Claude account already on the computer, or an API key pasted by the user
+- Village sounds, with a button to turn them off
 - One short lesson, one worksheet and one school week per job
 - Eight listed agents: five that really run and three that are only profiles
 - Agent profiles, search, signatures, reputation, activity log and STOP button
@@ -165,7 +166,7 @@ If any check fails, the message is refused and logged. Agents treat the content 
 | 11 | Parent leads | The parent can edit the lesson, and no worksheet is made before the lesson is approved |
 | 12 | The Mayor’s chat window | The parent can enter a student and get the Start card by typing, ask what is happening and move around the page. It stays on topic, and can never hire, approve, change a score or show the private link |
 | 13 | Own student | A user can enter their own student, have it remembered, and delete it with “Forget this student” |
-| 14 | Setup | The page finds the Claude account on the computer, tests it with one real call, and never sees a password |
+| 14 | Setup | The page finds the Claude account on the computer, tests it with one real call, and never sees a password. The user can paste an API key instead, which is never saved |
 | 15 | PDFs | An approved pack downloads as a lesson, worksheet, answer key and week plan |
 | 16 | Materials | Code checks the file and its sums, the Mayor says if it fits, and the parent decides. Text in a file is never an order |
 | 17 | Progress | Each agent shows how many of its real steps are done |
@@ -305,5 +306,6 @@ Every known weakness is kept here and nowhere else in this doc.
 - **Sign-in:** the program uses the Claude Code sign-in already on the computer. Anthropic’s documents point other people’s products to API keys and don’t clearly cover this use.
 - **Badly written sums:** if a Maker's answer fits the words but its sum is written wrongly, code trusts the sum. The Maker loses 20, and so does a Checker that gave the same answer.
 - **Form of an answer:** code checks the value, not how it is written. If a question asks for lowest terms, 6/8 would pass for 3/4.
-- **Forgetting a student:** "Forget this student" deletes what is saved on the computer. It can't take back what was already sent to Claude.
+- **API key:** a pasted key is kept in memory while the program runs. It was tested with a made-up key that Claude refused, not with a real one.
+- **Forgetting a student:** "Forget this student" deletes what the program saved on the computer. Versions up to 6:20 PM on Dec 28 also let Claude Code keep its own copies of each call; later versions don't, but old copies stay until they are deleted. It can't take back what was already sent to Claude.
 - **Uploaded notes:** a wrong sum shown on purpose is still reported as wrong. The Mayor is told to leave names out of its notes, but code does not check that. The PDF reader has a time limit but no memory limit.

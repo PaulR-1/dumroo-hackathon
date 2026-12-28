@@ -5,8 +5,10 @@
 1. Pause OneDrive, and close anything private.
 2. Stop the program, run `reset.py` (it deletes the saved student and jobs), and start `app.py`. Scores are then back to 80 and 70.
 3. Open the Parent link **before** recording. Try the Setup page once first: finding the account and testing it can each take up to a minute, so cut that wait. Keep the terminal and address bar out of the video, because the link is private.
-4. Keep `TEST_STUDENTS.md` open on another screen to copy from.
-5. Record in parts and cut the waiting. Claude can take from half a minute to a few minutes.
+4. Choose **Sound on** or **Sound off** before you start, and check that your voice is louder than the village.
+5. Fold the Mayor's chat on the map if you want to show the ducks.
+6. Keep `TEST_STUDENTS.md` open on another screen to copy from.
+7. Record in parts and cut the waiting. Claude can take from half a minute to a few minutes.
 
 ## The script
 

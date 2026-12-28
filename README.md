@@ -20,15 +20,10 @@ python -m venv .venv
 .venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-**2. Give the program access to Claude, one of these two ways**
+**2. Have Claude ready, one of these two ways**
 
-With your own API key, for this window only. Calls are billed to that key:
-
-```powershell
-$env:ANTHROPIC_API_KEY = "your-key"
-```
-
-Or, if you already signed in to Claude Code on this computer, there is nothing to do: the Setup page finds that account. If you are not signed in, sign in to Claude Code yourself first. It opens Claude's own page, and our program never sees your password:
+- **An API key from Anthropic.** You paste it on the Setup page. It is kept only while the program runs and is never saved. Calls are billed to it. You can also set `ANTHROPIC_API_KEY` in the terminal before you start. The attack commands need it there, because they run separately.
+- **A Claude account already signed in to Claude Code on this computer.** The Setup page finds it. If you are not signed in, do that yourself first. This opens Claude's own page, and our program never sees your password:
 
 ```powershell
 .venv\Lib\site-packages\claude_agent_sdk\_bundled\claude.exe auth login
@@ -44,19 +39,21 @@ No other Claude setting is used: the program removes any other `CLAUDE...` or `A
 
 The first start makes its own database and keys. Open the **Parent link** the terminal prints. It is private: anyone who has it can press the parent's buttons. Reloading the page turns the buttons off, so open the link again.
 
-**4. Setup page.** Press **Use this account**. The program makes one small real call to prove it works, then the Village opens. Finding the account and testing it can each take up to a minute. This comes back each time you start the program.
+**4. Setup page.** Press **Use this account**, or **Use an API key instead** and paste your key. The program makes one small real call to prove it works, then the Village opens. Finding the account and testing it can each take up to a minute. This comes back each time you start the program.
 
 ## Run a normal job
 
 You need a student. Use your own with a nickname, or copy Kai or Mira, two made-up students, from [TEST_STUDENTS.md](TEST_STUDENTS.md).
 
-1. Answer the Mayor's short questions in the chat.
+1. Answer the Mayor's short questions in the chat. You can add notes you trust, as a PDF, a text file or pasted text, or skip that.
 2. Check the summary card and press **Start job**.
 3. Read the lesson, change it if you like, and approve it.
 4. Watch the Mayor hire a team. Each agent moves into the village and gets to work.
 5. Approve or reject the pack, see the scores move, and download the PDFs.
 
-**STOP** cancels the running call and ends the job. **Forget this student** deletes what the program saved about them.
+**STOP** cancels the running call and ends the job. **Forget this student** deletes what the program saved about them. It can't take back what was already sent to Claude.
+
+**Sound on / Sound off** is beside the Night button. Sound starts at your first click.
 
 ## Run the attacks
 
@@ -107,7 +104,8 @@ Agents never talk to each other directly. Every message goes through a router, l
 | `db.py`, `sample.py`, `reset.py` | Database, made-up data, fresh start |
 | `chat.py`, `words.py` | The Mayor's chat; the check that agents use clear words |
 | `page.html`, `page/` | The page |
-| `pdf.py` | The four PDFs |
+| `pdf.py`, `materials.py` | The four PDFs; reading and checking the notes a parent adds |
+| `test_student.py`, `TEST_STUDENTS.md` | Made-up students, for the attacks and checks only |
 | `attack.py` | The attacks |
 | `checks/` | Automatic checks |
 
@@ -115,10 +113,10 @@ The database and the agents' private keys are in a `dumroo-data` folder in your 
 
 ## Automatic checks
 
-These use no Claude calls:
+These use no Claude calls. `sound` needs Chrome or Edge:
 
 ```powershell
-foreach ($c in 'scores','signing','router','school','trust','chat','words','worker','parent','steps','page','setup','pdf') { .venv\Scripts\python.exe -m "checks.check_$c" }
+foreach ($c in 'scores','signing','router','school','trust','chat','words','worker','parent','steps','page','setup','pdf','material','sound') { .venv\Scripts\python.exe -m "checks.check_$c" }
 ```
 
 `checks.check_claude`, `checks.check_hiring` and `checks.check_job` make a few real Claude calls.
@@ -140,4 +138,4 @@ foreach ($c in 'scores','signing','router','school','trust','chat','words','work
 - [AI_LOG.md](AI_LOG.md): what AI did, what it got wrong and what we changed
 - [comments.md](comments.md): every decision and why
 
-PDFs are made with fpdf2 (LGPL-3.0). Fonts: Grandstander, Patrick Hand and Poppins, under the SIL Open Font License. Their licences are in `fonts/`.
+PDFs are made with fpdf2 (LGPL-3.0) and read with pypdf (BSD-3-Clause). Fonts: Grandstander, Patrick Hand and Poppins, under the SIL Open Font License. Their licences are in `fonts/`.

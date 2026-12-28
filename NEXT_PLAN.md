@@ -15,13 +15,13 @@
 
 It opens first, with one thing to do:
 
-> **We found your Claude account (Team plan).**
+> **We found your Claude account.**
 > The agents will use it to work. **[Use this account]**
 
 - The program looks for the Claude account already signed in on that computer. When the person presses the button, all five agents run on **that person's** account.
 - A small real call then proves it works, and the Village opens.
 - **No account found:** the page says "Sign in to Claude first", shows the one command to copy, and has a "Check again" button. Signing in happens in Claude's own window. Our program never sees or saves a password.
-- The page shows the plan type, not the email address, so nothing private appears in the video.
+- The page shows neither the plan nor the email address (Paul, 6:25 PM), so nothing private appears in the video.
 - The program prepares its own data on the first start, so nobody has to run `reset.py` first.
 - An API key set in the terminal still works. The page also offers "Use an API key instead" (Paul, about 6:20 PM, D29).
 
