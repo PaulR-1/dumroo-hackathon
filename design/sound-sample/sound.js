@@ -137,10 +137,10 @@ const sound = (() => {
   }
 
   function sheep() {
-    const [f, dur] = oneOf([[255, 0.85], [320, 0.7], [410, 0.55]]); // big, middle, lamb
+    const [f, dur] = oneOf([[128, 1.05], [152, 0.9], [185, 0.75]]); // three grown sheep, all deep
     const pitch = f * between(0.95, 1.05);
     voice({f: pitch * 1.05, to: pitch * 0.9, dur: dur * between(0.9, 1.15), attack: 0.07, shake: 0.7,
-      speed: between(8, 11), loud: 0.5, mouth: [[680, 4, 1], [1150, 5, 0.7], [2500, 6, 0.25]]});
+      speed: between(6.5, 8.5), loud: 0.6, mouth: [[480, 3, 1], [880, 4, 0.7], [2000, 6, 0.15]]});
   }
 
   function duck() {
@@ -176,9 +176,23 @@ const sound = (() => {
     tock: () => tock(),
     approve: () => { tock(440, 0.7); bar("buttons", 523, 0.05, 0.3); bar("buttons", 784, 0.15, 0.32, 0.7); },
     reject: () => { tock(300, 0.9); note("buttons", {f: 262, to: 208, at: 0.05, dur: 0.3, attack: 0.02, loud: 0.3}); },
-    stop: () => {
-      note("buttons", {f: 150, to: 52, dur: 0.34, attack: 0.003, loud: 0.9});
-      breath("buttons", {type: "lowpass", f: 700, to: 120, dur: 0.16, attack: 0.002, loud: 0.8});
+    stopKnock: () => { // two firm wooden knocks
+      for (const at of [0, 0.15]) {
+        note("buttons", {f: 215, to: 150, at, dur: 0.13, attack: 0.002, loud: 0.5});
+        note("buttons", {f: 560, at, dur: 0.05, attack: 0.001, loud: 0.19});
+        breath("buttons", {f: 1100, at, dur: 0.03, attack: 0.001, loud: 0.5});
+      }
+      duckNature();
+    },
+    stopSlow: () => { // a machine running down
+      note("buttons", {type: "triangle", f: 440, to: 82, dur: 0.75, attack: 0.01, loud: 0.36});
+      breath("buttons", {type: "lowpass", f: 1400, to: 120, dur: 0.6, attack: 0.02, loud: 0.28});
+      note("buttons", {f: 95, to: 60, at: 0.6, dur: 0.2, attack: 0.004, loud: 0.44});
+      duckNature();
+    },
+    stopNotes: () => { // two clear notes going down
+      bar("buttons", 392, 0, 0.26, 0.4);
+      bar("buttons", 196, 0.15, 0.32, 0.7);
       duckNature();
     },
     door: () => {

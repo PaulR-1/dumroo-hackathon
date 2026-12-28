@@ -62,13 +62,17 @@
 <script src="sound.js"></script>
 <script>
 const GROUPS = [
+  ["Listen to these again", [
+    ["sheep", "Sheep, deeper", "3 grown sheep, all much lower than before. Press it a few times"],
+    ["stopKnock", "STOP 1: two knocks", "Two firm wooden knocks"],
+    ["stopSlow", "STOP 2: running down", "A machine that slows and stops"],
+    ["stopNotes", "STOP 3: two notes", "Two clear notes going down"]]],
   ["Nature", [
     ["loop:wind", "Wind", "Always there, very soft, with slow gusts"],
     ["loop:water", "Water", "The river and the lake"],
     ["bird", "Birds", "Daytime, every 8 to 20 seconds. 3 kinds"],
     ["loop:crickets", "Crickets", "Night, in place of the birds"]]],
   ["Animals", [
-    ["sheep", "Sheep", "Now and then. 3 kinds: big, middle, lamb"],
     ["duck", "Duck", "Now and then. 1 to 3 quacks"]]],
   ["Things that pop up", [
     ["message", "Message", "The Mayor says something"],
@@ -86,7 +90,6 @@ const GROUPS = [
     ["tock", "Normal button", "4 variations. Press it many times"],
     ["approve", "Approve, Start job", "Warm, with a happy second note"],
     ["reject", "Reject, Forget", "Softer and lower"],
-    ["stop", "STOP", "One firm thud. Nature goes quiet for a moment"],
     ["door", "Open a building", "A door"],
     ["night", "Night", "Falling shimmer"],
     ["day", "Day", "Rising shimmer"]]]
@@ -95,7 +98,7 @@ const byId = id => document.getElementById(id);
 const make = (tag, text, className) =>
   Object.assign(document.createElement(tag), {textContent: text ?? "", className: className ?? ""});
 let marks = {};
-try { marks = JSON.parse(localStorage.getItem("village-sounds")) || {}; } catch { /* no storage: fine */ }
+try { marks = JSON.parse(localStorage.getItem("village-sounds-2")) || {}; } catch { /* no storage: fine */ }
 let isOn = true;
 
 function setVolume() {
@@ -135,7 +138,7 @@ for (const [group, rows] of GROUPS) {
         marks[name] = marks[name] === mark ? undefined : mark;
         for (const other of choose.children)
           other.setAttribute("aria-pressed", String(other.dataset.mark === marks[name]));
-        try { localStorage.setItem("village-sounds", JSON.stringify(marks)); } catch { /* fine */ }
+        try { localStorage.setItem("village-sounds-2", JSON.stringify(marks)); } catch { /* fine */ }
         showResult();
       });
       choose.append(button);
