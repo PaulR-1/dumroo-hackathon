@@ -15,8 +15,8 @@ for THEME in ('day','night'):
   html=f'''<!doctype html><html data-theme={THEME}><meta charset=utf-8><style>
 @font-face{{font-family:G;src:url(Grandstander.ttf);font-weight:100 900}}@font-face{{font-family:P;src:url(PatrickHand.ttf)}}
 {colors}
-:root{{--paper:#fffaf0;--sun:var(--sunshine);--win:#e4d8fb;--bar:#a88be0;--line:#241a30;--soft:#5e5275}}
-:root[data-theme=night]{{--paper:#2b2156;--win:#4a3a86;--bar:#7d62c4;--line:#120b26;--soft:#c9bee8;background:#17102e}}
+:root{{--art-window-lit:#a5dbf8;--paper:#fffaf0;--sun:var(--sunshine);--win:#e4d8fb;--bar:#a88be0;--line:#241a30;--soft:#5e5275}}
+:root[data-theme=night]{{--art-window-lit:#ffe27a;--paper:#2b2156;--win:#4a3a86;--bar:#7d62c4;--line:#120b26;--soft:#c9bee8;background:#17102e}}
 :root[data-theme=night] #map-night-lights,:root[data-theme=night] .lighthouse-beam{{display:inline}}
 :root[data-theme=night] .lighthouse-beam *,:root[data-theme=night] #map-night-lights *{{stroke-width:0!important}}
 .sun,.hired,.bad i,em,.btn.sun{{color:#2a1f3d}}

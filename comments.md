@@ -126,7 +126,13 @@ Why things are the way they are. Read this before changing a decision or asking 
 - **Status:** the concept is accepted, Dec 28, 1:10 PM. It replaces "Your house" and the faded houses idea in D16. The map, colors and hand-drawn style from D16 stay.
 - **What Paul decided:** it is a new story only; the system works as before. On the very first start only the Town Hall is there, with empty lots. It is the control panel and keeps the records (the lesson, pack and log screens from Figma). When the Mayor chooses an agent, its building appears on an empty lot in a puff of smoke. Clicking a building shows that agent's information. Written up in CONCEPT.md.
 - **Samples:** design/village-sample/, second version 1:15 PM, waiting for Paul's OK. Paul asked for no glow around the Town Hall by day, a smaller hall, a dome that joins the roof, and better roads. Now: the pale circle is gone and the glow is night only; the hall is about a fifth smaller, with a square base under the dome; roads, river and lake have the same dark outline as everything else, and the roads meet at a square in front of the hall.
-- **Specifics being settled with /grill-me, one at a time:** window color by day; what opens when you click the Town Hall; how long the storm stays; how much moves.
+- **Specifics Paul settled, 1:21 PM:**
+  - He loves the look. Roads must end at the bridges, not run under them (done).
+  - **Windows:** blue glass by day, yellow only at night. This replaces Figma's "yellow means it can be hired".
+  - **Inside the Town Hall:** the screens from Figma: the agents' transcripts, what each agent is doing now, and how they work together, plus the lesson, pack and log.
+  - **An agent caught with a wrong answer key is evicted:** its building disappears in smoke and the lot shows "Evicted".
+  - **Everything moves:** smoke, letters, water, trees, boat, windmill-style parts, and the animals. Still off for people who turn on reduced motion.
+- **Open:** whether eviction is only for show or also bans the agent from later jobs (Planner's pick: only for show, because a ban would change the trust rules).
 - **Drawings:** New drawings: design/assets/town-hall.svg and empty-lot.svg.
 - **The Mayor is Principal's new name** (Paul, 1:12 PM): same agent, model, key and rules. Renamed in the code, page, checks, PRD.md, TECH_PLAN.md, CHAT_PLAN.md and README.md. Older entries in this file, AI_LOG.md and DESIGN_HANDOFF.md still say Principal. Old saved data uses the old name, so `python reset.py` must be run once before the next start.
 - **Planner's readings, not confirmed:** buildings stay for later jobs until the data is reset; the three profile-only agents never move in, so their lots stay empty and their profiles are listed in the Town Hall.
