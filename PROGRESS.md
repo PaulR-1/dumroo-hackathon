@@ -49,7 +49,8 @@
 - 6:20 PM: sounds approved by Paul and locked; sheep and ducks in (fe20b72); all 14 checks without Claude PASS on fe20b72. Final test on hold until Paul's questions are done. tech-lead adds an API key option to Setup (D29)
 - **6:38 PM: FINAL TEST PASSED on 49ac128** (only documents and one check's time limit changed after it). 15 checks without Claude PASS. Kai: Setup, PDF notes, 5 right answers, bars, 4 downloads, STOP. Mira: pasted notes, 5 right answers, 4 downloads, forgotten with nothing left in the data files. impersonation, reviews, badwork (5 calls) and demo (11 calls): all "same as the PRD"
 - Not tested: a real API key, a computer with no Claude account, printing on paper, the Checker disagreeing with real Claude, browsers other than Chrome
-- Next: Paul's OK to upload, record the video, give judges access, submit
+- 6:40 PM: fresh install from nothing works (install, start, page opens). Paul said to upload after the final test; marked v2-village
+- Next: record the video, give judges access, submit
 - README.md, WRITEUP.md and DEMO_SCRIPT.md are drafts for the new version; check every line in step 7. If we submit v1-village, its README is the old one (see commit 0a86b17)
 - Design notes (D20) wait. Before recording: python reset.py, and pause OneDrive
 - Cutoffs: 8 PM stop features and record, 9 PM submit, 9:30 PM deadline
