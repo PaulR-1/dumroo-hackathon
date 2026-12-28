@@ -9,7 +9,7 @@
 - **Lia is removed completely** from the program, page, chat, attacks and checks. No sample student replaces her, and there is no "Use the sample student" button.
 - The program starts with **no student in it**. Whoever uses it types in a student, and so does the Planner when testing.
 - The two made-up students, Kai and Mira, are only in `TEST_STUDENTS.md`. Judges can copy from there. No product file contains them.
-- **What stays, to confirm with Paul:** the made-up past jobs, still labelled as made up, because they explain why QuickSheets starts at 80 and BrightPage at 70. The three attack commands stay too, separate from the product. The ones that need a student use the text in `TEST_STUDENTS.md`.
+- **What stays (Paul confirmed):** the made-up past jobs, still labelled as made up, because they explain why QuickSheets starts at 80 and BrightPage at 70. The three attack commands stay too, separate from the product. The ones that need a student use the text in `TEST_STUDENTS.md`.
 
 ## The Setup page
 
