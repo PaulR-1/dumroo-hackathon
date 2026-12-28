@@ -66,12 +66,17 @@ class Page(HTMLParser):
     def __init__(self):
         super().__init__()
         self.values, self.labels, self.bad = {}, set(), []
+        self.textareas, self.chat_log = set(), None
 
     def handle_starttag(self, tag, attrs):
         found = dict(attrs)
         self.bad += [name for name in found if name.startswith("on") or name in ("href", "src")]
         if tag == "input":
             self.values[found["id"]] = found.get("value")
+        if tag == "textarea":
+            self.textareas.add(found.get("id"))
+        if found.get("id") == "chat-log":
+            self.chat_log = found
         if tag == "label":
             self.labels.add(found.get("for"))
 
@@ -90,7 +95,11 @@ print("PASS page.html has no HTML-building, storage, console, inline handler or 
 # The code is used in one request header, only for /parent/ addresses.
 assert PAGE.count('"X-Parent-Code": parentCode') == 1 and PAGE.count('redirect: "error"') == 1
 paths = re.findall(r"sendAsParent\(\"\w+\", [\"`]([^\"`]*)", PAGE)
-assert len(paths) == 4 and all(path.startswith("/parent/") for path in paths), paths
+paths += re.findall(r"postAsParent\(\"([^\"]*)", PAGE)  # the chat calls the helper itself
+assert len(set(paths)) == len(paths) == 5, paths
+assert all(path.startswith("/parent/") for path in paths), paths
+# No other way to post: the definition, sendAsParent and the chat; the other fetch only reads.
+assert PAGE.count("postAsParent(") == 3 and PAGE.count("fetch(") == 2 and PAGE.count('"POST"') == 1
 print("PASS the code goes only in X-Parent-Code, to /parent/ addresses, with no redirects")
 
 prefilled = {"goal": "Add and subtract fractions with unlike bottoms",
@@ -99,6 +108,11 @@ prefilled = {"goal": "Add and subtract fractions with unlike bottoms",
 assert page.values == prefilled, page.values
 assert set(prefilled) <= page.labels, page.labels
 print("PASS the form is prefilled from sample.py and every input has a label")
+
+assert page.textareas and page.textareas <= page.labels, (page.textareas, page.labels)
+log = page.chat_log or {}
+assert log.get("role") == "log" and log.get("aria-live") == "polite" and log.get("aria-label"), log
+print("PASS every textarea has a label and the chat messages are a labelled live region")
 
 server.should_exit = True
 shutil.rmtree(folder, ignore_errors=True)

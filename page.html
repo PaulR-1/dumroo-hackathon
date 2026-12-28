@@ -3,6 +3,26 @@
 <head>
 <meta charset="utf-8">
 <title>Homeschool agent network</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root[data-theme="day"] { color-scheme: light; }
+:root[data-theme="night"] { color-scheme: dark; }
+body { padding-bottom: 65vh; } /* room to scroll everything above the chat window */
+/* wide parts scroll by themselves, so a phone does not shrink the page and the chat with it */
+#job, #lesson, #worksheet, #week, #pack, #agents, #log { overflow-x: auto; }
+#goal, textarea { max-width: 100%; box-sizing: border-box; }
+fieldset { min-width: 0; }
+.chat-window { position: fixed; right: 8px; bottom: 8px; box-sizing: border-box;
+  width: min(360px, calc(100vw - 16px)); max-height: 60vh; overflow: auto; padding: 8px;
+  display: flex; flex-direction: column; border: 2px solid CanvasText;
+  background: Canvas; color: CanvasText; }
+.chat-window p { margin: 4px 0; }
+.chat-body { display: flex; flex-direction: column; min-height: 0; }
+.chat-body[hidden] { display: none; }
+.chat-log { flex: 1 1 auto; min-height: 4em; overflow-y: auto; white-space: pre-wrap; }
+.chat-box { display: flex; gap: 4px; }
+.chat-box textarea { flex: 1; min-width: 0; }
+</style>
 </head>
 <body>
 <h1>Homeschool agent network</h1>
@@ -30,18 +50,35 @@
 <p><label for="limit">Daily limit in minutes</label> <input id="limit" type="number" min="0" max="1440" value="45"></p>
 <p><button type="button" id="start" data-action="start" disabled>Start job</button></p>
 
-<h2>Current job</h2>
+<h2 id="h-job">Current job</h2>
 <div id="job"></div>
-<h2>Lesson</h2>
+<h2 id="h-lesson">Lesson</h2>
 <div id="lesson"></div>
 <h2>Worksheet and week</h2>
 <div id="worksheet"></div>
 <div id="week"></div>
 <div id="pack"></div>
-<h2>Agents</h2>
+<h2 id="h-agents">Agents</h2>
 <div id="agents"></div>
-<h2>Activity log (newest first)</h2>
+<h2 id="h-log">Activity log (newest first)</h2>
 <div id="log"></div>
+
+<section class="chat-window" aria-label="Chat with Principal">
+  <p><strong>Principal</strong>
+    <button type="button" id="chat-toggle" aria-expanded="true" aria-controls="chat-body">Hide</button></p>
+  <div id="chat-body" class="chat-body">
+    <div id="chat-log" class="chat-log" role="log" aria-live="polite" aria-label="Messages"></div>
+    <p id="chat-thinking" role="status"></p>
+    <div id="chat-card"></div>
+    <p id="chat-locked"></p>
+    <p id="chat-warn" role="status"></p>
+    <label for="chat-text">Message to Principal</label>
+    <div class="chat-box">
+      <textarea id="chat-text" rows="2" disabled></textarea>
+      <button type="button" id="chat-send" aria-label="Send" disabled>&#8593;</button>
+    </div>
+  </div>
+</section>
 
 <script>
 "use strict";
@@ -62,6 +99,20 @@ let parentCode = "";       // from the private link; kept only here
 const busy = new Set();    // parent actions whose request is still running
 const drawn = {};          // what each section was last drawn from
 const logRows = new Map(); // message id -> the row already on the page
+
+const OPEN_STATUSES = ["drafting", "lesson_review", "working", "pack_review"];
+const QUESTIONS = { // the start questions: field -> [question, short repeat]
+  goal: ["What should Lia learn?", "So, what should Lia learn?"],
+  free_minutes: ["How much free time does Lia have each day? For example: Mon 60, Tue 30",
+                 "So, how much free time each day?"],
+  daily_limit: ["What is the most minutes in one day?", "So, the most minutes in one day?"]
+};
+let job;                    // the newest job from /state (undefined until the first answer)
+let seenJob = null;         // "id:status" the chat has already reacted to
+let asking = null;          // the start question on screen
+const answered = new Set(); // start questions already answered
+let chatRequest = null;     // the running chat request
+let chatCount = 0;          // raised by every send and by STOP, so late answers are dropped
 
 // ---- Small helpers: text only ever goes in as plain text ----
 
@@ -126,12 +177,15 @@ function readCode() {
   history.replaceState(null, "", location.pathname); // keep it off the screen
   show("message", "");
   updateButtons();
+  syncChat();
 }
 
 function updateButtons() {
   for (const button of document.querySelectorAll("button[data-action]")) {
     button.disabled = !parentCode || busy.has(button.dataset.action);
   }
+  byId("chat-text").disabled = byId("chat-send").disabled = !parentCode;
+  show("chat-locked", parentCode ? "" : "Open the private link to chat with Principal.");
   show("no-code", parentCode ? "" : "Open the private link printed in the terminal to use the "
        + "buttons. Reloading this page loses the code, so open the link again after a reload.");
 }
@@ -144,48 +198,64 @@ function parentButton(label, action, onClick) {
   return button;
 }
 
+// The only place the private code is sent from.
+function postAsParent(path, body, signal) {
+  return fetch(path, {
+    method: "POST",
+    headers: {"X-Parent-Code": parentCode},
+    body: body ? JSON.stringify(body) : undefined,
+    redirect: "error",
+    signal
+  });
+}
+
+// Returns {ok, message}, or nothing if it was not sent.
 async function sendAsParent(action, path, body, done) {
   if (!parentCode || busy.has(action)) return;
   busy.add(action);
   updateButtons();
   show("message", "Sending...");
+  let ok = false;
+  let message = "No answer from the program. Check that it is running, then look at the log.";
   try {
-    const reply = await fetch(path, {
-      method: "POST",
-      headers: {"X-Parent-Code": parentCode},
-      body: body ? JSON.stringify(body) : undefined,
-      redirect: "error",
-      signal: AbortSignal.timeout(30000)
-    });
+    const reply = await postAsParent(path, body, AbortSignal.timeout(30000));
     const answer = await reply.json();
-    show("message", reply.ok ? done : "Refused: " + (answer.refusal ?? reply.status));
+    ok = reply.ok;
+    message = ok ? done : "Refused: " + (answer.refusal ?? reply.status);
   } catch {
-    show("message", "No answer from the program. Check that it is running, then look at the log.");
+    // keep the "no answer" message
   } finally {
     busy.delete(action);
     updateButtons();
   }
+  show("message", message);
+  return {ok, message};
 }
 
 function startJob() {
   const minutes = id => byId(id).value === "" ? null : Number(byId(id).value);
   const free = Object.fromEntries(DAYS.map(day => [day, minutes("free-" + day)]));
   const body = {goal: byId("goal").value, free_minutes: free, daily_limit: minutes("limit")};
-  sendAsParent("start", "/parent/jobs", body, "Job started.");
+  return sendAsParent("start", "/parent/jobs", body, "Job started.");
 }
 
-function stopNetwork() {
-  sendAsParent("stop", "/parent/stop", null, "STOP pressed.");
+async function stopNetwork() {
+  chatCount += 1; // any chat answer still on its way is thrown away
+  chatRequest?.abort();
+  chatRequest = null;
+  show("chat-thinking", "");
+  const result = await sendAsParent("stop", "/parent/stop", null, "STOP pressed.");
+  if (result) say(result.message);
 }
 
 function sendLesson(jobId, text, approve) {
-  sendAsParent("lesson", `/parent/jobs/${jobId}/lesson`, {text, approve},
-               approve ? "Lesson approved." : "Changes saved.");
+  return sendAsParent("lesson", `/parent/jobs/${jobId}/lesson`, {text, approve},
+                      approve ? "Lesson approved." : "Changes saved.");
 }
 
 function decidePack(jobId, approve) {
-  sendAsParent("decision", `/parent/jobs/${jobId}/decision`, {approve},
-               approve ? "Pack approved." : "Pack rejected.");
+  return sendAsParent("decision", `/parent/jobs/${jobId}/decision`, {approve},
+                      approve ? "Pack approved." : "Pack rejected.");
 }
 
 // ---- Current job ----
@@ -290,8 +360,10 @@ function buildAgents(agents) {
     const runs = agent.status === "registered" ? "registered: cannot be hired" : agent.status;
     const reviews = el("ul", null, ...agent.reviews.map(review =>
       el("li", `job ${review.job}, by ${nameOf(agents, review.reviewer)}: ${review.text}`)));
-    return row([agent.name, agent.id, agent.skill, agent.owner, agent.can_send.join(", "),
-                agent.score, runs, agent.sample ?? "", reviews]);
+    const line = row([agent.name, agent.id, agent.skill, agent.owner, agent.can_send.join(", "),
+                      agent.score, runs, agent.sample ?? "", reviews]);
+    line.id = "agent-" + agent.id;
+    return line;
   });
   return [table(["Name", "Id", "Skill", "Owner", "May send", "Score", "Runs?", "Label",
                  "Reviews"], rows)];
@@ -353,10 +425,277 @@ function drawLog(log) {
   while (body.children.length > log.length) body.lastElementChild.remove();
 }
 
+// ---- Principal's chat window ----
+
+function say(text, who = "Principal") {
+  const list = byId("chat-log");
+  list.append(el("p", null, el("strong", who + ": "), text));
+  list.scrollTop = list.scrollHeight; // scrolls the messages only, not the page
+}
+
+// The one place that changes what the parent is looking at. It leaves focus alone.
+function openView(view) {
+  let id = {map: "h-agents", log: "h-log"}[view];
+  if (view === "house") id = job?.status === "lesson_review" ? "h-lesson" : "h-job";
+  if (String(view).startsWith("agent:")) id = "agent-" + String(view).slice("agent:".length);
+  if (id) byId(id)?.scrollIntoView();
+}
+
+// The only things a chat answer can make the page do.
+function act(action, value) {
+  if (action === "open") openView(value);
+  if (action === "theme" && (value === "day" || value === "night")) {
+    document.documentElement.dataset.theme = value;
+  }
+  if (action === "fill") applyFill(value);
+}
+
+function removeCard() {
+  const box = byId("chat-card");
+  if (box.contains(document.activeElement)) byId("chat-text").focus();
+  box.replaceChildren();
+}
+
+// A new card never takes focus, so someone who is typing cannot press it by accident.
+function showCard(label, lines, buttons) {
+  removeCard();
+  const card = el("div", null, el("p", label), ...lines, el("p", null, ...buttons));
+  card.role = "group";
+  card.ariaLabel = label;
+  byId("chat-card").append(card);
+}
+
+// A choice that sends something. A refusal leaves the card there.
+function choice(label, action, work) {
+  return parentButton(label, action, async () => {
+    const card = byId("chat-card").firstChild;
+    byId("chat-text").focus();
+    const result = await work();
+    if (!result) return;
+    say(result.message);
+    if (result.ok && card === byId("chat-card").firstChild) removeCard();
+  });
+}
+
+// A choice that only looks or asks, then goes back to the box.
+function look(label, action, work) {
+  return parentButton(label, action, () => {
+    byId("chat-text").focus();
+    work();
+  });
+}
+
+// What the form now holds, in words.
+function understood(field) {
+  if (field === "goal") return `Goal: ${byId("goal").value}`;
+  if (field === "daily_limit") return `At most ${byId("limit").value || "?"} minutes a day`;
+  const days = DAYS.map(day => `${day} ${byId("free-" + day).value || "?"}`);
+  return `Free minutes: ${days.join(", ")}`;
+}
+
+function showStartCard() {
+  asking = null;
+  showCard("Start this job?", Object.keys(QUESTIONS).map(field => el("p", understood(field))), [
+    choice("Start job", "start", startJob), " ",
+    look("Change something", "start", showChangeCard)]);
+  byId("chat-card").dataset.kind = "start";
+  updateButtons();
+}
+
+function showChangeCard() {
+  const names = {goal: "Goal", free_minutes: "Free time", daily_limit: "Daily limit"};
+  showCard("What do you want to change?", [], Object.keys(names).map(field =>
+    look(names[field], "start", () => {
+      removeCard();
+      asking = field;
+      say(QUESTIONS[field][0]);
+    })));
+  byId("chat-card").dataset.kind = "change";
+  updateButtons();
+}
+
+// The form was edited by hand: the card must not show old values.
+function refreshStartCard() {
+  if (byId("chat-card").dataset.kind === "start" && byId("chat-card").firstChild) showStartCard();
+}
+
+function nextQuestion() {
+  const next = Object.keys(QUESTIONS).find(field => !answered.has(field));
+  if (!next) {
+    const wasUp = byId("chat-card").dataset.kind === "start" && byId("chat-card").firstChild;
+    showStartCard();
+    if (!wasUp) say("Check the summary below, then choose Start job or Change something.");
+    return;
+  }
+  removeCard();
+  asking = next;
+  say(QUESTIONS[next][0]);
+}
+
+// Puts what Principal understood into the normal form. The parent still has to confirm.
+function applyFill(value) {
+  if (!value || job === undefined || OPEN_STATUSES.includes(job?.status)) return;
+  const minutes = n => Number.isInteger(n) && n >= 0 && n <= 1440;
+  const got = [];
+  if (typeof value.goal === "string" && value.goal.trim() && value.goal.length <= 500) {
+    byId("goal").value = value.goal;
+    got.push("goal");
+  }
+  const days = DAYS.filter(day => minutes(value.free_minutes?.[day]));
+  if (days.length) {
+    // The form starts with sample values, so the first answer clears the days not named.
+    if (!answered.has("free_minutes")) DAYS.forEach(day => { byId("free-" + day).value = 0; });
+    days.forEach(day => { byId("free-" + day).value = value.free_minutes[day]; });
+    got.push("free_minutes");
+  }
+  if (minutes(value.daily_limit)) {
+    byId("limit").value = value.daily_limit;
+    got.push("daily_limit");
+  }
+  if (!got.length) return;
+  for (const field of got) {
+    answered.add(field);
+    say(understood(field));
+  }
+  nextQuestion();
+}
+
+function showDecisionCard(id, status) {
+  if (status === "lesson_review") {
+    showCard("The lesson is ready.", [], [
+      choice("Approve lesson", "lesson", () => {
+        const box = byId("lesson-text"); // the text on the page, unsaved edits included
+        return box ? sendLesson(id, box.value, true) : undefined;
+      }), " ",
+      look("Read or edit it first", "lesson", () => openView("house"))]);
+  }
+  if (status === "pack_review") {
+    showCard("The pack is ready.", [], [
+      choice("Approve pack", "decision", () => decidePack(id, true)), " ",
+      choice("Reject pack", "decision", () => decidePack(id, false)), " ",
+      look("Look at it first", "decision", () => openView("house"))]);
+  }
+  byId("chat-card").dataset.kind = "decision";
+  updateButtons();
+}
+
+// Reacts once to each new job or status.
+function syncChat() {
+  if (!parentCode || job === undefined) return;
+  const now = job ? `${job.id}:${job.status}` : "none";
+  if (now === seenJob) return;
+  const first = seenJob === null;
+  seenJob = now;
+  removeCard();
+  const open = OPEN_STATUSES.includes(job?.status);
+  if (job && (open || !first)) say(STATUS_WORDS[job.status] ?? job.status);
+  if (open) {
+    asking = null;
+    showDecisionCard(job.id, job.status);
+  } else {
+    answered.clear();
+    nextQuestion();
+  }
+}
+
+async function sendChat() {
+  const box = byId("chat-text");
+  const text = box.value.trim();
+  if (!parentCode || !text) return;
+  show("chat-warn", "");
+  if (/^stop[\s.,;:!?]*$/i.test(text)) { // the same as the STOP button, even while waiting
+    box.value = "";
+    say(text, "You");
+    stopNetwork();
+    return;
+  }
+  if ([...text].length > 500) {
+    show("chat-warn", "That is over 500 characters. Please shorten it.");
+    return;
+  }
+  if (chatRequest) {
+    show("chat-warn", "Principal is still answering. Your text is kept.");
+    return;
+  }
+  box.value = "";
+  say(text, "You");
+  const mine = ++chatCount;
+  const sent = asking;
+  const request = chatRequest = new AbortController();
+  const timer = setTimeout(() => request.abort(), 100000); // the server may try 45 s twice
+  show("chat-thinking", "Thinking...");
+  let answer, ok;
+  try {
+    const reply = await postAsParent("/parent/chat", {text, asking: sent}, request.signal);
+    ok = reply.ok;
+    answer = await reply.json();
+  } catch {
+    answer = null;
+  }
+  clearTimeout(timer);
+  if (mine !== chatCount) return; // STOP was pressed meanwhile
+  chatRequest = null;
+  show("chat-thinking", "");
+  show("chat-warn", "");
+  if (!ok && !box.value) box.value = text; // not answered: the parent can send it again
+  if (!answer) {
+    say("No answer from the program. Check that it is running, then try again.");
+  } else if (!ok) {
+    say("Refused: " + (answer.refusal ?? "no reason given"));
+  } else {
+    if (answer.reply) say(answer.reply);
+    act(answer.action, answer.value);
+    if (answer.action === "none" && sent && sent === asking) say(QUESTIONS[sent][1]);
+  }
+}
+
+// Enter sends, Shift+Enter is a new line. Arrows go to the card only when the box is empty.
+function boxKey(event) {
+  if (event.isComposing) return;
+  if (event.key === "Enter" && !event.shiftKey) {
+    event.preventDefault();
+    if (!event.repeat) sendChat();
+  } else if ((event.key === "ArrowUp" || event.key === "ArrowDown") && !event.target.value) {
+    const buttons = byId("chat-card").querySelectorAll("button:not(:disabled)");
+    const found = buttons[event.key === "ArrowUp" ? buttons.length - 1 : 0];
+    if (found) {
+      event.preventDefault();
+      found.focus();
+    }
+  }
+}
+
+function cardKey(event) {
+  const buttons = [...byId("chat-card").querySelectorAll("button:not(:disabled)")];
+  const at = buttons.indexOf(event.target);
+  const step = {ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1}[event.key];
+  if (step) {
+    event.preventDefault();
+    buttons[(at + step + buttons.length) % buttons.length]?.focus();
+  } else if (event.key === "Escape") {
+    byId("chat-text").focus();
+  } else if (event.key === "Enter" || event.key === " ") {
+    // A held key never presses; with text in the box nothing is chosen.
+    if (event.repeat) {
+      event.preventDefault();
+    } else if (byId("chat-text").value) {
+      event.preventDefault();
+      byId("chat-text").focus();
+    }
+  }
+}
+
+function toggleChat() {
+  const body = byId("chat-body");
+  body.hidden = !body.hidden;
+  byId("chat-toggle").textContent = body.hidden ? "Open" : "Hide";
+  byId("chat-toggle").ariaExpanded = String(!body.hidden);
+}
+
 // ---- Keeping the page up to date ----
 
 function draw(state, agents) {
-  const job = state.job;
+  job = state.job;
   const ended = job && (job.status === "failed" || job.status === "stopped");
   const why = ended ? whyEnded(job, state.log) : "";
   const summary = job?.status === "pack_review" ? packSummary(job, state.log) : "";
@@ -374,6 +713,7 @@ function draw(state, agents) {
   redraw("agents", agents, () => buildAgents(agents));
   drawLog(state.log);
   updateButtons();
+  syncChat();
 }
 
 async function getJson(path) {
@@ -397,6 +737,13 @@ async function poll() {
 
 byId("start").addEventListener("click", startJob);
 byId("stop").addEventListener("click", stopNetwork);
+byId("chat-send").addEventListener("click", () => { sendChat(); byId("chat-text").focus(); });
+byId("chat-text").addEventListener("keydown", boxKey);
+byId("chat-card").addEventListener("keydown", cardKey);
+byId("chat-toggle").addEventListener("click", toggleChat);
+for (const id of ["goal", "limit", ...DAYS.map(day => "free-" + day)]) {
+  byId(id).addEventListener("input", refreshStartCard);
+}
 window.addEventListener("hashchange", readCode);
 readCode();
 updateButtons();
