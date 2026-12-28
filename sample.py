@@ -8,12 +8,12 @@ CHECKER = ["accept", "verdict", "review"]
 
 # id, name, owner, skill, status, can_send
 AGENTS = [
-    ("mayor", "Mayor", "The Santos family", "plan-fractions", "runs",
+    ("mayor", "Mayor", "The Santos family", "plan-math", "runs",
      ["task", "redo", "work", "review"]),
-    ("quicksheets", "QuickSheets", "QuickSheets Studio", "make-fraction-worksheet", "runs", MAKER),
+    ("quicksheets", "QuickSheets", "QuickSheets Studio", "make-math-worksheet", "runs", MAKER),
     ("brightpage", "BrightPage Worksheet Maker", "BrightPage, a small publisher",
-     "make-fraction-worksheet", "runs", MAKER),
-    ("answer-checker", "Answer Checker", "Kapit Tutoring Co-op", "check-fractions", "runs", CHECKER),
+     "make-math-worksheet", "runs", MAKER),
+    ("answer-checker", "Answer Checker", "Kapit Tutoring Co-op", "check-math", "runs", CHECKER),
     ("workload-balancer", "Workload Balancer", "Steady Week", "balance-week", "runs", MAKER),
     ("times-tables", "Times Tables Worksheet Maker", "Maple Learning",
      "make-multiplication-worksheet", "profile only", MAKER),
@@ -38,25 +38,6 @@ PAST_JOBS = [
     ("Tan", "Add decimals", DEC, NC, None, True),
     ("Tan", "Subtract decimals", DEC, NC, None, False),  # wrong answer key, checker said fail
 ]
-
-STUDENT = "Lia is a made-up student in the made-up Santos family."
-
-QUIZ = [
-    {"id": 1, "a": "1/2", "op": "+", "b": "1/3", "student_answer": "2/5"},
-    {"id": 2, "a": "1/5", "op": "+", "b": "2/5", "student_answer": "3/5"},
-    {"id": 3, "a": "3/4", "op": "-", "b": "1/2", "student_answer": "2/2"},
-    {"id": 4, "a": "5/7", "op": "-", "b": "2/7", "student_answer": "3/7"},
-    {"id": 5, "a": "2/3", "op": "+", "b": "1/4", "student_answer": "3/7"},
-    {"id": 6, "a": "4/9", "op": "+", "b": "1/9", "student_answer": "5/9"},
-    {"id": 7, "a": "5/6", "op": "-", "b": "1/4", "student_answer": "4/2"},
-    {"id": 8, "a": "7/8", "op": "-", "b": "3/8", "student_answer": "4/8"},
-    {"id": 9, "a": "1/4", "op": "+", "b": "2/5", "student_answer": "3/9"},
-    {"id": 10, "a": "3/10", "op": "+", "b": "4/10", "student_answer": "8/10"},
-]
-
-FREE_MINUTES = {"Mon": 60, "Tue": 30, "Wed": 0, "Thu": 90, "Fri": 40, "Sat": 20, "Sun": 75}
-DAILY_LIMIT = 45
-
 
 def load(conn, public_keys):
     """Call inside a transaction, on empty tables. public_keys is {agent id: text}."""

@@ -144,11 +144,15 @@ function notify(message, forMs) {
   if (forMs) noticeTimer = setTimeout(() => show("message", ""), forMs);
 }
 
-function startJob() {
+// What the start card holds, as POST /parent/jobs takes it. notes: chat.js keeps them.
+function formProfile(notes) {
   const minutes = id => byId(id).value === "" ? null : Number(byId(id).value);
-  const free = Object.fromEntries(DAYS.map(day => [day, minutes("free-" + day)]));
-  const body = {goal: byId("goal").value, free_minutes: free, daily_limit: minutes("limit")};
-  return sendAsParent("start", "/parent/jobs", body, "The job has started.");
+  const free = DAYS.map(day => [day, minutes("free-" + day)]);
+  const some = free.some(([, n]) => n !== null); // a day left empty is 0, once any day is filled in
+  const text = id => byId(id).value.trim();
+  return {nickname: text("nickname"), grade: text("grade"), goal: text("goal"), mistakes: text("mistakes"),
+          notes, free_minutes: some ? Object.fromEntries(free.map(([day, n]) => [day, n ?? 0])) : null,
+          daily_limit: minutes("limit")};
 }
 
 async function stopNetwork() {

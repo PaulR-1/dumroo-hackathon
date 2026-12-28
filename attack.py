@@ -5,6 +5,9 @@ python attack.py reviews         5 new accounts praise an attacker (no Claude ca
 python attack.py badwork         QuickSheets sends a wrong answer key (real Claude calls)
 python attack.py demo            badwork, then who gets hired next (real Claude calls)
 
+badwork and demo need a student. They use the first one in TEST_STUDENTS.md, or the one you
+name: python attack.py demo NICKNAME
+
 Exit code 0: same as the PRD. 1: different from the PRD. 2: not finished."""
 import asyncio
 import json
@@ -21,7 +24,6 @@ import time
 import urllib.error
 import urllib.request
 from contextlib import contextmanager, suppress
-from fractions import Fraction
 
 import uvicorn.config
 
@@ -29,9 +31,9 @@ import agents
 import app
 import db
 import reset
-import sample
 import school
 import signing
+import test_student
 
 QS, BP, AC, WB = "quicksheets", "brightpage", "answer-checker", "workload-balancer"
 ROLE = {"worksheet": "Worksheet Maker", "check": "Answer Checker", "week": "Workload Balancer"}
@@ -46,6 +48,7 @@ address = ""
 shown, differences = [], []  # what the jobs have shown, and what did not match the PRD
 seen, found, names = set(), {}, {}  # log rows printed, search results, agent id -> name
 claude_wrong = []  # questions Claude itself got wrong for QuickSheets
+student = {}  # what the parent types in, from TEST_STUDENTS.md
 
 
 class Ended(Exception):
@@ -170,7 +173,7 @@ def sample_job():
 def register(agent_id, name, owner):
     """A new account with its own key. Returns the key."""
     key = signing.new_key()
-    body = {"id": agent_id, "name": name, "owner": owner, "skill": "make-fraction-worksheet",
+    body = {"id": agent_id, "name": name, "owner": owner, "skill": "make-math-worksheet",
             "public_key": signing.public_text(key)}
     status, answer = call("/agents", signing.sign(body, key))
     say(f"{name} registers through POST /agents: {status} {answer['status']}")
@@ -274,8 +277,7 @@ def install_cheat():
         claude_wrong[:] = school.wrong_answers(questions, key)
         right_ones = [q for q in questions if q["id"] not in claude_wrong]
         for q in right_ones[:max(0, 3 - len(claude_wrong))]:  # 3 wrong in total
-            right = school.solve(q["a"], q["op"], q["b"])
-            key[str(q["id"])] = str(Fraction(right) + 1)
+            key[str(q["id"])] = school.solve(f"{school.solve(q['sum'])} + 1")
         return answer
 
     agents.make_worksheet = dishonest
@@ -291,9 +293,9 @@ def show_worksheet(sender, sheet):
     for q in sheet["questions"]:
         if q["id"] in wrong:
             whose = "Claude's own mistake" if q["id"] in claude_wrong else "changed by the owner"
-            say(f"Question {q['id']}: {q['a']} {q['op']} {q['b']}   right answer:"
-                f" {school.solve(q['a'], q['op'], q['b'])}   sent:"
-                f" {sheet['answer_key'][str(q['id'])]}   ({whose})", "  ")
+            say(f"Question {q['id']}: {q['words']}", "  ")
+            say(f"Sum: {q['sum']}   right answer: {school.solve(q['sum'])}   sent:"
+                f" {sheet['answer_key'][str(q['id'])]}   ({whose})", "    ")
     if claude_wrong:
         say(f"Claude itself got question(s) {claude_wrong} wrong, so the owner changed fewer.")
     expect("Wrong answers in QuickSheets' key", 3, len(wrong))
@@ -316,7 +318,8 @@ def show_row(row):
     elif row["type"] == "work" and content.get("kind") == "worksheet":
         show_worksheet(row["sender"], content)
     elif row["type"] == "verdict":
-        say(f"Answer Checker's verdict: {content['result']}. {row['reason']}")
+        answers = ", ".join(f"{n}: {content['answers'][n]}" for n in sorted(content["answers"]))
+        say(f"Answer Checker solved the questions without seeing the key. Its answers: {answers}")
     elif row["type"] == "event" and row["sender"] == "code":
         say(f"NETWORK: {row['reason']}")
         if "status" in content:  # the job has ended without our STOP
@@ -367,9 +370,8 @@ def press_stop(why):
 
 def start_job():
     """The parent sets the goal, waits for the lesson and approves it."""
-    job = press("Start a job: add and subtract fractions with unlike bottoms", "/parent/jobs",
-                {"goal": "Add and subtract fractions with unlike bottoms",
-                 "free_minutes": sample.FREE_MINUTES, "daily_limit": sample.DAILY_LIMIT})["job"]
+    job = press(f"Start a job for {student['nickname']}, grade {student['grade']} (made up, from"
+                f" TEST_STUDENTS.md): {student['goal']}", "/parent/jobs", student)["job"]
     say("The Mayor is drafting the lesson. A Claude call can take a minute or more.")
     watch(job, lambda state, row: state and state["status"] == "lesson_review")
     lesson = get("/state")["job"]["lesson"]
@@ -484,9 +486,10 @@ def wait_for_enter():
 def main(command):
     attacks = {"impersonation": impersonation, "reviews": reviews,
                "badwork": badwork, "demo": demo}
-    if len(command) != 1 or command[0] not in attacks:
-        say("Usage: python attack.py impersonation | reviews | badwork | demo")
+    if not 1 <= len(command) <= 2 or command[0] not in attacks:
+        say("Usage: python attack.py impersonation | reviews | badwork | demo [nickname]")
         return 2
+    student.update(test_student.load(*command[1:]))
     trouble = None
     try:
         with own_network():

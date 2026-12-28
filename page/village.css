@@ -168,7 +168,7 @@
 .dotted.you::before { background: var(--orange); }
 .clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
   overflow: hidden; }
-#news .sum { display: grid; grid-template-columns: 96px 104px 1fr auto; align-items: center;
+#news .sum { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; align-items: center;
   gap: 6px; padding: 3px 10px 4px; font-size: 20px; --bg: var(--cream); }
 #news .button { flex: none; min-height: 30px; padding: 2px 14px 6px; font-size: 15px;
   --corner: 12px; }

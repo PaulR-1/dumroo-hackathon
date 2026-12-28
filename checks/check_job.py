@@ -1,6 +1,7 @@
 """python -m checks.check_job: the real program, from goal to an approved pack.
 Real Claude calls: 2 Opus, 2 Sonnet and 1 Haiku when the worksheet and week pass first time.
-python -m checks.check_job stop: presses STOP during the lesson call (1 Opus)."""
+python -m checks.check_job stop: presses STOP during the lesson call (1 Opus).
+The student is the first in TEST_STUDENTS.md. For another: check_job --student NICKNAME"""
 import asyncio
 import json
 import os
@@ -23,11 +24,10 @@ os.environ["DUMROO_PORT"] = str(PORT)
 import uvicorn  # noqa: E402
 import uvicorn.config  # noqa: E402
 
-import app, db, reset, sample, school, worker  # noqa: E401, E402
+import app, db, reset, school, test_student, worker  # noqa: E401, E402
 
 LOCAL = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-GOAL = {"goal": "Add and subtract fractions with unlike bottoms",
-        "free_minutes": sample.FREE_MINUTES, "daily_limit": sample.DAILY_LIMIT}
+STUDENT = test_student.load(sys.argv[2] if sys.argv[1:2] == ["--student"] else None)
 
 
 def request(path, data=None, method="GET"):
@@ -66,7 +66,7 @@ def find_rows(state, kind, sender=None, receiver=None):
 
 async def normal_job():
     start = time.time()
-    job_id = (await http("/parent/jobs", GOAL, "POST"))["job"]
+    job_id = (await http("/parent/jobs", STUDENT, "POST"))["job"]
     state = await state_when(lambda s: s["job"]["status"] != "drafting")
     job = state["job"]
     assert job["status"] == "lesson_review", [r["reason"] for r in find_rows(state, "event")]
@@ -88,7 +88,7 @@ async def normal_job():
     sheet = job["worksheet"]
     print("\nWORKSHEET")
     for q in sheet["questions"]:
-        print(f"  {q['id']}. {q['a']} {q['op']} {q['b']}    key: {sheet['answer_key'][str(q['id'])]}")
+        print(f"  {q['id']}. {q['words']}\n     sum: {q['sum']}    key: {sheet['answer_key'][str(q['id'])]}")
     assert school.wrong_answers(**sheet) == [] and job["waiting_for"] is None
     tasks = find_rows(state, "task", "mayor")
     verdict = find_rows(state, "verdict")[-1]
@@ -106,12 +106,12 @@ async def normal_job():
     print(f"VERDICT {verdict['content']}\n  {verdict['reason']}")
     blocks = job["week"]["blocks"]
     print("\nWEEK")
-    for day, free in sample.FREE_MINUTES.items():
+    for day, free in STUDENT["free_minutes"].items():
         placed = ", ".join(f"{b['item']} {b['minutes']}" for b in blocks if b["day"] == day)
-        print(f"  {day} (at most {min(free, sample.DAILY_LIMIT)}): {placed or '-'}")
+        print(f"  {day} (at most {min(free, STUDENT["daily_limit"])}): {placed or '-'}")
     print(f"Balancer's note: {plans[-1]['reason']}")
     assert school.week_problems(blocks, school.LESSON_MINUTES, school.WORKSHEET_MINUTES,
-                                sample.FREE_MINUTES, sample.DAILY_LIMIT) == []
+                                STUDENT["free_minutes"], STUDENT["daily_limit"]) == []
     packs = [r for r in find_rows(state, "work", "mayor", "parent") if '"pack"' in r["content"]]
     print(f"\nPACK\n  {json.loads(packs[-1]['content'])['summary']}\n  {packs[-1]['reason']}")
     when = lambda row: appeared[row["id"]]
@@ -133,6 +133,14 @@ async def normal_job():
         print(f"  {agent}: {score} -> {after[agent]}")
     assert (await http("/state"))["job"]["status"] == "approved"
     print("PASS the parent approved the pack")
+    assert (await http("/parent/student", method="POST"))["student"] == STUDENT
+    await http("/parent/student/forget", method="POST")
+    raw = b"".join(open(os.path.join(folder, f), "rb").read()
+                   for f in os.listdir(folder) if f.startswith("network.db"))
+    for text in (STUDENT["nickname"], STUDENT["goal"], lesson["title"], sheet["questions"][0]["words"]):
+        assert json.dumps(text)[1:-1].encode() not in raw, f"still saved: {text}"
+    assert await scores() == after and (await http("/state"))["job"] is None
+    print("PASS Forget this student: nothing of it is left in the database file, scores unchanged")
 
 
 def claude_processes():
@@ -154,7 +162,7 @@ def claude_processes():
 
 
 async def stopped_job():
-    await http("/parent/jobs", GOAL, "POST")
+    await http("/parent/jobs", STUDENT, "POST")
     await state_when(lambda s: s["job"]["claude_calls"] == 1)
     await asyncio.sleep(3)
     during, _ = await asyncio.to_thread(claude_processes)

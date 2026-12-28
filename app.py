@@ -34,6 +34,10 @@ INCLUDE = re.compile(r"<!-- include ([a-z-]+(?:/[a-z-]+)?\.(?:css|js|svg)) -->")
 FONTS = {name: Path(__file__).with_name("fonts") / name  # the only files the page can load
          for name in ("Grandstander.ttf", "PatrickHand.ttf")}
 WRONG_KEY = "Answer key failed the code check"  # the reason scores.py gives
+# The student's profile, and the longest text allowed in each. notes may be empty.
+TEXTS = {"nickname": 40, "grade": 30, "goal": 500, "mistakes": 4000, "notes": 4000}
+PROFILE = (*TEXTS, "free_minutes", "daily_limit")
+FORGOTTEN = "Deleted with the student's information."
 # The page may run its own script, load our fonts and talk to us, and nothing else. It cannot be
 # framed.
 PAGE_HEADERS = {
@@ -107,14 +111,17 @@ def state(conn):
 
 
 def newest_job(conn):
-    row = conn.execute("SELECT id, goal, free_minutes, daily_limit, lesson, worksheet, week, maker,"
-                       " checker, balancer, tried_makers, waiting_for, claude_calls, status"
+    row = conn.execute("SELECT id, student, goal, free_minutes, daily_limit, lesson, worksheet,"
+                       " week, maker, checker, balancer, tried_makers, waiting_for, claude_calls, status"
                        " FROM jobs WHERE is_sample = 0 ORDER BY id DESC LIMIT 1").fetchone()
-    if row is None:
+    if row is None or row["goal"] is None:  # none yet, or forgotten
         return None
-    stored_as_json = ("free_minutes", "lesson", "worksheet", "week", "tried_makers")
-    return {name: json.loads(row[name]) if name in stored_as_json and row[name] else row[name]
-            for name in row.keys()}
+    stored_as_json = ("student", "free_minutes", "lesson", "worksheet", "week", "tried_makers")
+    job = {name: json.loads(row[name]) if name in stored_as_json and row[name] else row[name]
+           for name in row.keys()}
+    if job["student"]:  # never the mistakes or notes
+        job["student"] = {name: job["student"][name] for name in ("nickname", "grade")}
+    return job
 
 
 def village(conn):
@@ -186,25 +193,77 @@ def read_fields(body, *names):
     return data
 
 
+def open_job_exists(conn):
+    return conn.execute(f"SELECT 1 FROM jobs WHERE is_sample = 0 AND status IN {OPEN}"
+                        ).fetchone() is not None
+
+
 def start_job(conn, data):
+    """data holds the 7 profile fields. They are also remembered for next time."""
+    for name, limit in TEXTS.items():
+        value = data[name]
+        if not (name == "notes" and value == ""):
+            if not (router.is_text(value, limit) and value.strip()):
+                raise router.Refused(f"the {name} must be text of up to {limit} characters")
+    team = profiles(conn)
+    for name in TEXTS:  # The Mayor hires, not the parent's texts (comments.md D9)
+        if chat.steers(data[name], team):
+            raise router.Refused(f"the {name} can't name a helper or say who to hire")
     goal, free, limit = data["goal"], data["free_minutes"], data["daily_limit"]
-    if not router.is_text(goal, 500):
-        raise router.Refused("the goal must be text of up to 500 characters")
-    if chat.steers(goal, profiles(conn)):  # The Mayor hires, not the goal (comments.md D9)
-        raise router.Refused("the goal can't name a helper or say who to hire")
     if not (router.is_free_minutes(free) and router.is_minutes(limit)):
         raise router.Refused("free time and the daily limit must be whole minutes, from 0 to 1440")
     if not school.week_has_room(free, limit):
         raise router.Refused("the week has no room for a 30 minute lesson and a 30 minute worksheet")
+    student = {name: data[name] for name in ("nickname", "grade", "mistakes", "notes")}
     with db.transaction(conn):
-        if conn.execute(f"SELECT 1 FROM jobs WHERE is_sample = 0 AND status IN {OPEN}").fetchone():
+        if open_job_exists(conn):
             raise router.Refused("a job is already open")
-        job = conn.execute("INSERT INTO jobs (family, goal, free_minutes, daily_limit, status,"
-                           " waiting_for) VALUES ('Santos', ?, ?, ?, 'drafting', 'mayor:work')",
-                           (goal, json.dumps(free), limit)).lastrowid
+        job = conn.execute("INSERT INTO jobs (family, student, goal, free_minutes, daily_limit,"
+                           " status, waiting_for) VALUES ('Your family', ?, ?, ?, ?, 'drafting',"
+                           " 'mayor:work')",
+                           (json.dumps(student), goal, json.dumps(free), limit)).lastrowid
+        saved = {**{name: data[name] for name in PROFILE}, "free_minutes": json.dumps(free)}
+        conn.execute(f"INSERT OR REPLACE INTO student (id, {', '.join(PROFILE)})"
+                     f" VALUES (1, {', '.join('?' * len(PROFILE))})", list(saved.values()))
         conn.execute("UPDATE network SET stopped = 0")  # a new job lifts STOP
-        db.log_event(conn, job, "parent", "mayor", data, "The parent started a job")
+        db.log_event(conn, job, "parent", "mayor", {"goal": goal}, "The parent started a job")
     return {"status": "started", "job": job}
+
+
+def get_student(conn):
+    row = conn.execute(f"SELECT {', '.join(PROFILE)} FROM student").fetchone()
+    student = dict(row) if row else None
+    if student:
+        student["free_minutes"] = json.loads(student["free_minutes"])
+    return {"status": "ok", "student": student}
+
+
+def forget_student(conn):
+    """Delete everything typed about the student. Scores, evictions, used numbers, sample jobs
+    and who worked on each job stay."""
+    with db.transaction(conn):
+        if open_job_exists(conn):
+            raise router.Refused("stop or finish the open job first")
+        conn.execute("DELETE FROM student")
+        for row in conn.execute("SELECT id FROM jobs WHERE is_sample = 0").fetchall():
+            job = row["id"]
+            conn.execute("UPDATE jobs SET student = NULL, goal = NULL, free_minutes = NULL,"
+                         " daily_limit = NULL, lesson = NULL, worksheet = NULL, week = NULL"
+                         " WHERE id = ?", (job,))
+            # A message dropped by code carries code's own sentence, which may name the student.
+            conn.execute("UPDATE messages SET refusal = ? WHERE job = ? AND status = 'refused'"
+                         " AND refusal IN (SELECT reason FROM messages WHERE job = ?"
+                         " AND sender = 'code' AND status = 'event')", (FORGOTTEN, job, job))
+            # Score events hold no student text and stay whole.
+            conn.execute("UPDATE messages SET content = NULL, reason = ?, signature = NULL"
+                         " WHERE job = ? AND NOT (status = 'event' AND sender IS 'network')",
+                         (FORGOTTEN, job))
+            conn.execute("UPDATE reviews SET text = NULL WHERE job = ?", (job,))
+        db.log_event(conn, None, "parent", "network", {},
+                     "The parent deleted the student's information")
+    worker.team.clear()  # after the save
+    chat.cancel_current()
+    return {"status": "forgotten"}
 
 
 def stop_all(conn):
@@ -239,20 +298,18 @@ def save_lesson(conn, job_id, data):
 
 
 def checker_earned(conn, job):
-    """False if any verdict of this job called a right answer wrong. Code redoes the sums."""
-    def delivered(kind, column):  # refused messages never count
-        rows = conn.execute(f"SELECT content FROM messages WHERE job = ? AND type = ? AND {column}"
-                            " = ? AND status = 'done' ORDER BY id",
-                            (job["id"], kind, job["checker"]))
+    """False if the Checker ever answered differently from a key that code says is right."""
+    def delivered(kind, sender=None):  # refused messages never count
+        rows = conn.execute("SELECT content FROM messages WHERE job = ? AND type = ? AND"
+                            " sender = IFNULL(?, sender) AND status = 'done' ORDER BY id",
+                            (job["id"], kind, sender))
         return [json.loads(row["content"]) for row in rows.fetchall()]
 
-    # Each check task the Checker got is followed by exactly one verdict, so they pair in order.
-    for task, verdict in zip(delivered("task", "receiver"), delivered("verdict", "sender")):
-        wrong = school.wrong_answers(task["questions"], task["answer_key"])
-        if set(verdict["wrong_ids"]) - set(wrong):
-            return False
-        failed_for_nothing = not verdict["wrong_ids"] and verdict["matches_lesson"] and not wrong
-        if verdict["result"] == "fail" and failed_for_nothing:
+    # Each delivered worksheet gets exactly one verdict, so they pair in order.
+    sheets = [work for work in delivered("work") if work["kind"] == "worksheet"]
+    for sheet, verdict in zip(sheets, delivered("verdict", job["checker"])):
+        wrong = school.wrong_answers(sheet["questions"], sheet["answer_key"])
+        if set(school.different_answers(sheet["answer_key"], verdict["answers"])) - set(wrong):
             return False
     return True
 
@@ -299,7 +356,17 @@ parent = APIRouter(prefix="/parent", dependencies=[Depends(parent_only)])
 
 @parent.post("/jobs")
 def post_job(body=Depends(read_body)):
-    return run(start_job, read_fields(body, "goal", "free_minutes", "daily_limit"))
+    return run(start_job, read_fields(body, *PROFILE))
+
+
+@parent.post("/student")
+def post_student():
+    return run(get_student)
+
+
+@parent.post("/student/forget")
+def post_forget():
+    return run(forget_student)
 
 
 @parent.post("/stop")
@@ -355,5 +422,10 @@ async def main():
 if __name__ == "__main__":
     if not (db.data_dir() / "network.db").exists():
         sys.exit("No database yet: run python reset.py first")
+    conn = db.connect()
+    old = "student" not in [row["name"] for row in conn.execute("PRAGMA table_info(jobs)")]
+    conn.close()
+    if old:
+        sys.exit("Your database is from the old version: run python reset.py once.")
     with contextlib.suppress(KeyboardInterrupt):
         asyncio.run(main())

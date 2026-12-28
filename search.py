@@ -10,7 +10,7 @@ def find(conn, skill, can_send, job=None):
     tried, maker_owner = [], None
     if job is not None:
         tried = json.loads(job["tried_makers"] or "[]")  # already failed this job
-        if skill == "check-fractions":  # nobody checks their own owner's worksheet
+        if skill == "check-math":  # nobody checks their own owner's worksheet
             maker = conn.execute("SELECT owner FROM agents WHERE id = ?", (job["maker"],)).fetchone()
             maker_owner = maker["owner"] if maker else None
     return [{key: agent[key] for key in ("id", "name", "owner", "skill", "score")}

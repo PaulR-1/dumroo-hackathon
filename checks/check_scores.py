@@ -2,13 +2,12 @@
 import os
 import shutil
 import tempfile
-from fractions import Fraction
 
 # Set first, so this can never touch the real data folder.
 folder = tempfile.mkdtemp()
 os.environ["DUMROO_DATA_DIR"] = folder
 
-import db, reset, sample, scores  # noqa: E401, E402
+import db, reset, scores  # noqa: E401, E402
 
 reset.reset(folder)
 conn = db.connect()
@@ -89,22 +88,6 @@ except ZeroDivisionError:
     pass
 assert all_scores() == before and counts() == rows
 print("a failure part way rolls back the score, its row and its log line")
-
-right = mistake = slip = 0
-for q in sample.QUIZ:
-    a, b, given = Fraction(q["a"]), Fraction(q["b"]), Fraction(q["student_answer"])
-    sign = 1 if q["op"] == "+" else -1
-    # The mistake uses the tops and bottoms as written, not reduced.
-    (at, ab), (bt, bb) = [map(int, q[side].split("/")) for side in ("a", "b")]
-    top, bottom = at + sign * bt, ab + sign * bb
-    if given == a + sign * b:
-        right += 1
-    elif bottom and given == Fraction(top, bottom):
-        mistake += 1
-    else:
-        slip += 1
-assert (right, mistake, slip) == (4, 5, 1), (right, mistake, slip)
-print("Lia's quiz: 4 right, 5 with the tops-and-bottoms mistake, 1 other slip")
 
 conn.close()
 shutil.rmtree(folder)

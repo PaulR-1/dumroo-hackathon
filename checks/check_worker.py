@@ -19,7 +19,7 @@ reset.reset(folder)
 conn = db.connect()
 started = time.time()
 SHEET = {"kind": "worksheet",
-         "questions": [{"id": n, "a": "1/2", "op": "+", "b": "1/3"} for n in range(1, 6)],
+         "questions": [{"id": n, "words": "What is one half plus one third?", "sum": "1/2 + 1/3"} for n in range(1, 6)],
          "answer_key": {str(n): "5/6" for n in range(1, 6)}}
 
 
@@ -41,7 +41,8 @@ def message_status(number):
 
 def new_job(status="working", waiting_for=None):
     with db.transaction(conn):
-        return conn.execute("INSERT INTO jobs (family, status, waiting_for) VALUES ('Santos', ?, ?)",
+        return conn.execute("INSERT INTO jobs (family, goal, status, waiting_for)"
+                            " VALUES ('Your family', 'A goal', ?, ?)",
                             (status, waiting_for)).lastrowid
 
 

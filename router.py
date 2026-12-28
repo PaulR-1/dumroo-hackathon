@@ -6,6 +6,7 @@ import re
 from datetime import datetime, timezone
 
 import db
+import school
 import scores
 import search
 import signing
@@ -108,24 +109,33 @@ def check_shape(message):
 
 # ---- The fixed content formats (TECH_PLAN.md section 3) ----
 
-def is_fraction(value):
-    if not isinstance(value, str) or not re.fullmatch(r"-?[0-9]{1,4}(/[0-9]{1,4})?", value):
-        return False
-    return "/" not in value or int(value.split("/")[1]) != 0
+def is_grade(value):
+    return is_text(value, 30)
 
 
-def is_questions(value):
-    keys = {"id", "a", "op", "b"}
+def is_words(value):
+    return is_text(value, 500)
+
+
+def is_questions(value, parts):
+    """Five questions numbered 1 to 5, each with an id and exactly these other parts."""
     return (isinstance(value, list) and len(value) == 5
-            and all(isinstance(q, dict) and set(q) == keys and is_int(q["id"], 1, 5)
-                    and q["op"] in ("+", "-") and is_fraction(q["a"]) and is_fraction(q["b"])
-                    for q in value)
+            and all(isinstance(q, dict) and set(q) == {"id", *parts} and is_int(q["id"], 1, 5)
+                    and all(ok(q[name]) for name, ok in parts.items()) for q in value)
             and len({q["id"] for q in value}) == 5)
 
 
-def is_answer_key(value):
+def is_numbered(value, ok):
     return (isinstance(value, dict) and set(value) == {"1", "2", "3", "4", "5"}
-            and all(is_fraction(answer) for answer in value.values()))
+            and all(ok(answer) for answer in value.values()))
+
+
+def is_answer_key(value):
+    return is_numbered(value, school.is_answer)
+
+
+def is_checker_answers(value):  # "?" means it could not solve that one
+    return is_numbered(value, lambda v: v == school.UNSURE or school.is_answer(v))
 
 
 def is_minutes(value):
@@ -148,24 +158,26 @@ WEEK_TASK = {"lesson_minutes": is_minutes, "worksheet_minutes": is_minutes,
 # Each format: its exact keys and how to check each one.
 FORMATS = {
     "accept": {"task": is_number_used_once},
-    "verdict": {"result": lambda v: v in ("pass", "fail"),
-                "wrong_ids": lambda v: isinstance(v, list) and all(is_int(n, 1, 5) for n in v),
-                "matches_lesson": lambda v: type(v) is bool},
+    "verdict": {"answers": is_checker_answers, "fits": lambda v: type(v) is bool},
     "work lesson": {"pattern": is_text, "title": is_text, "text": is_text},
     "work pack": {"summary": is_text},
-    "work worksheet": {"questions": is_questions, "answer_key": is_answer_key},
+    "work worksheet": {"questions": lambda v: is_questions(v, {"words": is_words,
+                                                             "sum": school.is_sum}),
+                       "answer_key": is_answer_key},
     "work week": {"blocks": is_blocks},
-    "task worksheet": {"lesson": is_text, "count": lambda v: is_int(v, 5, 5)},
-    "task check": {"lesson": is_text, "questions": is_questions, "answer_key": is_answer_key},
+    "task worksheet": {"lesson": is_text, "grade": is_grade, "count": lambda v: is_int(v, 5, 5)},
+    # The Checker must never see a sum or the key: these exact keys are all that fit.
+    "task check": {"lesson": is_text, "grade": is_grade,
+                   "questions": lambda v: is_questions(v, {"words": is_words})},
     "task week": WEEK_TASK,
     "redo week": {**WEEK_TASK,
                   "problems": lambda v: isinstance(v, list) and v != [] and all(map(is_text, v))},
 }
 # Which formats an agent may use, going by the skill stored in the database.
-WORK_BY_SKILL = {"plan-fractions": ["work lesson", "work pack"],
-                 "make-fraction-worksheet": ["work worksheet"], "balance-week": ["work week"]}
-TASK_BY_SKILL = {"make-fraction-worksheet": ["task worksheet"],
-                 "check-fractions": ["task check"], "balance-week": ["task week"]}
+WORK_BY_SKILL = {"plan-math": ["work lesson", "work pack"],
+                 "make-math-worksheet": ["work worksheet"], "balance-week": ["work week"]}
+TASK_BY_SKILL = {"make-math-worksheet": ["task worksheet"],
+                 "check-math": ["task check"], "balance-week": ["task week"]}
 
 
 def fits(name, content):
@@ -249,8 +261,8 @@ def take_turn(conn, message):
         # The Mayor chooses, code sets the limits (comments.md D9). Checked before saving.
         receiver = message["receiver"]
         skill = find_agent(conn, receiver)["skill"]
-        role, permission = {"make-fraction-worksheet": ("maker", "work"),
-                            "check-fractions": ("checker", "verdict"),
+        role, permission = {"make-math-worksheet": ("maker", "work"),
+                            "check-math": ("checker", "verdict"),
                             "balance-week": ("balancer", "work")}[skill]
         if receiver not in [agent["id"] for agent in search.find(conn, skill, permission, job)]:
             raise Refused(f"{receiver} cannot be hired for this job")
@@ -269,6 +281,8 @@ def add_review(conn, message):
     job = conn.execute("SELECT * FROM jobs WHERE id = ?", (message["job"],)).fetchone()
     if job is None or job["status"] != "approved":
         raise Refused("reviews are only for approved jobs")
+    if is_forgotten(job):
+        raise Refused("this job's information was deleted")
     team = {job["maker"], job["checker"], job["balancer"]}
     if not job["is_sample"]:
         team.add("mayor")  # the sample jobs were other families': no Mayor recorded
@@ -290,6 +304,11 @@ def is_stopped(conn):
     return conn.execute("SELECT stopped FROM network").fetchone()["stopped"] == 1
 
 
+def is_forgotten(job):
+    """True for the parent's own job once "Forget this student" has emptied it."""
+    return job is not None and not job["is_sample"] and job["goal"] is None
+
+
 def save(conn, message, status, signer=None, refusal=None):
     row = {}
     for name, limit in FIELDS.items():
@@ -302,6 +321,10 @@ def save(conn, message, status, signer=None, refusal=None):
     if isinstance(content, dict) and is_safe(content):
         row["content"] = json.dumps(content)[:2000] if status == "refused" else json.dumps(content)
     row.update(status=status, proven_signer=signer, refusal=refusal)
+    # A late message must not bring a forgotten student's text back.
+    if is_forgotten(conn.execute("SELECT is_sample, goal FROM jobs WHERE id = ?",
+                                 (row["job"],)).fetchone()):
+        row.update(content=None, reason=None, signature=None)
     marks = ", ".join("?" * len(row))
     saved = conn.execute(f"INSERT INTO messages ({', '.join(row)}) VALUES ({marks})",
                          list(row.values()))

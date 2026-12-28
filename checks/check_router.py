@@ -28,8 +28,11 @@ keys = {row["id"]: signing.load_key(row["id"]) for row in conn.execute("SELECT i
 stranger = signing.new_key()
 
 SHEET = {"kind": "worksheet",
-         "questions": [{"id": n, "a": "1/2", "op": "+", "b": "1/3"} for n in range(1, 6)],
+         "questions": [{"id": n, "words": "What is one half plus one third?", "sum": "1/2 + 1/3"} for n in range(1, 6)],
          "answer_key": {str(n): "5/6" for n in range(1, 6)}}
+
+CHECK = {"kind": "check", "lesson": "x", "grade": "4",
+         "questions": [{"id": q["id"], "words": q["words"]} for q in SHEET["questions"]]}
 
 
 def all_scores():
@@ -41,8 +44,8 @@ expected = all_scores()  # every test below says exactly how this changes
 
 def new_job(waiting_for="brightpage:work", status="working", is_sample=0):
     with db.transaction(conn):
-        return conn.execute("INSERT INTO jobs (family, is_sample, status, waiting_for)"
-                            " VALUES ('Santos', ?, ?, ?)",
+        return conn.execute("INSERT INTO jobs (family, is_sample, status, waiting_for, goal)"
+                            " VALUES ('Your family', ?, ?, ?, 'A goal')",
                             (is_sample, status, waiting_for)).lastrowid
 
 
@@ -182,12 +185,18 @@ def with_sheet(**changes):
     return {**SHEET, **changes}
 
 
+def with_question(**changes):  # question 1 changed
+    return with_sheet(questions=[{**SHEET["questions"][0], **changes}, *SHEET["questions"][1:]])
+
+
 bad_sheets = [
     with_sheet(questions=SHEET["questions"][:4]),
     with_sheet(questions=[{**q, "id": 1} for q in SHEET["questions"]]),
-    with_sheet(questions=[{**q, "op": "*"} for q in SHEET["questions"]]),
+    with_question(sum="45 - x"), with_question(sum="1 +\u00e9"), with_question(sum=7),
+    with_question(words=""), with_question(words="x" * 501), with_question(extra=1),
     with_sheet(answer_key={**SHEET["answer_key"], "1": "1/0"}),
     with_sheet(answer_key={**SHEET["answer_key"], "1": "5/6\n"}),
+    with_sheet(answer_key={**SHEET["answer_key"], "1": "25%"}),
     with_sheet(answer_key={**SHEET["answer_key"], "1": 1}),
     with_sheet(answer_key={**SHEET["answer_key"], "6": "1"}),
     with_sheet(extra=1), with_sheet(kind="week"), {"kind": "lesson"},
@@ -207,6 +216,14 @@ send(message(job, time=stamp(90)), "refused", "future", "brightpage")
 send(message(job, time=stamp(-280)), "queued", None, "brightpage")
 print("over 5 minutes old or over 1 minute ahead refused; 280 seconds old accepted")
 
+# The check task must hold no sum and no key.
+for content in ({**CHECK, "questions": SHEET["questions"]},
+                {**CHECK, "answer_key": SHEET["answer_key"]},
+                {**CHECK, "questions": [{**q, "key": "5/6"} for q in CHECK["questions"]]}):
+    send(message(new_job("mayor:task"), "mayor", type="task", receiver="answer-checker",
+                 content=content), "refused", "wrong content", "mayor")
+print("a check task that carries a sum or the answer key is refused")
+
 # Every other format gets one good message.
 lesson = {"kind": "lesson", "pattern": "p", "title": "t", "text": "x"}
 week = {"lesson_minutes": 30, "worksheet_minutes": 30, "free_minutes": {"Mon": 60},
@@ -215,14 +232,14 @@ good = [
     ("mayor", "work", "parent", "drafting", lesson),
     ("mayor", "work", "parent", "working", {"kind": "pack", "summary": "s"}),
     ("mayor", "task", "brightpage", "working",
-     {"kind": "worksheet", "lesson": "x", "count": 5}),
-    ("mayor", "task", "answer-checker", "working", {**SHEET, "kind": "check", "lesson": "x"}),
+     {"kind": "worksheet", "lesson": "x", "grade": "4", "count": 5}),
+    ("mayor", "task", "answer-checker", "working", CHECK),
     ("mayor", "task", "workload-balancer", "working", {"kind": "week", **week}),
     ("mayor", "redo", "workload-balancer", "working",
      {"kind": "week", **week, "problems": ["Wed is over"]}),
     ("brightpage", "accept", "mayor", "working", {"task": "a" * 32}),
     ("answer-checker", "verdict", "mayor", "working",
-     {"result": "pass", "wrong_ids": [], "matches_lesson": True}),
+     {"answers": {**SHEET["answer_key"], "5": "?"}, "fits": True}),
     ("workload-balancer", "work", "mayor", "working",
      {"kind": "week", "blocks": [{"day": "Mon", "item": "lesson", "minutes": 30}]}),
 ]
@@ -233,7 +250,7 @@ for sender, kind, receiver, status, content in good:
             conn.execute("UPDATE jobs SET balancer = ? WHERE id = ?", (receiver, job))
     send(message(job, sender, type=kind, receiver=receiver, content=content), "queued", None, sender)
 send(message(new_job("mayor:task"), "mayor", type="task", receiver="number-checker",
-             content={**SHEET, "kind": "check", "lesson": "x"}), "refused", "receiver", "mayor")
+             content=CHECK), "refused", "receiver", "mayor")
 print("all 9 other message formats are queued; a task to a profile-only agent is refused")
 
 

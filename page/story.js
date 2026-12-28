@@ -14,9 +14,9 @@ const LOOK = new Map(Object.entries({
 }));
 const PLAIN = {color: "#b9aed0"};
 const SKILLS = new Map([
-  ["plan-fractions", "Plans fraction lessons and runs the job"],
-  ["make-fraction-worksheet", "Makes fraction worksheets"],
-  ["check-fractions", "Checks fraction answers"],
+  ["plan-math", "Plans math lessons and runs the job"],
+  ["make-math-worksheet", "Makes math worksheets"],
+  ["check-math", "Checks math answers"],
   ["balance-week", "Balances a student's week"],
   ["make-multiplication-worksheet", "Makes multiplication worksheets"],
   ["make-decimal-worksheet", "Makes decimal worksheets"],
@@ -73,15 +73,50 @@ function kindOf(m) {
   return ["Message", "water"];
 }
 
+// The student's nickname, for a sentence. A job can be gone, or hold no student.
+const studentName = job => job?.student?.nickname || "your student";
+const capital = text => String(text).charAt(0).toUpperCase() + String(text).slice(1);
+
+// One question's result, from a row of code's "sums" line: the Checker first, then code.
+function checkWords(row, found) {
+  if (found.wrong_ids?.includes(row.id)) {
+    return `Checker: ${row.checker}. Wrong key: ${row.sum} is ${row.right}, but the key said ${row.key}.`;
+  }
+  if (found.differ_ids?.includes(row.id)) {
+    return `Checker: ${row.checker}, key: ${row.key}. Code gets ${row.right} from the sum ${row.sum}, but`
+      + " nobody is proven wrong: no score change.";
+  }
+  return `Checker: ${row.checker}. Code confirmed it.`;
+}
+
+// The lines to show for one of code's checks: every question when all is right, and otherwise
+// only the ones with a problem, so they are not lost in a long list.
+function checkLines(found) {
+  const rows = found?.sums ?? [];
+  const bad = rows.filter(row => found.wrong_ids?.includes(row.id) || found.differ_ids?.includes(row.id));
+  const lines = (bad.length ? bad : rows).map(row => `${row.id}. ${checkWords(row, found)}`);
+  if (bad.length && bad.length < rows.length) lines.push("Code confirmed the other answers.");
+  return lines;
+}
+
 // The wrong answers code found in this job's failed worksheet, from code's own log line.
 function wrongAnswers(job, log) {
-  const line = log.find(m => m.job === job.id && isEvent(m) && m.sender === "code"
-    && readContent(m.content)?.wrong_ids?.length && /^Code checked/.test(m.reason ?? ""));
-  if (!line) return null;
-  const found = /question (\d+): (\S+) ([+-]) (\S+) = (\S+), the key says ([^;]+)/g;
-  const rows = [...line.reason.matchAll(found)].map(([, , a, op, b, right, key]) =>
-    ({sum: `${a} ${op} ${b}`, right, key: key.trim()}));
-  return rows.length ? {rows, id: line.id} : null;
+  for (const m of log) {
+    const found = m.job === job.id && isEvent(m) && m.sender === "code" && readContent(m.content);
+    if (!found || !found.wrong_ids?.length || !Array.isArray(found.sums)) continue;
+    const rows = found.sums.filter(row => found.wrong_ids.includes(row.id));
+    return rows.length ? {rows, id: m.id} : null;
+  }
+  return null;
+}
+
+// Why a worksheet without a wrong key was thrown away, from code's log line.
+function thrownWhy(found) {
+  if (found?.fits === false) return "Its questions did not fit the lesson or grade.";
+  if (found?.differ_ids?.length) {
+    return "The Checker's answers differed. Nobody is proven wrong.";
+  }
+  return "";
 }
 
 // A message the mailroom refused because it was fake or not allowed. Messages dropped because
@@ -167,12 +202,12 @@ function titles(story) {
   const say = (title, line) => ({title, line});
   if (attackNow && !story.open) return say(attackNow.title, attackNow.line);
   if (state.stopped) return say("Everything has stopped", "No agent acts until a new job starts.");
-  if (!job) return say("A quiet village", "Only the Town Hall is here so far.");
+  if (!job) return say("A quiet village", story.village.size ? "No job is open." : "Only the Town Hall is here so far.");
   if (job.status === "drafting") return say("The Mayor is writing",
     "You read the lesson before anyone else starts.");
   if (job.status === "lesson_review") return say("The lesson is ready", "Read it in the Town Hall.");
   if (job.status === "pack_review") return say("The pack is ready", "Read it in the Town Hall.");
-  if (job.status === "approved") return say("Pack approved", "Lia's lesson, worksheet and week are ready.");
+  if (job.status === "approved") return say("Pack approved", `${capital(studentName(job))}'s lesson, worksheet and week are ready.`);
   if (job.status === "rejected") return say("You rejected the pack", noScoreChanged(story));
   if (job.status === "failed") return say("This job failed", "The Town Hall has the reason.");
   if (job.status === "stopped") return say("Everything has stopped", "This job can't go on.");
@@ -185,8 +220,10 @@ function titles(story) {
       return say(`${name(failed)} is evicted`,
         `It sent ${count} wrong answer${count === 1 ? "" : "s"}. Score ${moved.text}.`);
     }
+    const line = story.log.find(m => m.job === job.id && isEvent(m) && m.sender === "code"
+      && /^The worksheet was thrown away/.test(m.reason ?? ""));
     return say("The worksheet was thrown away",
-      `Questions from ${name(failed)} did not match the lesson.`);
+      thrownWhy(line && readContent(line.content)) || `It came from ${name(failed)}.`);
   }
   if (!working) return say("The agents are working", "The next letter is on its way.");
   if (working.id === "mayor") {
@@ -198,7 +235,7 @@ function titles(story) {
   if (working.id === job.maker) return say(`${name(working.id)} moves in`,
     "It is writing five questions.");
   if (working.id === job.checker) return say("Checking the answers", `${name(working.id)} reads the worksheet.`);
-  if (working.id === job.balancer) return say("Planning the week", `${name(working.id)} fits it into Lia's week.`);
+  if (working.id === job.balancer) return say("Planning the week", `${name(working.id)} fits it into ${studentName(job)}'s week.`);
   return say("The agents are working", `${name(working.id)} is on it.`);
 }
 

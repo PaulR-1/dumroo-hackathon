@@ -17,7 +17,7 @@ os.environ["DUMROO_DATA_DIR"] = folder
 
 import uvicorn  # noqa: E402
 
-import app, db, reset, sample, scores  # noqa: E401, E402
+import app, db, reset, router, scores  # noqa: E401, E402
 
 PAGE = app.build_page()  # with style, script and drawings in it, so every rule covers them all
 reset.reset(folder)
@@ -112,18 +112,16 @@ print("PASS page.html has no HTML-building, storage, console, inline handler or 
 assert PAGE.count('"X-Parent-Code": parentCode') == 1 and PAGE.count('redirect: "error"') == 1
 paths = re.findall(r"sendAsParent\(\"\w+\", [\"`]([^\"`]*)", PAGE)
 paths += re.findall(r"postAsParent\(\"([^\"]*)", PAGE)  # the chat calls the helper itself
-assert len(set(paths)) == len(paths) == 5, paths
+assert len(set(paths)) == len(paths) == 7, paths
 assert all(path.startswith("/parent/") for path in paths), paths
-# No other way to post: the definition, sendAsParent and the chat; the other fetch only reads.
-assert PAGE.count("postAsParent(") == 3 and PAGE.count("fetch(") == 2 and PAGE.count('"POST"') == 1
+# No other way to post: the definition, sendAsParent, the chat and the remembered student; the other fetch only reads.
+assert PAGE.count("postAsParent(") == 4 and PAGE.count("fetch(") == 2 and PAGE.count('"POST"') == 1
 print("PASS the code goes only in X-Parent-Code, to /parent/ addresses, with no redirects")
 
-prefilled = {"goal": "Add and subtract fractions with unlike bottoms",
-             "limit": str(sample.DAILY_LIMIT),
-             **{f"free-{day}": str(minutes) for day, minutes in sample.FREE_MINUTES.items()}}
-assert page.values == prefilled, page.values
-assert set(prefilled) <= page.labels, page.labels
-print("PASS the form is prefilled from sample.py and every input has a label")
+fields = {"nickname", "grade", "limit", *(f"free-{day}" for day in router.DAYS)}
+assert page.values == dict.fromkeys(fields), page.values  # nothing is filled in for the parent
+assert fields | {"goal", "mistakes"} <= page.labels, page.labels
+print("PASS every field of the form starts empty and has a label")
 
 assert page.textareas and page.textareas <= page.labels, (page.textareas, page.labels)
 log = page.chat_log or {}

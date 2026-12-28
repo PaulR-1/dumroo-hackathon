@@ -75,8 +75,9 @@ def _raise_if_cancelled():
 
 
 async def ask(prompt, system, schema, model, tools=(), timeout=120, retries=2,
-              on_attempt=None, should_stop=None):
-    """Return Claude's answer as a dict that matches schema."""
+              on_attempt=None, should_stop=None, check=None):
+    """Return Claude's answer as a dict that matches schema. check(answer) may raise ValueError
+    for what a schema can't say; that also means trying again."""
     options = ClaudeAgentOptions(
         model=model,
         system_prompt=system,
@@ -100,6 +101,8 @@ async def ask(prompt, system, schema, model, tools=(), timeout=120, retries=2,
             answer = await asyncio.wait_for(_one_call(prompt, options), timeout)
             _raise_if_cancelled()
             jsonschema.validate(answer, schema)
+            if check:
+                check(answer)
             return answer
         except ClaudeFailed:
             raise
@@ -107,7 +110,7 @@ async def ask(prompt, system, schema, model, tools=(), timeout=120, retries=2,
             raise ClaudeFailed("Claude Code is not installed") from None
         except TimeoutError:
             reason = f"there was no answer within {timeout} seconds"
-        except jsonschema.ValidationError:
+        except (jsonschema.ValidationError, ValueError):
             reason = "the answer was not in the required format"
         except Exception as error:  # network or process trouble
             reason = f"the connection to Claude failed ({type(error).__name__})"

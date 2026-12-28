@@ -10,15 +10,20 @@ const STATUS_WORDS = { // the Mayor is speaking
   failed: "This job could not be finished. The Town Hall has the reason.",
   stopped: "Everything has stopped."
 };
-const QUESTIONS = { // the start questions: field -> [question, short repeat]
-  goal: ["What should Lia learn? Answer here, or change the card below.", "So, what should Lia learn?"],
-  free_minutes: ["How many minutes is Lia free each day? For example: Mon 60 minutes, Tue 30 minutes."
-                 + " You can also say hours.", "So, how many minutes is Lia free each day?"],
-  daily_limit: ["What is the most work for one day? For example: 45 minutes, or 1 hour.",
-                "So, what is the most work for one day, in minutes or hours?"]
-};
+// The start questions, in order. X is the nickname. A new question is one new line here.
+const QUESTIONS = [
+  ["nickname", "What should I call your student? A nickname is best."],
+  ["grade", "What grade is X in?"],
+  ["goal", "What should X learn?"],
+  ["mistakes", "What does X get wrong? Describe it or paste a quiz."],
+  ["free_minutes", "When is X free this week? For example: Mon 45 minutes, Tue 1 hour."],
+  ["daily_limit", "What is the most X should do in one day?"]
+];
 let seenJob = null;         // "id:status" the chat has already reacted to
-let asking = null;          // the start question on screen
+let asking = null;          // the start question on screen, or "confirm" for the grade
+let gradeSure = false;      // the parent has said the grade is right
+let student = null;         // the remembered student, as /parent/student gave it
+let notes = "";             // their notes, sent along with a job
 const answered = new Set(); // start questions the parent answered, here or on the card
 let chatRequest = null;     // the running chat request
 let chatCount = 0;          // raised by every send and by STOP, so late answers are dropped
@@ -39,6 +44,7 @@ function act(action, value) {
   }
   if (action === "fill") applyFill(value);
   if (action === "card") applyCard(value);
+  if (action === "forget") askForget();
 }
 
 function removeCard() {
@@ -76,14 +82,23 @@ function look(label, action, work) {
   });
 }
 
-// ---- The start card: the one start form, in the chat ----
+// ---- The questions, and the start card that sums them up ----
 
-const FORM = {goal: ["goal"], free_minutes: DAYS.map(day => "free-" + day), daily_limit: ["limit"]};
+const FORM = {nickname: ["nickname"], grade: ["grade"], goal: ["goal"], mistakes: ["mistakes"],
+              free_minutes: DAYS.map(day => "free-" + day), daily_limit: ["limit"]};
+const MISSING = {nickname: "the nickname", grade: "the grade", goal: "what to learn",
+                 mistakes: "what goes wrong now", free_minutes: "the free time",
+                 daily_limit: "the most work in one day"};
 
-// What the form now holds, in words.
+const called = () => byId("nickname").value.trim() || "your student";
+const question = field => QUESTIONS.find(([name]) => name === field)[1].replaceAll("X", called);
+
+// What the parent's answer was understood as. "" when their own words say it already.
 function understood(field) {
   if (field === "goal") return `Goal: ${byId("goal").value}`;
+  if (field === "mistakes") return "I have noted that.";
   if (field === "daily_limit") return `At most ${minutesText(Number(byId("limit").value))} a day.`;
+  if (field !== "free_minutes") return "";
   const free = DAYS.map(day => [day, Number(byId("free-" + day).value)]);
   const some = free.filter(([, n]) => n).map(([day, n]) => `${day} ${minutesText(n)}`);
   const none = free.filter(([, n]) => !n).map(([day]) => day);
@@ -91,43 +106,71 @@ function understood(field) {
     + (some.length && none.length ? ` No free time on ${none.join(", ")}.` : "");
 }
 
-// What the parent did not say comes from the last job, or else from the sample values.
-function prepareForm() {
-  const old = id => !job ? byId(id).defaultValue : id === "goal" ? job.goal
-    : id === "limit" ? job.daily_limit : job.free_minutes?.[id.slice("free-".length)] ?? 0;
-  for (const [field, ids] of Object.entries(FORM)) {
-    if (!answered.has(field)) ids.forEach(id => { byId(id).value = old(id); });
-  }
-  showSource();
+function clearForm() {
+  Object.values(FORM).flat().forEach(id => { byId(id).value = ""; });
+  answered.clear();
+  gradeSure = false;
+  notes = "";
+  asking = null;
+  byId("start-form").hidden = true;
+  show("start-from", "");
 }
 
-function showSource() {
-  const names = {goal: "goal", free_minutes: "free time", daily_limit: "daily limit"};
-  const list = mine => Object.keys(names).filter(field => answered.has(field) === mine)
-    .map(field => names[field]).join(", ");
-  const from = job ? "From your last job" : "Sample values";
-  show("start-from", !answered.size
-    ? `${job ? "Values from your last job" : "Sample values"}. You can change them.`
-    : [list(true) && `From you: ${list(true)}.`,
-                      list(false) && `${from}: ${list(false)}.`].filter(Boolean).join(" "));
+function showForm(from = "Nothing starts until you press Start job.") {
+  asking = null;
+  byId("start-form").hidden = false;
+  byId("forget").hidden = !student;
+  show("start-from", from);
+  updateButtons();
 }
 
 function nextQuestion() {
-  asking = Object.keys(QUESTIONS).find(field => !answered.has(field)) ?? null;
-  say(asking ? QUESTIONS[asking][0] : "Please check the card below, then press Start job.");
+  if (answered.has("grade") && !gradeSure) return askGrade();
+  const next = QUESTIONS.find(([field]) => !answered.has(field));
+  if (next) {
+    asking = next[0];
+    say(question(asking));
+  } else {
+    showForm();
+    say("Please check the card below, then press Start job.");
+  }
+}
+
+function askGrade() {
+  asking = "confirm";
+  const grade = byId("grade").value;
+  const words = `${/^([0-9]|K$)/.test(grade) ? "Grade " + grade : grade}, right?`;
+  say(words);
+  showCard("Is the grade right?", [], [look("Yes", "start", () => gradeIs(true)), " ",
+                                       look("No", "start", () => gradeIs(false))]);
+  updateButtons();
+}
+
+function gradeIs(right) {
+  removeCard();
+  gradeSure = right;
+  if (!right) {
+    answered.delete("grade");
+    byId("grade").value = "";
+  }
+  nextQuestion();
 }
 
 // Puts what the Mayor understood into the form. Returns the fields it filled.
 function putInForm(value) {
   const minutes = n => Number.isInteger(n) && n >= 0 && n <= 1440;
   const got = [];
-  if (typeof value.goal === "string" && value.goal.trim() && value.goal.length <= 500) {
-    byId("goal").value = value.goal;
-    got.push("goal");
+  for (const field of ["nickname", "grade", "goal", "mistakes"]) {
+    const text = value[field];
+    if (typeof text !== "string" || !text.trim() || text.length > byId(field).maxLength) continue;
+    if (field === "grade" && text !== byId(field).value) gradeSure = false;
+    byId(field).value = text;
+    got.push(field);
   }
+  if (typeof value.notes === "string") notes = value.notes;
   const days = DAYS.filter(day => minutes(value.free_minutes?.[day]));
   if (days.length) {
-    // The form starts with old values, so the first answer clears the days not named.
+    // The first answer sets the days not named to 0.
     if (!answered.has("free_minutes")) DAYS.forEach(day => { byId("free-" + day).value = 0; });
     days.forEach(day => { byId("free-" + day).value = value.free_minutes[day]; });
     got.push("free_minutes");
@@ -138,9 +181,8 @@ function putInForm(value) {
   }
   for (const field of got) {
     answered.add(field);
-    say(understood(field));
+    if (understood(field)) say(understood(field));
   }
-  showSource();
   return got;
 }
 
@@ -148,37 +190,126 @@ const canStart = () => job !== undefined && !OPEN_STATUSES.includes(job?.status)
 
 // An answer to a start question.
 function applyFill(value) {
-  if (!value || !canStart() || !putInForm(value).length) return;
-  if (asking) nextQuestion();
-  else say("Please check the card below, then press Start job.");
+  if (!value || !canStart()) return;
+  const onScreen = asking; // the question before this answer
+  if (!putInForm(value).length) return;
+  removeCard();
+  if (!byId("start-form").hidden) say("I changed the card below. Please check it.");
+  else if (onScreen) nextQuestion();
+  else showForm();
 }
 
 // The parent wants to start: no more questions, the card is ready. Only its button starts a job.
 function applyCard(value) {
   if (!canStart()) return;
-  asking = null;
-  if (value === "last") answered.clear();
+  removeCard();
+  if (value === "last" && student) return useStudent();
+  if (value === "last") say("I have no student saved, so the card starts empty.");
   else if (value) putInForm(value);
-  prepareForm();
+  gradeSure = true; // it is on the card for the parent to check
+  showForm();
+}
+
+function useStudent() {
+  removeCard();
+  clearForm();
+  gradeSure = true;
+  notes = student.notes ?? "";
+  Object.values(FORM).flat().forEach(id => {
+    byId(id).value = id === "limit" ? student.daily_limit
+      : id.startsWith("free-") ? student.free_minutes?.[id.slice("free-".length)] ?? 0 : student[id] ?? "";
+  });
+  Object.keys(FORM).forEach(field => answered.add(field));
+  showForm("Saved from last time. You can change anything.");
+  say("Please check the card below, then press Start job.");
+}
+
+function startOver() {
+  removeCard();
+  clearForm();
+  nextQuestion();
+}
+
+// No job is open: offer the remembered student, or ask from the start.
+async function greet() {
+  const mine = seenJob;
+  let found = null;
+  try {
+    const reply = await postAsParent("/parent/student", null, AbortSignal.timeout(10000));
+    if (reply.ok) found = (await reply.json()).student;
+  } catch {
+    // no answer is the same as no student
+  }
+  if (mine !== seenJob || asking || !byId("start-form").hidden) return; // the parent moved on
+  student = found;
+  if (!student) return nextQuestion();
+  const name = student.nickname;
+  say(`Welcome back. Is this for ${name} again?`);
+  showCard("Your saved student", [], [
+    look(`Yes, use ${name}`, "start", useStudent), " ",
+    look("Someone else", "start", startOver), " ",
+    look("Forget this student", "forget", askForget)]);
+  updateButtons();
+}
+
+// The confirm step. Nothing is deleted until "Yes, forget" is pressed.
+function askForget() {
+  const name = student?.nickname ?? "this student";
+  const card = byId("chat-card"), form = byId("start-form");
+  const before = [...card.children], formWas = form.hidden;
+  form.hidden = true;
+  showCard(`Forget ${name}?`, [el("p", "This deletes everything saved here about the student, including"
+      + " the lessons, worksheets and week plans of every job. Scores stay. It can't be undone.")], [
+    parentButton(`Yes, forget ${name}`, "forget", forget, "danger"), " ",
+    look(`Keep ${name}`, "forget", () => {
+      card.replaceChildren(...before);
+      form.hidden = formWas;
+    })]);
+  updateButtons();
+}
+
+async function forget() {
+  byId("chat-text").focus();
+  const result = await sendAsParent("forget", "/parent/student/forget", null,
+                                    "I have forgotten that student.");
+  if (!result) return;
+  if (!result.ok) return say(result.message);
+  student = null;
+  byId("chat-log").replaceChildren();
+  byId("chat-text").value = "";
+  removeCard();
+  clearForm();
+  say(result.message);
+  job = null; // the next /state says the same
+  seenJob = "none";
+  nextQuestion();
 }
 
 // For the Town Hall's button.
 function openStartCard() {
   shrunkByPage = false;
   setChatOpen(true);
-  byId(byId("start-form").hidden ? "chat-toggle" : "goal").focus();
+  byId(byId("start-form").hidden ? "chat-toggle" : "nickname").focus();
 }
 
 function formEdited(event) {
   const field = Object.keys(FORM).find(name => FORM[name].includes(event.target.id));
   answered.add(field);
-  showSource();
-  if (event.type === "change" && asking === field) nextQuestion();
+  if (field === "grade") gradeSure = true;
 }
 
 async function pressStart() {
-  const result = await startJob();
-  if (result) say(result.message);
+  const profile = formProfile(notes);
+  const missing = Object.keys(MISSING).filter(field => [null, ""].includes(profile[field]));
+  if (missing.length) {
+    say(`Please fill in ${missing.map(field => MISSING[field]).join(", ")}.`);
+    byId(FORM[missing[0]][0]).focus();
+    return;
+  }
+  const result = await sendAsParent("start", "/parent/jobs", profile, "The job has started.");
+  if (!result) return;
+  if (result.ok) student = profile;
+  say(result.message);
 }
 
 function showDecisionCard(id, status) {
@@ -208,16 +339,10 @@ function syncChat() {
   seenJob = now;
   removeCard();
   const open = OPEN_STATUSES.includes(job?.status);
-  byId("start-form").hidden = open;
+  clearForm();
   if (job && (open || !first)) say(STATUS_WORDS[job.status] ?? job.status);
-  if (open) {
-    asking = null;
-    showDecisionCard(job.id, job.status);
-  } else {
-    answered.clear();
-    prepareForm();
-    nextQuestion();
-  }
+  if (open) showDecisionCard(job.id, job.status);
+  else greet();
 }
 
 async function sendChat() {
@@ -231,8 +356,8 @@ async function sendChat() {
     stopNetwork();
     return;
   }
-  if ([...text].length > 500) {
-    show("chat-warn", "That is over 500 characters. Please shorten it.");
+  if ([...text].length > 4000) {
+    show("chat-warn", "That is over 4000 characters. Please shorten it.");
     return;
   }
   if (chatRequest) {
@@ -241,8 +366,12 @@ async function sendChat() {
   }
   input.value = "";
   say(text, "You");
+  if (asking === "confirm") { // yes or no is read here; anything else may correct the grade
+    if (/^(yes|y|yep|yeah|right|correct)[\s.!]*$/i.test(text)) return gradeIs(true);
+    if (/^(no|n|nope|wrong)[\s.!]*$/i.test(text)) return gradeIs(false);
+  }
   const mine = ++chatCount;
-  const sent = asking;
+  const sent = asking === "confirm" ? "grade" : asking;
   const request = chatRequest = new AbortController();
   const timer = setTimeout(() => request.abort(), 100000); // the server may try 45 s twice
   show("chat-thinking", "Thinking...");
@@ -267,7 +396,7 @@ async function sendChat() {
   } else {
     if (answer.reply) say(answer.reply);
     act(answer.action, answer.value);
-    if (answer.action === "none" && sent && sent === asking) say(QUESTIONS[sent][1]);
+    if (answer.action === "none" && sent && sent === asking) say(question(sent));
   }
 }
 
@@ -417,9 +546,9 @@ function startChat() {
   byId("chat-bar").addEventListener("keydown", nudgeChat);
   window.addEventListener("resize", keepChatOnScreen);
   byId("start").addEventListener("click", pressStart);
+  byId("forget").addEventListener("click", askForget);
   byId("start-form").addEventListener("keydown", cardKey);
   byId("start-form").addEventListener("input", formEdited);
-  byId("start-form").addEventListener("change", formEdited);
   // Keep the newest message in view when a card or a new line takes room from the messages.
   const list = byId("chat-log");
   let atEnd = true;

@@ -35,7 +35,7 @@ def ask(retries=2, tries=None):
 # ---- What code swaps by itself ----
 for before, after in [
         ("answer-checker verified all 5 answers", "Answer Checker checked all 5 answers."),
-        ("the make-fraction-worksheet skill fits.", "The making fraction worksheets skill fits."),
+        ("the make-math-worksheet skill fits.", "The making math worksheets skill fits."),
         ("Mon 30 min and Thu 30 mins.", "Mon 30 minutes and Thu 30 minutes."),
         ("It respects daily_limit.", "It respects daily limit."), (CLEAR, CLEAR)]:
     answers({"reason": before})
@@ -44,8 +44,8 @@ print("PASS ids, codes and hard words are swapped by code, with no extra call")
 
 for text in [*words.SWAPS, "minimum", "administration", "a min-max plan", *(a[1] for a in sample.AGENTS)]:
     assert words.facts(words.swap(text))[0] == words.facts(text)[0], text
-assert words.swap("minimum check-fractionsX BrightPage Worksheet Maker") == \
-    "minimum check-fractionsX BrightPage Worksheet Maker"
+assert words.swap("minimum check-mathX BrightPage Worksheet Maker") == \
+    "minimum check-mathX BrightPage Worksheet Maker"
 print("PASS a swap never changes a number, a name or part of a longer word")
 
 # ---- What needs a rewrite ----
@@ -59,10 +59,10 @@ assert not words.problems("Steps:\n1. Find a number\n3/6 + 2/6 = 5/6", "text")
 assert not words.problems("Make the Bottoms Match", "title")
 print("PASS technical words, codes, bare times, long and unfinished sentences are found")
 
-BAD = "The payload for Lia has 5 answers and 1/2."
+BAD = "The payload for BrightPage has 5 answers and 1/2."
 SHEET = {"questions": [{"id": 1, "a": "1/2", "op": "+", "b": "1/3", "reason": "payload"}],
          "answer_key": {"1": "5/6"}, "reason": BAD}
-good = "The worksheet for Lia has 5 answers and 1/2."
+good = "The worksheet for BrightPage has 5 answers and 1/2."
 tries, before = [], words.rewrites
 answers(SHEET, {"0": good})
 got = ask(tries=tries)
@@ -70,7 +70,7 @@ assert got == {**SHEET, "reason": good} and len(tries) == 2 and words.rewrites =
 assert calls[1][1:] == (0, ()) and "payload" in calls[1][0] and "questions" not in calls[1][0]
 print("PASS one rewrite of the text only; the questions and answer key are not sent or changed")
 
-for second in ({"0": "The worksheet has 6 answers and 1/2 for Lia."}, {"0": "It has 5 answers and 1/2."},
+for second in ({"0": "The worksheet has 6 answers and 1/2 for BrightPage."}, {"0": "It has 5 answers and 1/2."},
                claude.ClaudeFailed("the usage limit is reached"), claude.Stopped("stopped")):
     answers(SHEET, second)
     assert ask() == SHEET and len(calls) == 2, second

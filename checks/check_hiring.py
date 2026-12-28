@@ -11,9 +11,9 @@ import time
 folder = tempfile.mkdtemp()
 os.environ["DUMROO_DATA_DIR"] = folder
 
-import agents, db, reset, search  # noqa: E401, E402
+import agents, db, reset, search, test_student  # noqa: E401, E402
 
-GOAL = "Add and subtract fractions with unlike bottoms"
+GOAL = test_student.load()["goal"]
 NEEDS = ["maker", "checker", "balancer"]
 attempts = []
 

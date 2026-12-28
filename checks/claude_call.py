@@ -29,7 +29,7 @@ SCHEMA = {
 async def main():
     options = ClaudeAgentOptions(
         model=sys.argv[1] if len(sys.argv) > 1 else "haiku",
-        system_prompt="You solve fractions. Reply in the required JSON format.",
+        system_prompt="You do sums. Reply in the required JSON format.",
         tools=[],                # no built-in tools
         setting_sources=[],      # ignore this computer's Claude Code settings
         strict_mcp_config=True,  # no outside connectors

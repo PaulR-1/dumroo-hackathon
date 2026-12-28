@@ -20,9 +20,12 @@ TABLES = {
         status TEXT NOT NULL CHECK (status IN ('queued','working','done','refused','event')),
         proven_signer TEXT, refusal TEXT""",
     "used_numbers": "signer TEXT NOT NULL, nonce TEXT NOT NULL, UNIQUE (signer, nonce)",
+    # The one student the parent typed in last, to fill the next job.
+    "student": """id INTEGER PRIMARY KEY CHECK (id = 1), nickname TEXT, grade TEXT, goal TEXT,
+        mistakes TEXT, notes TEXT, free_minutes TEXT, daily_limit INTEGER""",
     "network": "id INTEGER PRIMARY KEY CHECK (id = 1), stopped INTEGER NOT NULL CHECK (stopped IN (0,1))",
     "jobs": """id INTEGER PRIMARY KEY, family TEXT, is_sample INTEGER NOT NULL DEFAULT 0,
-        goal TEXT, free_minutes TEXT, daily_limit INTEGER, lesson TEXT, worksheet TEXT,
+        student TEXT, goal TEXT, free_minutes TEXT, daily_limit INTEGER, lesson TEXT, worksheet TEXT,
         week TEXT, maker TEXT, checker TEXT, balancer TEXT, tried_makers TEXT, waiting_for TEXT,
         claude_calls INTEGER NOT NULL DEFAULT 0,
         status TEXT NOT NULL CHECK (status IN ('drafting','lesson_review','working',
@@ -44,6 +47,7 @@ def connect():
     conn = sqlite3.connect(data_dir() / "network.db", timeout=10, isolation_level=None)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
+    conn.execute("PRAGMA secure_delete = ON")  # deleted text is really overwritten
     return conn
 
 

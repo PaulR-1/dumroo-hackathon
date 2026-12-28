@@ -74,7 +74,7 @@
   <button type="button" id="theme" class="box button">Night</button>
   <button type="button" id="stop" data-action="stop" class="box button danger" hidden disabled><span class="letters">STOP</span></button>
   <div id="labels">
-    <p class="box label sun">Sample data. All families are made up.</p>
+    <p class="box label sun">The past jobs and owners are made up.</p>
     <p class="box label" id="login">Checking sign-in</p>
     <p class="box label" id="no-code" role="status" hidden></p>
   </div>
@@ -97,22 +97,30 @@
       <!-- The only start form. chat.js fills it in and shows it when no job is open. -->
       <form id="start-form" aria-label="Start a job" hidden>
         <h2 class="letters">Start a job</h2>
-        <p>Lia is a made-up student in the made-up Santos family.</p>
-        <label for="goal">What should Lia learn?</label>
-        <input id="goal" maxlength="500" value="Add and subtract fractions with unlike bottoms">
+        <div id="start-fields">
+        <label for="nickname">Nickname</label>
+        <input id="nickname" maxlength="40">
+        <label for="grade">Grade</label>
+        <input id="grade" maxlength="30">
+        <label for="goal">What to learn</label>
+        <textarea id="goal" maxlength="500" rows="2"></textarea>
+        <label for="mistakes">What goes wrong now</label>
+        <textarea id="mistakes" maxlength="4000" rows="4"></textarea>
         <fieldset>
           <legend>Free time each day, in minutes</legend>
-          <div><label for="free-Mon">Mon</label><input id="free-Mon" type="number" min="0" max="1440" value="60"></div>
-          <div><label for="free-Tue">Tue</label><input id="free-Tue" type="number" min="0" max="1440" value="30"></div>
-          <div><label for="free-Wed">Wed</label><input id="free-Wed" type="number" min="0" max="1440" value="0"></div>
-          <div><label for="free-Thu">Thu</label><input id="free-Thu" type="number" min="0" max="1440" value="90"></div>
-          <div><label for="free-Fri">Fri</label><input id="free-Fri" type="number" min="0" max="1440" value="40"></div>
-          <div><label for="free-Sat">Sat</label><input id="free-Sat" type="number" min="0" max="1440" value="20"></div>
-          <div><label for="free-Sun">Sun</label><input id="free-Sun" type="number" min="0" max="1440" value="75"></div>
+          <div><label for="free-Mon">Mon</label><input id="free-Mon" type="number" min="0" max="1440"></div>
+          <div><label for="free-Tue">Tue</label><input id="free-Tue" type="number" min="0" max="1440"></div>
+          <div><label for="free-Wed">Wed</label><input id="free-Wed" type="number" min="0" max="1440"></div>
+          <div><label for="free-Thu">Thu</label><input id="free-Thu" type="number" min="0" max="1440"></div>
+          <div><label for="free-Fri">Fri</label><input id="free-Fri" type="number" min="0" max="1440"></div>
+          <div><label for="free-Sat">Sat</label><input id="free-Sat" type="number" min="0" max="1440"></div>
+          <div><label for="free-Sun">Sun</label><input id="free-Sun" type="number" min="0" max="1440"></div>
         </fieldset>
-        <div class="limit"><label for="limit">Most work in one day, in minutes</label><input id="limit" type="number" min="0" max="1440" value="45"></div>
+        <div class="limit"><label for="limit">Most work in one day, in minutes</label><input id="limit" type="number" min="0" max="1440"></div>
+        </div>
         <p id="start-from"></p>
         <button type="button" id="start" data-action="start" class="box button good" disabled>Start job</button>
+        <button type="button" id="forget" data-action="forget" class="box button" hidden disabled>Forget this student</button>
       </form>
       <p id="chat-locked"></p>
       <p id="chat-warn" role="status"></p>

@@ -47,7 +47,6 @@ const {startHall, drawHall, drawProfile, drawLesson} = (() => {
     if (scroller && at && scroller.scrollTop !== at) scroller.scrollTop = at;
   }
 
-  const capital = text => String(text).charAt(0).toUpperCase() + String(text).slice(1);
   const nameIn = (story, id) => id === "mayor" ? "the Mayor"
     : id === "parent" ? "you" : id === "network" ? "the mailroom" : story.name(id);
   const agentOf = (story, id) => story.agents.find(agent => agent.id === id);
@@ -55,11 +54,13 @@ const {startHall, drawHall, drawProfile, drawLesson} = (() => {
   const codeLines = story => jobLines(story, story.job.id).filter(m => m.sender === "code");
   const tint = (node, id) => node.style.setProperty("--agent", (LOOK.get(id) ?? PLAIN).color);
 
-  // True only when code's newest word on the worksheet is that all five answers are right.
+  // Code's newest comparison of the answers: {wrong_ids, differ_ids, fits, sums}, or undefined.
+  const newestCheck = story => codeLines(story).map(m => readContent(m.content)).find(c => c?.sums);
+
+  // True only when code's newest word on the worksheet is that all is right.
   function answersRight(story) {
-    const line = codeLines(story).find(m =>
-      /^(Code checked the answers:|The worksheet was thrown away)/.test(m.reason ?? ""));
-    return line?.reason === "Code checked the answers: all 5 are right.";
+    const found = newestCheck(story);
+    return Boolean(found) && !found.wrong_ids?.length && !found.differ_ids?.length && found.fits !== false;
   }
 
   // ---- What was sent, in plain words where we know the shape ----
@@ -68,7 +69,16 @@ const {startHall, drawHall, drawProfile, drawLesson} = (() => {
     const content = readContent(m.content);
     try {
       if (content?.questions && content.answer_key) {
-        return content.questions.map(q => `${q.a} ${q.op} ${q.b}, key ${content.answer_key[q.id]}`);
+        return content.questions.map(q => `${q.words} Key: ${content.answer_key[q.id]}`);
+      }
+      if (content?.questions) {
+        return ["Please solve these from the words only:", ...content.questions.map(q => q.words)];
+      }
+      if (content?.answers) {
+        const answers = Array.isArray(content.answers) ? content.answers.map(a => [a.id, a.answer])
+          : Object.entries(content.answers);
+        return [...answers.map(([id, answer]) => `Question ${id}: ${answer}`),
+          content.fits ? "The questions fit the lesson and grade." : "The questions do not fit."];
       }
       if (content?.blocks) return content.blocks.map(b => `${b.day}: ${b.item}, ${minutesText(b.minutes)}`);
       if (m.type === "verdict" && content?.result) return [content.result === "pass" ? "Result: it passed" : "Result: it did not pass"];
@@ -102,7 +112,9 @@ const {startHall, drawHall, drawProfile, drawLesson} = (() => {
 
   function talkRow(story, m) {
     if (isEvent(m)) {
-      return box("div", "slip say code", null, el("p", "Code"), el("p", m.reason));
+      const found = readContent(m.content);
+      return box("div", "slip say code", null, el("p", "Code"), el("p", m.reason),
+        ...checkLines(found).map(line => el("p", line)));
     }
     const head = `${capital(nameIn(story, m.sender))} to ${nameIn(story, m.receiver)}`;
     return box("div", "say", null,
@@ -133,7 +145,7 @@ const {startHall, drawHall, drawProfile, drawLesson} = (() => {
       if (!isEvent(m)) {
         if (m.type === "work" && content?.kind === "worksheet") maker = m.sender;
       } else if (content && !content.status) {
-        const about = content.wrong_ids || /worksheet/i.test(m.reason ?? "") ? maker
+        const about = content.wrong_ids || content.sums || /worksheet/i.test(m.reason ?? "") ? maker
           : content.problems ? story.job.balancer : m.receiver;
         found.push({about, line: m});
       }
@@ -151,10 +163,10 @@ const {startHall, drawHall, drawProfile, drawLesson} = (() => {
       const gone = story.village.get(id)?.home === false ? ", evicted" : "";
       return `${who}${what} Score ${moved.from} to ${moved.to}${gone}.`;
     }
-    const offTopic = codeLines(story).some(m => readContent(m.content)?.matches_lesson === false);
-    return who + (offTopic && story.wholeJob && !moved
-      ? "Its questions did not match the lesson. No points lost."
-      : "Its worksheet was thrown away.");
+    const thrown = codeChecks(story).find(c => c.about === id
+      && /^The worksheet was thrown away/.test(c.line.reason ?? ""));
+    const why = thrownWhy(thrown && readContent(thrown.line.content));
+    return who + (why && story.wholeJob && !moved ? `${why} No points lost.` : "Its worksheet was thrown away.");
   }
 
   function squareHead(story, id, role) {
@@ -190,7 +202,9 @@ const {startHall, drawHall, drawProfile, drawLesson} = (() => {
 
       const mine = !id ? [] : story.messages.filter(m =>
         m.sender === id || (id !== "mayor" && m.receiver === id));
-      mine.push(...checks.filter(c => c.about === id && id).map(c => c.line));
+      // The strip above already says why a worksheet was thrown away.
+      mine.push(...checks.filter(c => c.about === id && id
+        && !/^The worksheet was thrown away/.test(c.line.reason ?? "")).map(c => c.line));
       mine.sort((a, b) => a.id - b.id);
       const talk = byId(`sq${slot}-talk`);
       syncRows(talk, mine.map(m => ({key: m.id, data: m, build: () => talkRow(story, m)})));
@@ -216,6 +230,10 @@ const {startHall, drawHall, drawProfile, drawLesson} = (() => {
     };
     const hired = id => id ? story.name(id) : "Not hired yet";
     const right = answersRight(story);
+    // A verdict counts only if it came after this Maker's worksheet, not an earlier one's.
+    const made = story.messages.findLastIndex(m => m.sender === job.maker && m.type === "work");
+    const solved = made >= 0 && !story.tried.includes(job.maker)
+      && story.messages.slice(made).some(m => m.sender === job.checker && m.type === "verdict");
     const list = [
       ["Lesson drafted", "The Mayor", job.status !== "drafting" && Boolean(job.lesson)],
       ["You approve the lesson", "You", !["drafting", "lesson_review"].includes(job.status)],
@@ -224,9 +242,8 @@ const {startHall, drawHall, drawProfile, drawLesson} = (() => {
       ["The Mayor hires a Worksheet Maker", hired(job.maker), Boolean(job.maker), why(job.maker)],
       ["Worksheet made", hired(job.maker),
         Boolean(job.maker) && !story.tried.includes(job.maker) && sent(job.maker, "work")],
+      ["Answer Checker solves them", hired(job.checker), solved, why(job.checker)],
       ["Code checks every answer", "Code", right],
-      ["Answer Checker reviews", hired(job.checker), right && story.messages.some(m =>
-        m.sender === job.checker && readContent(m.content)?.result === "pass"), why(job.checker)],
       ["Week planned", hired(job.balancer), Boolean(job.week), why(job.balancer)],
       ["You approve the pack", "You", false]];
     let now = true;
@@ -253,14 +270,20 @@ const {startHall, drawHall, drawProfile, drawLesson} = (() => {
 
   function sheetCard(story) {
     const sheet = story.job.worksheet;
-    const right = answersRight(story);
+    const found = newestCheck(story);
     const rows = sheet.questions.map(q => {
-      const row = box("li", "sum", null, el("span", `${q.a} ${q.op} ${q.b} =`),
-        el("strong", sheet.answer_key[q.id]));
-      if (right) row.append(box("span", "right", null, art("icon-check"), "Right"));
+      const row = box("li", "sum", null, el("span", q.words), el("strong", sheet.answer_key[q.id]));
+      const check = found?.sums.find(one => one.id === q.id);
+      if (check) {
+        const line = el("p", checkWords(check, found));
+        if (!found.wrong_ids?.includes(q.id) && !found.differ_ids?.includes(q.id)) {
+          line.prepend(box("span", "right", null, art("icon-check")), " ");
+        }
+        row.append(line);
+      }
       return row;
     });
-    return card("Worksheet", right ? "Code checked every answer" : "", el("ul", null, ...rows));
+    return card("Worksheet", answersRight(story) ? "Code checked every answer" : "", el("ul", null, ...rows));
   }
 
   function weekCard(job) {
@@ -326,7 +349,7 @@ const {startHall, drawHall, drawProfile, drawLesson} = (() => {
     const job = story.job;
     const title = text => box("h2", "letters", text);
     if (!job) {
-      return [title("No results yet"), el("p", "Tell the Mayor what Lia should learn. The results"
+      return [title("No results yet"), el("p", "Tell the Mayor about your student. The results"
         + " of each job will be shown here."), plainButton("Start the first job", openStartCard)];
     }
     const scroll = (...children) => box("div", "scroll", null, ...children);
@@ -383,7 +406,7 @@ const {startHall, drawHall, drawProfile, drawLesson} = (() => {
     main.append(head);
     const side = box("aside", "box sun lessonside", null,
       box("div", "mayorline", null, face("mayor"), el("strong", "The Mayor")),
-      box("h2", "letters", "I found Lia's pattern"),
+      box("h2", "letters", `I found ${studentName(job)}'s pattern`),
       box("div", "scroll", lesson.pattern));
     if (review) {
       const area = el("textarea");
@@ -534,7 +557,8 @@ const {startHall, drawHall, drawProfile, drawLesson} = (() => {
     if (place.tab === "lesson" && status === "lesson_review") {
       [title, line] = ["Read the lesson", "Nothing else is made until you approve it."];
     } else if (place.tab === "work" && status === "pack_review") {
-      [title, line] = ["Lia's pack is ready", "Nothing reaches Lia until you approve it."];
+      const who = studentName(story.job);
+      [title, line] = [`${capital(who)}'s pack is ready`, `Nothing reaches ${who} until you approve it.`];
     } else if (place.tab === "agents") {
       [title, line] = ["Agents", "Everyone on the network, and their record."];
     } else if (place.tab === "log") {

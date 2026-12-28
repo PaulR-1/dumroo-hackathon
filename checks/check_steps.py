@@ -19,7 +19,7 @@ os.environ["DUMROO_DATA_DIR"] = folder
 import jsonschema  # noqa: E402
 import uvicorn  # noqa: E402
 
-import agents, app, claude, db, reset, sample, worker  # noqa: E401, E402
+import agents, app, claude, db, reset, test_student, worker  # noqa: E401, E402
 
 
 async def no_claude(*args, **kwargs):
@@ -27,11 +27,13 @@ async def no_claude(*args, **kwargs):
 
 
 claude.ask = no_claude
-GOAL = {"goal": "Add and subtract fractions with unlike bottoms",
-        "free_minutes": sample.FREE_MINUTES, "daily_limit": sample.DAILY_LIMIT}
-QUESTIONS = [{"id": n, "a": "1/2", "op": "+", "b": "1/3"} for n in range(1, 6)]
+KID = test_student.load()
+QUESTIONS = [{"id": n, "words": "What is one half plus one third?", "sum": "1/2 + 1/3"}
+             for n in range(1, 6)]
+BLIND = [{"id": q["id"], "words": q["words"]} for q in QUESTIONS]
 RIGHT = {str(n): "5/6" for n in range(1, 6)}
 WRONG = {**RIGHT, "2": "2/5", "4": "1"}
+ODD = {**RIGHT, "3": "?"}  # a Checker that can't solve question 3
 BEFORE = {"quicksheets": 80, "brightpage": 70, "answer-checker": 100, "workload-balancer": 70}
 
 
@@ -49,8 +51,10 @@ seen = []  # what each pretend agent was given
 plan = {}  # how each pretend agent behaves in this scenario
 
 
-async def draft_lesson(goal, quiz, on_attempt, should_stop):
+async def draft_lesson(student, on_attempt, should_stop):
     on_attempt()
+    assert student == {name: KID[name] for name in ("nickname", "grade", "goal", "mistakes",
+                                                    "notes")}, student
     return {"pattern": "Adds the bottoms", "title": "Same bottoms first", "text": "Find one bottom.",
             "reason": "Five mistakes share this pattern."}
 
@@ -76,9 +80,8 @@ async def make_worksheet(agent_name, task, on_attempt, should_stop):
 async def check_worksheet(task, on_attempt, should_stop):
     on_attempt()
     seen.append(("check", task))
-    matches = plan["matches"].pop(0) if plan.get("matches") else True  # one per verdict
-    return {"result": plan["verdicts"].pop(0), "wrong_ids": [],
-            "matches_lesson": matches, "reason": "I checked it."}
+    fits = plan["fits"].pop(0) if plan.get("fits") else True  # one per verdict
+    return {"answers": plan["checker"].pop(0), "fits": fits, "reason": "I solved them."}
 
 
 async def plan_week(task, on_attempt, should_stop):
@@ -143,7 +146,7 @@ async def run_job(**how):
     seen.clear()
     worker.team.clear()
     reset.reset(folder)
-    job = app.start_job(worker.conn, GOAL)["job"]
+    job = app.start_job(worker.conn, KID)["job"]
     await work_off()
     status, lesson = rows("SELECT status, lesson FROM jobs WHERE id = ?", job)[0]
     assert status == "lesson_review" and json.loads(lesson)["title"] == "Same bottoms first", status
@@ -162,74 +165,103 @@ def checks_sent(job):
 async def main():
     worker.conn = db.connect()
 
-    # A wrong key the Checker passed, then a right key the Checker calls "fail".
+    def checked(job):
+        """(reason, content) of code's line after each verdict."""
+        found = rows("SELECT reason, content FROM messages WHERE job = ? AND sender = 'code' AND"
+                     " reason LIKE 'Code checked the answers: %' ORDER BY id", job)
+        return [(r[0], json.loads(r[1])) for r in found]
+
+    # Wrong key, the Checker agrees with all of it: both lose 20. Then a right key.
     job, row = await run_job(keys={"quicksheets": WRONG, "brightpage": RIGHT},
-                             verdicts=["pass", "fail"])
+                             checker=[WRONG, RIGHT])
     assert changes(job) == [("quicksheets", 80, 60), ("answer-checker", 100, 80)], changes(job)
     hires = [s for s in seen if s[0] == "hire"]
     assert [h[1] for h in hires] == [["maker", "checker", "balancer"], ["maker"]], hires
     assert hires[1][2] == {"maker": ["brightpage"]}, hires[1]
     assert [s[1] for s in seen if s[0] == "make"] == ["quicksheets", "brightpage"]
     task = [s for s in seen if s[0] == "make"][0][2]
-    assert task == {"kind": "worksheet", "count": 5,
+    assert task == {"kind": "worksheet", "count": 5, "grade": KID["grade"],
                     "lesson": "Same bottoms first\n\nEdited by the parent."}, task
     assert (row["status"], row["waiting_for"], row["maker"], row["checker"]) == (
         "pack_review", None, "brightpage", "answer-checker"), dict(row)
     assert json.loads(row["tried_makers"]) == ["quicksheets"] and row["claude_calls"] == 8
     assert json.loads(row["worksheet"]) == {"questions": QUESTIONS, "answer_key": RIGHT}
-    log = reasons(job)
-    assert any(r.startswith("Code checked the answers: wrong on question 2: 1/2 + 1/3 = 5/6, "
-                            "the key says 2/5; question 4") for r in log), log
-    assert "Code checked the answers: all 5 are right." in log
-    assert ("Code found that every answer is right. The Answer Checker disagreed, but code"
-            " worked out each sum again and the answers are right.") in log
-    assert "The worksheet was thrown away: the code check found a wrong answer." in log
-    assert not app.checker_earned(worker.conn, row)  # it failed a right key for nothing
-    assert ("The Mayor looked for: Worksheet Maker. It found: BrightPage Worksheet Maker (score 70)."
-            in log)
-    print("PASS a wrong key: Maker 80 to 60 and the passing Checker 100 to 80, once; the next hire"
-          " can only be BrightPage; a right key with a 'fail' verdict passes and changes no score")
+    (bad, found), (good, found2) = checked(job)
+    assert bad == ("Code checked the answers: Question 2 is wrong. Its sum gives 5/6, but the key"
+                   " says 2/5. Question 4 is wrong. Its sum gives 5/6, but the key says 1."), bad
+    assert good == ("Code checked the answers: All 5 are right and the Answer Checker agreed. Code"
+                    " confirmed it."), good
+    assert set(found) == {"wrong_ids", "differ_ids", "fits", "sums"}
+    assert (found["wrong_ids"], found["differ_ids"], found["fits"]) == ([2, 4], [], True)
+    assert found["sums"][1] == {"id": 2, "sum": "1/2 + 1/3", "right": "5/6", "key": "2/5",
+                                "checker": "2/5"}, found["sums"]
+    order = [r[0] for r in rows("SELECT type || ':' || sender FROM messages WHERE job = ? ORDER BY"
+                                " id", job)]
+    assert order.index("verdict:answer-checker") < order.index("event:code")
+    assert "The worksheet was thrown away: the code check found a wrong answer." in reasons(job)
+    assert app.checker_earned(worker.conn, row)  # nothing it called was proven otherwise
+    print("PASS wrong key, Checker agrees: Maker 80 to 60 and Checker 100 to 80; code logs once,"
+          " after the verdict:", bad)
 
-    wrong_check, right_check = checks_sent(job)
-    for content, reason in (wrong_check, right_check):
-        assert set(content) == {"kind", "lesson", "questions", "answer_key"}, content
+    for content, reason in checks_sent(job):
+        assert content == {"kind": "check", "lesson": "Same bottoms first\n\nEdited by the parent.",
+                           "grade": KID["grade"], "questions": BLIND}, content
         assert reason == "I trust answer-checker as checker."
-    assert {**wrong_check[0], "answer_key": RIGHT} == right_check[0]  # only the key differs
-    assert [s[1] for s in seen if s[0] == "check"] == [wrong_check[0], right_check[0]]
-    print("PASS the check task holds only the lesson, questions and key, with the same reason"
-          " whether the code found mistakes or not")
+    print("PASS the check task holds only the lesson, grade, ids and words: no sum, no key")
 
-    # A right key, but off the lesson: the next Maker is hired and no score moves.
+    # Wrong key, the Checker differs: only the Maker loses.
+    job, row = await run_job(keys={"quicksheets": WRONG, "brightpage": RIGHT},
+                             checker=[RIGHT, RIGHT])
+    assert changes(job) == [("quicksheets", 80, 60)], changes(job)
+    assert row["status"] == "pack_review" and app.checker_earned(worker.conn, row)
+    print("PASS wrong key, Checker differs: only the Maker loses 20")
+
+    # Right key, but the Checker differs: thrown away, another Maker, no score.
     job, row = await run_job(keys={"quicksheets": RIGHT, "brightpage": RIGHT},
-                             verdicts=["pass", "pass"], matches=[False, True])
+                             checker=[ODD, RIGHT])
+    assert not changes(job) and BEFORE.items() <= all_scores().items(), changes(job)
+    assert (row["status"], row["maker"]) == ("pack_review", "brightpage"), dict(row)
+    said = checked(job)[0][0]
+    assert said == ("Code checked the answers: The key matches its sums. But the Answer Checker got"
+                    " a different answer on question 3. Nobody is proven wrong, so no score"
+                    " changes."), said
+    assert ("The worksheet was thrown away: the Answer Checker got a different answer. No score"
+            " changes.") in reasons(job)
+    assert not app.checker_earned(worker.conn, row)
+    print("PASS right key, Checker differs: no score changes and another Maker;", said)
+
+    # Right key, but off the lesson or grade: the next Maker is hired and no score moves.
+    job, row = await run_job(keys={"quicksheets": RIGHT, "brightpage": RIGHT},
+                             checker=[RIGHT, RIGHT], fits=[False, True])
     assert not changes(job) and BEFORE.items() <= all_scores().items(), changes(job)
     assert [s[1] for s in seen if s[0] == "make"] == ["quicksheets", "brightpage"]
     assert [s[1] for s in seen if s[0] == "hire"][1:] == [["maker"]]
     assert (row["status"], row["maker"]) == ("pack_review", "brightpage"), dict(row)
     assert json.loads(row["tried_makers"]) == ["quicksheets"] and row["claude_calls"] == 8
-    assert ("The worksheet was thrown away: the Answer Checker says it does not match the lesson."
-            " No score changes.") in reasons(job)
+    assert ("The worksheet was thrown away: the Answer Checker says it does not fit the lesson and"
+            " grade. No score changes.") in reasons(job)
     assert app.checker_earned(worker.conn, row)
-    print("PASS a right key that does not match the lesson is thrown away, the next Maker is hired"
-          " and no score changes")
+    print("PASS right key that does not fit is thrown away, the next Maker is hired, no score"
+          " changes")
 
-    # Both Makers fail. Each case: keys, matches, the reasons shown, the score changes.
+    # Both Makers fail. Each case: keys, checker answers, fits, the reasons shown, score changes.
     wrong_key = "QuickSheets sent a wrong answer key"
-    off_two = "BrightPage Worksheet Maker sent questions that did not match the lesson"
+    off = "questions that did not fit the lesson and grade"
+    off_two = f"BrightPage Worksheet Maker sent {off}"
     cases = [
-        ((WRONG, WRONG), [True, True],
+        ((WRONG, WRONG), (RIGHT, RIGHT), [True, True],
          f"{wrong_key}; BrightPage Worksheet Maker sent a wrong answer key",
          [("quicksheets", 80, 60), ("brightpage", 70, 50)]),
-        ((WRONG, RIGHT), [True, False], f"{wrong_key}; {off_two}", [("quicksheets", 80, 60)]),
-        ((RIGHT, RIGHT), [False, False],
-         f"QuickSheets sent questions that did not match the lesson; {off_two}", []),
-        ((WRONG, RIGHT), [False, False],
-         f"{wrong_key} and questions that did not match the lesson; {off_two}",
+        ((WRONG, RIGHT), (RIGHT, RIGHT), [True, False], f"{wrong_key}; {off_two}",
          [("quicksheets", 80, 60)]),
+        ((RIGHT, RIGHT), (RIGHT, RIGHT), [False, False], f"QuickSheets sent {off}; {off_two}", []),
+        ((WRONG, RIGHT), (RIGHT, ODD), [False, True],
+         f"{wrong_key} and {off}; BrightPage Worksheet Maker sent answers the Answer Checker did"
+         " not agree with", [("quicksheets", 80, 60)]),
     ]
-    for (first, second), matches, why, expected in cases:
+    for (first, second), said, fits, why, expected in cases:
         job, row = await run_job(keys={"quicksheets": first, "brightpage": second},
-                                 verdicts=["fail", "fail"], matches=list(matches))
+                                 checker=list(said), fits=list(fits))
         assert changes(job) == expected, changes(job)
         assert all_scores()["answer-checker"] == 100
         assert (row["status"], row["worksheet"], row["waiting_for"]) == ("failed", None, None)
@@ -251,7 +283,7 @@ async def main():
         assert reasons(job)[-1].startswith("A message was refused:"), reasons(job)[-1]
         assert not [s for s in seen if s[0] == "make"] and not changes(job)
         print(f"PASS the Mayor naming {who} as Maker is refused, nobody is hired:", reasons(job)[-1])
-    job, row = await run_job(keys={"quicksheets": WRONG}, verdicts=["fail"],
+    job, row = await run_job(keys={"quicksheets": WRONG}, checker=[RIGHT],
                              picks={"maker": "quicksheets"})  # the same failed Maker again
     assert row["status"] == "failed" and len([s for s in seen if s[0] == "make"]) == 1
     assert "cannot be hired" in reasons(job)[-1] and len(changes(job)) == 1
@@ -273,10 +305,10 @@ def packs(job):
 
 async def week_checks():
     def right():  # fresh each time: the fake Checker uses up its verdicts
-        return {"keys": {"quicksheets": RIGHT}, "verdicts": ["pass"]}
+        return {"keys": {"quicksheets": RIGHT}, "checker": [RIGHT]}
 
     week_task = {"kind": "week", "lesson_minutes": 30, "worksheet_minutes": 30,
-                 "free_minutes": sample.FREE_MINUTES, "daily_limit": sample.DAILY_LIMIT}
+                 "free_minutes": KID["free_minutes"], "daily_limit": KID["daily_limit"]}
 
     job, row = await run_job(**right())
     assert (row["status"], row["waiting_for"], row["claude_calls"]) == ("pack_review", None, 5)
@@ -337,29 +369,42 @@ async def week_checks():
 
 
 async def tool_checks():
-    async def solve(args):
-        out = await agents.solve_fractions.handler(args)
+    async def work_out(args):
+        out = await agents.calculate.handler(args)
         return out.get("is_error", False), out["content"][0]["text"]
 
-    def q(a="1", op="+", b="1", number=1):
-        return {"id": number, "a": a, "op": op, "b": b}
-
-    five = [q("3/4", "-", "1/2")] + [q("1/2", "+", "1/3", n) for n in range(2, 6)]
-    jsonschema.validate({"questions": five}, agents.solve_fractions.input_schema)
-    failed, out = await solve({"questions": five})
-    assert not failed and json.loads(out) == [{"id": 1, "answer": "1/4"}] + [
-        {"id": n, "answer": "5/6"} for n in range(2, 6)], out
-    bad = [{}, {"questions": []}, {"questions": "1+1"}, {"questions": [q()] * 6},
-           {"questions": ["x"]}, {"questions": [{"id": 1, "a": "1", "b": "1"}]},
-           *({"questions": [q(), one]} for one in (
-               q("x", number=2), q("1/0", number=2), q(op="*", number=2),
-               q("1e999999999", number=2), q("9" * 21, number=2)))]
+    five = ["45 - 20% * 45", "1/2 + 1/3", "(3 + 4 + 8) / 3", "6:8", "1/0"]
+    jsonschema.validate({"sums": five}, agents.calculate.input_schema)
+    failed, out = await work_out({"sums": five})
+    out = json.loads(out)
+    assert not failed and [o.get("answer") for o in out] == ["36", "5/6", "5", "3/4", None], out
+    assert out[4]["error"] == "a sum can't divide by 0"
+    bad = [{}, {"sums": []}, {"sums": "1+1"}, {"sums": ["1+1"] * 6}]
     for args in bad:
-        failed, out = await solve(args)
+        failed, out = await work_out(args)
         assert failed and out.startswith("Error:"), (args, out)
-    assert (await solve(bad[-1]))[1].startswith("Error: cannot solve question 2 (")
-    print(f"PASS solve_fractions answers five sums in one call, and gives an error text for"
-          f" {len(bad)} bad inputs")
+    print("PASS calculate answers five sums in one call, with an error text for a bad one")
+
+    good = {str(n): "36" for n in range(1, 6)}
+    for answer in ("36", "2.5", "3/4", "1 1/2", "3:4", "-4", "?"):
+        jsonschema.validate(answer, agents.CHECKER_ANSWER)
+    for schema in (agents.ANSWER, agents.CHECKER_ANSWER, agents.SUM):
+        for text in ("36\n", "1\n2", "25 pesos"):
+            try:
+                jsonschema.validate(text, schema)
+                raise AssertionError(f"the schema let {text!r} through")
+            except jsonschema.ValidationError:
+                pass
+    agents.check_verdict({"answers": {**good, "1": "?"}})
+    sheet = {"questions": [{"sum": "1+1"}], "answer_key": good}
+    agents.check_sheet(sheet)
+    for wrong in ({**sheet, "questions": [{"sum": "1+("}]}, {**sheet, "answer_key": {"1": "?"}}):
+        try:
+            agents.check_sheet(wrong)
+            raise AssertionError("a bad worksheet passed")
+        except ValueError:
+            pass
+    print("PASS the answer formats match school.py and let no line break through")
 
 
 async def search_tool_check():

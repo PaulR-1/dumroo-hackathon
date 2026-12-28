@@ -4,29 +4,52 @@ import copy
 import json
 
 import sample
+import school
+import test_student
 
-TEXT = """You already know that when the bottoms match, you add or subtract the tops and keep the bottom. For example, 1/5 + 2/5 = 3/5. Great work!
+STUDENT = test_student.load()  # the first made-up student in TEST_STUDENTS.md
+NAME = STUDENT["nickname"]
 
-When the bottoms are different, the pieces are different sizes. We can't count them together until we cut them into same-size pieces.
+TEXT = """Today we practise taking away with regrouping.
 
-Look at 1/2 + 1/3. If we add the tops and add the bottoms, we get 2/5. But 2/5 is less than 1/2, and we started with 1/2 and added more! So that way can't work.
+Start with the ones. If the top digit is too small, take 1 ten from the next column and add 10 to the ones. Then do the tens, and then the hundreds.
 
 Here are the steps:
-1. Find a number that both bottoms divide into.
-2. Change both fractions to have that bottom.
-3. Add or subtract the tops. Keep the bottom.
+1. Look at the ones.
+2. Take 1 ten if you need it.
+3. Check by adding back.
 
-Example 1: 1/2 + 1/3. Both 2 and 3 divide into 6. 1/2 = 3/6 and 1/3 = 2/6. 3/6 + 2/6 = 5/6"""
-LESSON = {"pattern": "When the bottoms are different, the child adds or subtracts the tops and the"
-          " bottoms separately (questions 1, 3, 5, 7 and 9), instead of first changing to a common"
-          " bottom.", "title": "Make the Bottoms Match First", "text": TEXT}
-SUMS = [("1/2", "+", "1/4", "3/4"), ("2/3", "-", "1/2", "1/6"), ("1/3", "+", "1/4", "7/12"),
-        ("3/4", "-", "2/3", "1/12"), ("1/2", "+", "2/5", "9/10")]
-SHEET = {"questions": [{"id": n, "a": a, "op": op, "b": b}
-                       for n, (a, op, b, _) in enumerate(SUMS, 1)],
-         "answer_key": {str(n): one[3] for n, one in enumerate(SUMS, 1)}}
+Example 1: 542 - 267 = 275. Check: 275 + 267 = 542."""
+LESSON = {"pattern": "The child takes the smaller digit from the larger one in each column and never"
+          " regroups (questions 2, 3, 5, 6 and 8).", "title": "Regroup Before You Subtract",
+          "text": TEXT}
+SUMS = [("523 - 178", "A shop had 523 mangoes and sold 178. How many mangoes are left?"),
+        ("402 - 157", "What is 402 take away 157?"),
+        ("631 - 284", "A book has 631 pages. You have read 284. How many pages are left?"),
+        ("750 - 325", "What is 750 minus 325?"),
+        ("800 - 463", "A jar holds 800 beads. 463 are red. How many beads are not red?")]
+SHEET = {"questions": [{"id": n, "words": words, "sum": one} for n, (one, words) in enumerate(SUMS, 1)],
+         "answer_key": {str(n): school.solve(one) for n, (one, _) in enumerate(SUMS, 1)}}
 WEEK = {"blocks": [{"day": "Mon", "item": "lesson", "minutes": 30},
                    {"day": "Thu", "item": "worksheet", "minutes": 30}]}
+
+
+def answers(key, **different):
+    """The Checker's answers: the right ones, except those named, as in q2="7"."""
+    return {n: different.get("q" + n, school.solve(q["sum"]))
+            for n, q in zip(key, SHEET["questions"])}
+
+
+def compared(sheet, checker, fits=True):
+    """The content of code's line, shaped like worker.py's."""
+    rows = [{"id": q["id"], "sum": q["sum"], "right": school.solve(q["sum"]),
+             "key": sheet["answer_key"][str(q["id"])], "checker": checker[str(q["id"])]}
+            for q in sheet["questions"]]
+    return {"wrong_ids": [r["id"] for r in rows if r["key"] != r["right"]],
+            "differ_ids": [r["id"] for r in rows if r["checker"] != r["key"]], "fits": fits,
+            "sums": rows}
+
+
 QS, BP, AC, WB = "quicksheets", "brightpage", "answer-checker", "workload-balancer"
 START = {"mayor": 50, QS: 80, BP: 70, AC: 100, WB: 70, "times-tables": 70, "decimals": 40,
          "number-checker": 80}
@@ -41,7 +64,7 @@ def people(scores=(), extra=(), reviews=()):
                       "sample": "SAMPLE DATA (made up)"})
     for agent_id, name, owner, score in extra:
         found.append({"id": agent_id, "name": name, "owner": owner, "score": score,
-                      "skill": "make-fraction-worksheet", "can_send": ["review"],
+                      "skill": "make-math-worksheet", "can_send": ["review"],
                       "status": "registered", "reviews": [], "sample": None})
     return found
 
@@ -81,8 +104,9 @@ class Log:
 
 
 def job(status, waiting=None, number=10, **more):
-    return {"id": number, "goal": "Add and subtract fractions with unlike bottoms",
-            "free_minutes": sample.FREE_MINUTES, "daily_limit": 45, "lesson": None,
+    return {"id": number, "goal": STUDENT["goal"],
+            "student": {name: STUDENT[name] for name in ("nickname", "grade")},
+            "free_minutes": STUDENT["free_minutes"], "daily_limit": 45, "lesson": None,
             "worksheet": None, "week": None, "maker": None, "checker": None, "balancer": None,
             "tried_makers": None, "waiting_for": waiting, "claude_calls": 1, "status": status,
             **more}
@@ -111,13 +135,21 @@ OPEN_HALL = "openView('house');"
 log = Log()
 shot("01-first-start", state(log))
 shot("01-start-form", state(log), steps=OPEN_HALL)
+shot("01-grade-confirm", state(log), steps="applyFill({nickname: %s}); applyFill({grade: %s});"
+     % (json.dumps(NAME), json.dumps(STUDENT["grade"])))
+shot("01-summary-card", state(log), steps=f"applyCard({json.dumps(STUDENT)});")
+shot("01-summary-card-night", state(log), steps=f"applyCard({json.dumps(STUDENT)});", night=True)
+shot("01-summary-missing", state(log), steps='applyCard(null); byId("start").click();')
+shot("01-remembered", state(log), student=STUDENT)
+shot("01-remembered-used", state(log), student=STUDENT, steps="useStudent();")
+shot("01-forget-confirm", state(log), student=STUDENT, steps="askForget();")
 shot("01-first-start-night", state(log), night=True)
 shot("01-view-only", state(log), view_only=True)
 
 log.event("parent", "mayor", {}, "The parent started a job")
 shot("02-drafting", state(log, job("drafting", "mayor:work")))
 log.add("mayor", "parent", "work", {"kind": "lesson", **LESSON},
-        "Lia mixes up the tops and bottoms when the bottoms differ, so this lesson starts there.")
+        f"{NAME} never regroups, so this lesson starts there.")
 review = job("lesson_review", lesson=LESSON)
 shot("03-lesson-ready", state(log, review))
 shot("03-lesson-review", state(log, review), steps=OPEN_HALL)
@@ -125,9 +157,9 @@ shot("03-lesson-review-night", state(log, review), steps=OPEN_HALL, night=True)
 
 log.event("parent", "mayor", {"text": TEXT}, "The parent approved the lesson")
 before_hire = state(log, job("working", "mayor:task", lesson=LESSON))
-for skill, role, who in [("make-fraction-worksheet", "Worksheet Maker", "QuickSheets (score 80),"
+for skill, role, who in [("make-math-worksheet", "Worksheet Maker", "QuickSheets (score 80),"
                           " BrightPage Worksheet Maker (score 70)"),
-                         ("check-fractions", "Answer Checker", "Answer Checker (score 100)"),
+                         ("check-math", "Answer Checker", "Answer Checker (score 100)"),
                          ("balance-week", "Workload Balancer", "Workload Balancer (score 70)")]:
     log.event("mayor", "network", {"skill": skill, "found": []},
               f"The Mayor looked for: {role}. It found: {who}.")
@@ -142,21 +174,21 @@ shot("04-working-inside", state(log, job("working", f"{QS}:work", lesson=LESSON,
 
 good = copy.deepcopy(log)  # the honest path goes on from here
 bad_sheet = copy.deepcopy(SHEET)
-bad_sheet["answer_key"] |= {"2": "7/6", "4": "13/12", "5": "19/10"}
+bad_sheet["answer_key"] |= {"2": "355", "3": "453", "5": "463"}
 log.add(QS, "mayor", "work", {"kind": "worksheet", **bad_sheet},
-        "Five questions that practise a common bottom, as the lesson teaches.")
-log.event("code", "parent", {"wrong_ids": [2, 4, 5]}, "Code checked the answers: wrong on"
-          " question 2: 2/3 - 1/2 = 1/6, the key says 7/6; question 4: 3/4 - 2/3 = 1/12, the key"
-          " says 13/12; question 5: 1/2 + 2/5 = 9/10, the key says 19/10")
-log.add("mayor", AC, "task", {"kind": "check", "lesson": TEXT, **bad_sheet},
-        "It has the best record for checking fractions, 100.")
+        "Five questions that practise regrouping, as the lesson teaches.")
+log.add("mayor", AC, "task", {"kind": "check", "lesson": TEXT, "questions": [
+        {"id": q["id"], "words": q["words"]} for q in SHEET["questions"]]},
+        "It has the best record for checking math, 100.")
 log.add(AC, "mayor", "accept", {"task": "x"}, "I accept this task.")
 checking = job("working", f"{AC}:verdict", lesson=LESSON, worksheet=bad_sheet, maker=QS, checker=AC)
 before_eviction = state(log, checking, [QS, AC])
-log.add(AC, "mayor", "verdict", {"result": "fail", "wrong_ids": [2, 4, 5], "matches_lesson": True},
-        "Questions 2, 4 and 5 have wrong answers. All five fit the lesson.")
+log.add(AC, "mayor", "verdict", {"answers": answers(bad_sheet["answer_key"]), "fits": True},
+        "I solved all five from their words. They fit the lesson and grade.")
+found = compared(bad_sheet, answers(bad_sheet["answer_key"]))
+log.event("code", "parent", found, "Code checked the answers: the key is wrong on questions 2, 3 and 5.")
 log.score(QS, 80, 60, 10, "Answer key failed the code check")
-log.event("code", "parent", {"wrong_ids": [2, 4, 5], "matches_lesson": True},
+log.event("code", "parent", {name: found[name] for name in ("wrong_ids", "differ_ids", "fits")},
           "The worksheet was thrown away: the code check found a wrong answer.")
 fallen = people({QS: 60})
 gone = job("working", "mayor:task", lesson=LESSON, maker=QS, checker=AC, tried_makers=[QS])
@@ -176,16 +208,17 @@ def finish(log, maker, score, tried=None):
     more = {"lesson": LESSON, "maker": maker, "checker": AC, "tried_makers": tried}
     log.add(maker, "mayor", "work", {"kind": "worksheet", **SHEET},
             "Here are 5 questions and an answer key for the approved lesson.")
-    log.event("code", "parent", {"wrong_ids": []}, "Code checked the answers: all 5 are right.")
-    log.add("mayor", AC, "task", {"kind": "check", "lesson": TEXT, **SHEET},
-            "It has the best record for checking fractions, 100.")
+    log.add("mayor", AC, "task", {"kind": "check", "lesson": TEXT, "questions": [
+            {"id": q["id"], "words": q["words"]} for q in SHEET["questions"]]},
+            "It has the best record for checking math, 100.")
     log.add(AC, "mayor", "accept", {"task": "y"}, "I accept this task.")
     checking = state(log, job("working", f"{AC}:verdict", worksheet=SHEET, **more), [maker, AC],
                      tried or [])
-    log.add(AC, "mayor", "verdict", {"result": "pass", "wrong_ids": [], "matches_lesson": True},
-            "All 5 answers are right, and every question fits the lesson.")
-    log.event("code", "parent", {}, "Code found that every answer is right.")
-    log.add("mayor", WB, "task", {"kind": "week", "free_minutes": sample.FREE_MINUTES,
+    log.add(AC, "mayor", "verdict", {"answers": answers(SHEET["answer_key"]), "fits": True},
+            "I solved all five from their words. They fit the lesson and grade.")
+    log.event("code", "parent", compared(SHEET, answers(SHEET["answer_key"])),
+              "Code checked the answers: all 5 are right.")
+    log.add("mayor", WB, "task", {"kind": "week", "free_minutes": STUDENT["free_minutes"],
                                   "daily_limit": 45}, "The only planner on the list, with 70.")
     log.add(WB, "mayor", "accept", {"task": "z"}, "I accept this task.")
     more["balancer"] = WB
@@ -233,18 +266,25 @@ shot("09-stopped", stopped)
 shot("09-stopped-night", stopped, night=True)
 shot("09-stopped-inside", stopped, steps=OPEN_HALL)
 
-# ---- Off-topic: no points lost and nobody evicted ----
-off = Log()
-off.event("parent", "mayor", {}, "The parent started a job")
-off.add("mayor", QS, "task", {"kind": "worksheet"}, "80 against 70: a stronger record.")
-off.add(QS, "mayor", "work", {"kind": "worksheet", **SHEET}, "Five questions.")
-off.event("code", "parent", {"wrong_ids": []}, "Code checked the answers: all 5 are right.")
-off.add(AC, "mayor", "verdict", {"result": "fail", "wrong_ids": [], "matches_lesson": False},
-        "The questions are about like bottoms, which the lesson is not about.")
-off.event("code", "parent", {"wrong_ids": [], "matches_lesson": False}, "The worksheet was thrown"
-          " away: the Answer Checker says it does not match the lesson. No score changes.")
-shot("05-off-topic", state(off, job("working", "mayor:task", lesson=LESSON, maker=QS, checker=AC,
-                                    tried_makers=[QS]), [QS, AC]))
+# ---- Thrown away with no score change: only the Checker differs, or the questions do not fit ----
+for name, checker, fits, why in [
+        ("05-checker-differs", answers(SHEET["answer_key"], q2="255"), True,
+         "only the Answer Checker's answers differ"),
+        ("05-off-topic", answers(SHEET["answer_key"]), False,
+         "the Answer Checker says it does not fit the lesson")]:
+    off = Log()
+    off.event("parent", "mayor", {}, "The parent started a job")
+    off.add("mayor", QS, "task", {"kind": "worksheet"}, "80 against 70: a stronger record.")
+    off.add(QS, "mayor", "work", {"kind": "worksheet", **SHEET}, "Five questions.")
+    off.add(AC, "mayor", "verdict", {"answers": checker, "fits": fits}, "I solved them from their words.")
+    found = compared(SHEET, checker, fits)
+    off.event("code", "parent", found, "Code checked the answers: " + why + ".")
+    off.event("code", "parent", {key: found[key] for key in ("wrong_ids", "differ_ids", "fits")},
+              f"The worksheet was thrown away: {why}. No score changes.")
+    now = state(off, job("working", "mayor:task", lesson=LESSON, maker=QS, checker=AC,
+                         tried_makers=[QS]), [QS, AC])
+    shot(name, now)
+    shot(name + "-inside", now, steps=OPEN_HALL)
 
 # ---- Failures ----
 why = ("The job stopped because of a problem with Claude: there was no answer within 120 seconds."

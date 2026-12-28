@@ -8,9 +8,9 @@
 | `router.py`, `signing.py` | Check, log and queue messages; signatures |
 | `worker.py`, `agents.py`, `claude.py` | Delivery and job steps; the five agents and their tools; the Claude call |
 | `chat.py` | The Mayor's chat window: plain reading, one guarded Claude call, no database (CHAT_PLAN.md) |
-| `school.py`, `search.py`, `scores.py` | Fraction and week checks; search; the only code that changes scores |
+| `school.py`, `search.py`, `scores.py` | Exact sums, answers and week checks; search; the only code that changes scores |
 | `db.py`, `sample.py`, `reset.py` | Tables; made-up data; `python reset.py` resets data and keys |
-| `attack.py`, `checks/`, `requirements.txt` | Attacks (fresh data, own folder); automatic checks; packages |
+| `attack.py`, `test_student.py`, `checks/`, `requirements.txt` | Attacks (fresh data, own folder); reads a student from TEST_STUDENTS.md for attacks and checks only; automatic checks; packages |
 
 ## 2. Database (SQLite, kept with the private keys in `C:\Users\<name>\dumroo-data\`, outside OneDrive)
 
@@ -18,8 +18,8 @@
 | --- | --- |
 | `agents` | id, name, owner, skill, can_send, public_key, score, status (runs, profile only, registered) |
 | `messages` | id, all section 3 fields, status (queued, working, done, refused, event), proven_signer, refusal |
-| `jobs` | id, family, is_sample, goal, free_minutes, daily_limit, lesson, worksheet, week, maker, checker, balancer, tried_makers, waiting_for, claude_calls, status (drafting, lesson_review, working, pack_review, approved, rejected, failed, stopped) |
-| Others | `used_numbers`: signer, nonce. `score_changes`: agent, job, before, after, reason, time. `reviews`: job, reviewer, reviewed, text. `network`: stopped |
+| `jobs` | id, family, is_sample, student, goal, free_minutes, daily_limit, lesson, worksheet, week, maker, checker, balancer, tried_makers, waiting_for, claude_calls, status (drafting, lesson_review, working, pack_review, approved, rejected, failed, stopped) |
+| Others | `used_numbers`: signer, nonce. `score_changes`: agent, job, before, after, reason, time. `reviews`: job, reviewer, reviewed, text. `network`: stopped. `student`: the one remembered profile |
 
 `messages` is also the activity log: parent actions, checks and scores are `event` rows. One open job at a time.
 
@@ -34,28 +34,28 @@
 
 | Type | Content |
 | --- | --- |
-| task to Maker | `{"kind":"worksheet","lesson":"...","count":5}` |
-| task to Checker | `{"kind":"check","lesson":"...","questions":[...],"answer_key":{...}}` |
+| task to Maker | `{"kind":"worksheet","lesson":"...","grade":"7","count":5}` |
+| task to Checker | `{"kind":"check","lesson":"...","grade":"7","questions":[{"id":1,"words":"..."}]}`: no sum, no key |
 | task to Balancer | `{"kind":"week","lesson_minutes":30,"worksheet_minutes":30,"free_minutes":{"Mon":30},"daily_limit":45}` |
 | accept | `{"task":"nonce of the task"}` |
 | work, the Mayor | `{"kind":"lesson","pattern":"...","title":"...","text":"..."}` or `{"kind":"pack","summary":"..."}` |
-| work, Maker | `{"kind":"worksheet","questions":[{"id":1,"a":"1/2","op":"+","b":"1/3"}],"answer_key":{"1":"5/6"}}` |
+| work, Maker | `{"kind":"worksheet","questions":[{"id":1,"words":"A 45 peso shirt is 20% off. What is its price in pesos?","sum":"45 - 20% * 45"}],"answer_key":{"1":"36"}}` |
 | work, Balancer | `{"kind":"week","blocks":[{"day":"Mon","item":"lesson","minutes":30}]}` |
-| verdict | `{"result":"pass","wrong_ids":[],"matches_lesson":true}` |
+| verdict | `{"answers":{"1":"36"},"fits":true}`: its own answers ("?" if it can't solve one), and whether the questions fit the lesson and grade |
 | redo to Balancer | the week task plus `"problems":["Wed is over 45 minutes"]` |
 | review | `{"text":"..."}` |
 
 **Signed bytes:** all fields except `signature`, as `json.dumps(msg, sort_keys=True, separators=(",",":"), ensure_ascii=True).encode()`, with Ed25519. **One-time number:** each signer uses a number once, recorded only after the signature is proven. Messages over 5 minutes old are refused.
 
-**Fractions** are written `"5/6"`, `"-1/6"` or `"2"` and compared exactly with Python's `Fraction`, so 2/4 equals 1/2. **Week:** all minutes are placed and no day exceeds its free time or the daily limit. A week too small is refused at the start.
+**Sums and answers:** section 9. **Week:** all minutes are placed and no day exceeds its free time or the daily limit. A week too small is refused at the start.
 
 ## 4. Permissions
 
 | Agent | May send | Tools and what it sees |
 | --- | --- | --- |
-| Mayor | task, redo, work, review | Quiz results; `search` |
-| Worksheet Makers | accept, work, review | Approved lesson |
-| Answer Checker | accept, verdict, review | Lesson and worksheet; `solve_fractions` |
+| Mayor | task, redo, work, review | The student's details; `search` |
+| Worksheet Makers | accept, work, review | Approved lesson and grade; `calculate` |
+| Answer Checker | accept, verdict, review | Lesson, grade and the questions' words; `calculate` |
 | Workload Balancer | accept, work, review | Free time and daily limit |
 | New accounts | review | Nothing; cannot be hired |
 
@@ -77,7 +77,7 @@ Only the agent in `waiting_for` may send the next job message. No task passes be
 
 ## 6. How a job runs
 
-The Mayor drafts the lesson (call 1); the parent approves it. The Mayor searches, then chooses its three helpers with a reason (call 2), logged in each task. **Code sets the limits:** it refuses agents that don't run, lack the skill or permission, or already failed this job, and a Checker with the Maker's owner. The Maker writes the worksheet (call 3). Code checks the key, and the Checker reviews it (call 4) without seeing the code's result. On a fail the Mayor hires another Maker; with none left, the job stops and the parent sees why. The Balancer plans the week (call 5), code checks it, and the parent decides on the pack. A new Maker adds 3 calls, a week redo 1.
+The Mayor drafts the lesson (call 1); the parent approves it. The Mayor searches, then chooses its three helpers with a reason (call 2), logged in each task. **Code sets the limits:** it refuses agents that don't run, lack the skill or permission, or already failed this job, and a Checker with the Maker's owner. The Maker writes the worksheet (call 3). The Checker solves the questions from their words (call 4), then code compares the key with its own result and with the Checker's. On a fail the Mayor hires another Maker; with none left, the job stops and the parent sees why. The Balancer plans the week (call 5), code checks it, and the parent decides on the pack. A new Maker adds 3 calls, a week redo 1.
 
 **Scores** follow the PRD's trust rules: helpers lose 20 at once, and helpers whose work passed gain 10 when the parent approves the pack, once per job.
 
@@ -112,3 +112,28 @@ The Mayor drafts the lesson (call 1); the parent approves it. The Mayor searches
 | 8 | attack: `attack.py` | `badwork`: 3 wrong, 80 to 60. `demo`: BrightPage 80, rehired |
 
 **Bad work:** after a real Claude call, `attack.py` acts as QuickSheets' dishonest owner: it makes exactly three of the five answers wrong, adding 1 to each, and signs. The output shows wrong beside right and who changed them. Attack scripts also press the parent's buttons.
+
+## 9. The student and the math check (steps 1 and 2 of NEXT_PLAN.md)
+
+**Profile**, seven flat fields, used by the form, `POST /parent/jobs` and the `student` table: `nickname` (1 to 40 characters), `grade` (1 to 30, text, no limit on which), `goal` (1 to 500), `mistakes` (1 to 4000, line breaks allowed), `notes` (0 to 4000; `""` until step 5), `free_minutes`, `daily_limit`. All five texts go through `chat.steers`. Starting a job also remembers the profile.
+
+| Address (needs the private code) | Answer |
+| --- | --- |
+| `POST /parent/student`, no body | `{"status":"ok","student":{the 7 fields} or null}` |
+| `POST /parent/student/forget`, no body | `{"status":"forgotten"}`; refused while a job is open |
+| `POST /parent/chat` | as before; `asking` is null or one of the 7 field names, `text` up to 4000 characters |
+
+In `/state`, `job` has `goal`, `student: {"nickname","grade"}`, `free_minutes` and `daily_limit`, never the mistakes or notes. A forgotten job is no longer sent as `job`.
+
+**Sums:** digits, `+ - * / ^ ( )`, `%` (divided by 100) and `:` (a ratio, the same as dividing). `school.py` reads them itself, exactly, never with `eval`. Limits: 200 characters, 10 brackets deep, powers to 6, 12 digits, results to 30 digits.
+**Answers** are bare numbers: `36`, `2.5`, `3/4`, `1 1/2` or `3:4`, compared by value. The question's words name the unit, and for a percent the answer is `25`, not `25%`.
+
+**After the verdict, code logs** `"Code checked the answers: ..."` with `{"wrong_ids":[],"differ_ids":[],"fits":true,"sums":[{"id":1,"sum":"...","right":"36","key":"36","checker":"36"}]}`. `wrong_ids`: the key is not what the sum gives. `differ_ids`: the Checker's answer is not the key's. A thrown away worksheet adds `"The worksheet was thrown away: ..."` with the first three.
+
+| Key | Checker | Result |
+| --- | --- | --- |
+| Wrong | agrees with the whole key | Maker -20 and evicted, Checker -20 |
+| Wrong | differs anywhere | Maker -20 and evicted |
+| Right | differs, or says it does not fit | Thrown away, another Maker, no score change |
+
+**Forget this student** empties the `student` table and, in every job that is not a past job: the student, goal, times, lesson, worksheet and week, and the content, reason and signature of its messages. Kept: who worked on it, the job's result, every score and score change, refusals, proven signers and used one-time numbers. A signature is removed with the content it signed, because it could no longer be checked.

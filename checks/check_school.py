@@ -1,4 +1,4 @@
-"""python -m checks.check_school: answers, week limits, search ranking and hire limits."""
+"""python -m checks.check_school: sums, answers, week limits, search ranking and hire limits."""
 import json
 import os
 import secrets
@@ -9,18 +9,34 @@ import tempfile
 folder = tempfile.mkdtemp()
 os.environ["DUMROO_DATA_DIR"] = folder
 
-import db, reset, router, sample, school, search, signing  # noqa: E401, E402
+import db, reset, router, school, search, signing  # noqa: E401, E402
 
-# ---- Fraction answers ----
-assert school.solve("1/2", "+", "1/3") == "5/6" and school.solve("1/4", "-", "1/2") == "-1/4"
-assert school.solve("1/2", "+", "1/2") == "1"
-sheet = [{"id": n, "a": "1/4", "op": "+", "b": "1/4"} for n in (5, 3, 1, 2, 4)]
-key = {"1": "1/2", "2": "2/4", "3": "2/8", "4": "4/8", "5": "1"}
-assert school.wrong_answers(sheet, key) == [3, 5]
-print("PASS answers: exact, 2/4 and 4/8 count as 1/2, the wrong ids come back sorted")
+# ---- Sums ----
+for text, answer in (("45 - 20% * 45", "36"), ("1/2 + 1/3", "5/6"), ("1/4 - 1/2", "-1/4"),
+                     ("(3 + 4 + 8) / 3", "5"), ("6:8", "3/4"), ("2^6", "64"),
+                     ("25% * 50", "12.5"), ("0.1 + 0.2", "0.3"), ("684 - 251", "433")):
+    assert school.solve(text) == answer, (text, school.solve(text))
+assert school.calculate("45 - 20%") != school.calculate("45 - 20% * 45")
+assert school.is_sum("(" * 10 + "1+1" + ")" * 10) and school.is_sum("1+" * 99 + "1")
+for bad in ("1+" * 100 + "1", "(" * 11 + "1+1" + ")" * 11, "2^7", "1234567890123 + 1", "5",
+            "1/0", "2 +", "(1+1", "x + 1", "__import__('os')", "999999999999^6", "1e9 + 1", "", 5):
+    assert not school.is_sum(bad), bad
+print("PASS sums: exact, with %, ratios and brackets; length, depth, power and size limits hold")
+
+# ---- Answers ----
+for same in (("36", "36.0"), ("1/2", "2/4", "0.5", "1:2"), ("1 1/2", "3/2", "1.5"), ("3:4", "0.75")):
+    assert len({school.read_answer(a) for a in same}) == 1, same
+for bad in ("25%", "36 pesos", "1/0", "-1:2", "5/6\n", "", 36, "?"):
+    assert not school.is_answer(bad), bad
+five = [{"id": n, "words": "w", "sum": "1/4 + 1/4"} for n in (5, 3, 1, 2, 4)]
+key = {"1": "1/2", "2": "2/4", "3": "2/8", "4": "0.5", "5": "1"}
+assert school.wrong_answers(five, key) == [3, 5]
+assert school.different_answers(key, {**key, "1": "0.5", "2": "?", "5": "2"}) == [2, 5]
+print("PASS answers: compared by value, no units or line breaks, and \"?\" always differs")
 
 # ---- Week limits ----
-free, limit = sample.FREE_MINUTES, sample.DAILY_LIMIT
+free = {"Mon": 60, "Tue": 30, "Wed": 0, "Thu": 90, "Fri": 40, "Sat": 20, "Sun": 75}
+limit = 45
 
 
 def week(*blocks):
@@ -58,7 +74,7 @@ def ids(skill, permission="work", job=None):
     return [agent["id"] for agent in search.find(conn, skill, permission, job)]
 
 
-MAKE, CHECK = "make-fraction-worksheet", "check-fractions"
+MAKE, CHECK = "make-math-worksheet", "check-math"
 assert ids(MAKE) == ["quicksheets", "brightpage"]  # 80 before 70
 assert set(search.find(conn, MAKE, "work")[0]) == {"id", "name", "owner", "skill", "score"}
 change("UPDATE agents SET score = 70 WHERE id = 'quicksheets'")
@@ -72,16 +88,15 @@ print("PASS search: running agents with the skill and permission, highest score 
 
 # ---- Hire limits, through the router ----
 keys = {row["id"]: signing.load_key(row["id"]) for row in conn.execute("SELECT id FROM agents")}
-QUESTIONS = [{"id": n, "a": "1/2", "op": "+", "b": "1/3"} for n in range(1, 6)]
+QUESTIONS = [{"id": n, "words": "What is one half plus one third?"} for n in range(1, 6)]
 MINUTES = {"lesson_minutes": 30, "worksheet_minutes": 30, "free_minutes": free, "daily_limit": 45}
-TASKS = {"worksheet": {"kind": "worksheet", "lesson": "Lesson.", "count": 5},
-         "check": {"kind": "check", "lesson": "Lesson.", "questions": QUESTIONS,
-                   "answer_key": {str(n): "5/6" for n in range(1, 6)}},
+TASKS = {"worksheet": {"kind": "worksheet", "lesson": "Lesson.", "grade": "4", "count": 5},
+         "check": {"kind": "check", "lesson": "Lesson.", "grade": "4", "questions": QUESTIONS},
          "week": {"kind": "week", **MINUTES}}
 
 
 def new_job(**columns):
-    columns = {"family": "Santos", "status": "working", "waiting_for": "mayor:task", **columns}
+    columns = {"family": "Your family", "goal": "A goal", "status": "working", "waiting_for": "mayor:task", **columns}
     return change(f"INSERT INTO jobs ({', '.join(columns)})"
                   f" VALUES ({', '.join('?' * len(columns))})", *columns.values())
 

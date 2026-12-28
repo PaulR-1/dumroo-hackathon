@@ -11,7 +11,6 @@ import agents
 import claude
 import db
 import router
-import sample
 import school
 import scores
 import search
@@ -103,6 +102,10 @@ def lesson_text(job):
     return "{title}\n\n{text}".format(**json.loads(job["lesson"]))
 
 
+def grade(job):
+    return json.loads(job["student"])["grade"]
+
+
 def week_task(job):
     return {"kind": "week", "lesson_minutes": school.LESSON_MINUTES,
             "worksheet_minutes": school.WORKSHEET_MINUTES,
@@ -130,7 +133,8 @@ def hooks(job_id):  # for claude.ask: count each try, give up once this job is o
 
 
 async def draft_lesson(job):
-    lesson = await agents.draft_lesson(job["goal"], sample.QUIZ, **hooks(job["id"]))
+    student = {**json.loads(job["student"]), "goal": job["goal"]}
+    lesson = await agents.draft_lesson(student, **hooks(job["id"]))
     content = {"kind": "lesson", **{key: lesson[key] for key in ("pattern", "title", "text")}}
     await send("mayor", "parent", job["id"], "work", content, lesson["reason"])
 
@@ -151,7 +155,7 @@ async def hire(job):
     needs = ["maker"] if again else ["maker", "checker", "balancer"]
     picks = await agents.hire(job["goal"], needs, find, **hooks(job_id))
     team.setdefault(job_id, {}).update({role: picks[role] for role in needs if role != "maker"})
-    task = {"kind": "worksheet", "lesson": lesson_text(job), "count": 5}
+    task = {"kind": "worksheet", "lesson": lesson_text(job), "grade": grade(job), "count": 5}
     await send("mayor", picks["maker"]["agent"], job_id, "task", task, picks["maker"]["reason"])
 
 
@@ -173,12 +177,12 @@ async def run_task(message):
         content = {key: answer[key] for key in ("questions", "answer_key")} | {"kind": "worksheet"}
     else:
         answer = await agents.check_worksheet(task, **hooks(job_id))
-        content = {key: answer[key] for key in ("result", "wrong_ids", "matches_lesson")}
+        content = {key: answer[key] for key in ("answers", "fits")}
     await send(helper, "mayor", job_id, reply, content, answer["reason"])
 
 
 async def take_work(message):
-    """Code takes in what was sent. The check task never says what code found."""
+    """Code takes in what was sent. The check task never holds a sum or the key."""
     job_id, content = message["job"], json.loads(message["content"])
     if content["kind"] == "lesson":
         lesson = {key: content[key] for key in ("pattern", "title", "text")}
@@ -195,18 +199,13 @@ async def take_work(message):
     if content["kind"] != "worksheet":
         return
     sheet = {key: content[key] for key in ("questions", "answer_key")}
-    wrong = school.wrong_answers(**sheet)
-    found = "; ".join(
-        f"question {q['id']}: {q['a']} {q['op']} {q['b']} = {school.solve(q['a'], q['op'], q['b'])},"
-        f" the key says {sheet['answer_key'][str(q['id'])]}"
-        for q in sheet["questions"] if q["id"] in wrong)
     with db.transaction(conn):
         set_waiting(conn, job_id, "mayor:task")
         conn.execute("UPDATE jobs SET worksheet = ? WHERE id = ?", (json.dumps(sheet), job_id))
-        db.log_event(conn, job_id, "code", "parent", {"wrong_ids": wrong}, "Code checked the"
-                     f" answers: {f'wrong on {found}' if wrong else 'all 5 are right.'}")
-    checker = team[job_id]["checker"]
-    task = {"kind": "check", "lesson": lesson_text(get_job(job_id)), **sheet}
+    checker, job = team[job_id]["checker"], get_job(job_id)
+    # Only the id and the words: the Checker solves each question blind.
+    task = {"kind": "check", "lesson": lesson_text(job), "grade": grade(job),
+            "questions": [{"id": q["id"], "words": q["words"]} for q in sheet["questions"]]}
     await send("mayor", checker["agent"], job_id, "task", task, checker["reason"])
 
 
@@ -243,53 +242,79 @@ async def take_week(job_id, blocks):
                    " decide.")
 
 
+def numbered(ids):
+    """"question 2" or "questions 2, 4"."""
+    return f"question{'s' if len(ids) > 1 else ''} {', '.join(map(str, ids))}"
+
+
+def what_code_found(sums, wrong, differ):
+    """Code's plain sentences, shown after the Checker's verdict."""
+    if wrong:
+        return " ".join(f"Question {one['id']} is wrong. Its sum gives {one['right']}, but the key"
+                        f" says {one['key']}." for one in sums if one["id"] in wrong)
+    if differ:
+        return ("The key matches its sums. But the Answer Checker got a different answer on"
+                f" {numbered(differ)}. Nobody is proven wrong, so no score changes.")
+    return "All 5 are right and the Answer Checker agreed. Code confirmed it."
+
+
 async def take_verdict(message):
-    """A worksheet fails on a wrong answer (code decides, from the saved worksheet) or when the
-    Checker says it does not match the lesson. Only a wrong key changes scores."""
+    """Code compares the key with its own sums and with the Checker's answers. A worksheet is
+    thrown away if the key is wrong, the Checker differs or it does not fit. Only a wrong key,
+    which code can prove, changes scores."""
     job_id, verdict = message["job"], json.loads(message["content"])
     job = get_job(job_id)
-    wrong = school.wrong_answers(**json.loads(job["worksheet"]))
-    matches = verdict["matches_lesson"]
-    if not wrong and matches:
-        note = "Code found that every answer is right."
-        if verdict["result"] != "pass":
-            note += (" The Answer Checker disagreed, but code worked out each sum again and the"
-                     " answers are right.")
-        with db.transaction(conn):
+    sheet = json.loads(job["worksheet"])
+    key, answers, fits = sheet["answer_key"], verdict["answers"], verdict["fits"]
+    wrong = school.wrong_answers(sheet["questions"], key)
+    differ = school.different_answers(key, answers)
+    sums = [{"id": q["id"], "sum": q["sum"], "right": school.solve(q["sum"]),
+             "key": key[str(q["id"])], "checker": answers[str(q["id"])]}
+            for q in sorted(sheet["questions"], key=lambda q: q["id"])]
+    found = {"wrong_ids": wrong, "differ_ids": differ, "fits": fits}
+    passed = not wrong and not differ and fits
+    with open_job(job_id):  # all or nothing: the log, scores and what happens next
+        db.log_event(conn, job_id, "code", "parent", {**found, "sums": sums},
+                     f"Code checked the answers: {what_code_found(sums, wrong, differ)}")
+        if passed:
             set_waiting(conn, job_id, "mayor:task")
-            db.log_event(conn, job_id, "code", "parent", verdict, note)
+        else:
+            throw_away(job, found)
+    if passed:
         balancer = team[job_id]["balancer"]
         await send("mayor", balancer["agent"], job_id, "task", week_task(job),
                    balancer["reason"])
-        return
-    with open_job(job_id):  # all or nothing: scores, the failed maker and what happens next
-        if wrong:
-            scores.wrong_key(conn, job["maker"], job["checker"], verdict["result"] == "pass",
-                             job_id)
-        tried = json.loads(job["tried_makers"] or "[]") + [job["maker"]]
-        conn.execute("UPDATE jobs SET worksheet = NULL, tried_makers = ? WHERE id = ?",
-                     (json.dumps(tried), job_id))
-        name = conn.execute("SELECT name FROM agents WHERE id = ?", (job["maker"],)).fetchone()[0]
-        if not wrong:
-            why = f"{name} sent questions that did not match the lesson"
-        elif matches:
-            why = f"{name} sent a wrong answer key"
-        else:
-            why = f"{name} sent a wrong answer key and questions that did not match the lesson"
-        failed = team.setdefault(job_id, {}).setdefault("failed", [])
-        failed.append(why)
-        found = ["the code check found a wrong answer"] if wrong else []
-        if not matches:
-            found.append("the Answer Checker says it does not match the lesson")
-        db.log_event(conn, job_id, "code", "parent",
-                     {"wrong_ids": wrong, "matches_lesson": matches},
-                     f"The worksheet was thrown away: {' and '.join(found)}."
-                     + ("" if wrong else " No score changes."))
-        if search.find(conn, "make-fraction-worksheet", "work", get_job(job_id)):
-            set_waiting(conn, job_id, "mayor:task")  # The Mayor hires another
-        else:
-            end_job(conn, job_id, "failed", f"No worksheet was delivered: {'; '.join(failed)}."
-                    " You can start a new job.")
+
+
+def throw_away(job, found):
+    """Drop this worksheet and have the Mayor hire another Maker. The caller holds open_job."""
+    job_id, wrong, differ, fits = job["id"], found["wrong_ids"], found["differ_ids"], found["fits"]
+    if wrong:
+        scores.wrong_key(conn, job["maker"], job["checker"], not differ, job_id)
+    tried = json.loads(job["tried_makers"] or "[]") + [job["maker"]]
+    conn.execute("UPDATE jobs SET worksheet = NULL, tried_makers = ? WHERE id = ?",
+                 (json.dumps(tried), job_id))
+    name = conn.execute("SELECT name FROM agents WHERE id = ?", (job["maker"],)).fetchone()[0]
+    why, seen = [], []
+    if wrong:
+        why.append("a wrong answer key")
+        seen.append("the code check found a wrong answer")
+    elif differ:
+        why.append("answers the Answer Checker did not agree with")
+        seen.append("the Answer Checker got a different answer")
+    if not fits:
+        why.append("questions that did not fit the lesson and grade")
+        seen.append("the Answer Checker says it does not fit the lesson and grade")
+    failed = team.setdefault(job_id, {}).setdefault("failed", [])
+    failed.append(f"{name} sent {' and '.join(why)}")
+    db.log_event(conn, job_id, "code", "parent", found,
+                 f"The worksheet was thrown away: {' and '.join(seen)}."
+                 + ("" if wrong else " No score changes."))
+    if search.find(conn, "make-math-worksheet", "work", get_job(job_id)):
+        set_waiting(conn, job_id, "mayor:task")  # The Mayor hires another
+    else:
+        end_job(conn, job_id, "failed", f"No worksheet was delivered: {'; '.join(failed)}."
+                " You can start a new job.")
 
 
 async def deliver(message):

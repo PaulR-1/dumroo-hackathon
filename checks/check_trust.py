@@ -45,8 +45,8 @@ def moved(before):
 
 def new_job(status="pack_review", maker="brightpage", checker="answer-checker",
             balancer="workload-balancer", waiting_for=None):
-    return change("INSERT INTO jobs (family, status, maker, checker, balancer, waiting_for)"
-                  " VALUES ('Santos', ?, ?, ?, ?, ?)", status, maker, checker, balancer,
+    return change("INSERT INTO jobs (family, goal, status, maker, checker, balancer,"
+                  " waiting_for) VALUES ('Your family', 'A goal', ?, ?, ?, ?, ?)", status, maker, checker, balancer,
                   waiting_for)
 
 
@@ -94,25 +94,28 @@ def decide(job, approve, refusal=None, code=app.PARENT_CODE):
         assert status == 403 and refusal in reply["refusal"], reply
 
 
-QUESTIONS = [{"id": n, "a": "1/2", "op": "+", "b": "1/3"} for n in range(1, 6)]
+QUESTIONS = [{"id": n, "words": "What is one half plus one third?", "sum": "1/2 + 1/3"}
+             for n in range(1, 6)]
 RIGHT = {str(n): "5/6" for n in range(1, 6)}
 WRONG = {**RIGHT, "2": "2/5"}  # answer 2 is wrong
+BLIND = [{"id": q["id"], "words": q["words"]} for q in QUESTIONS]
 
 
-def verdict(job, wrong_ids, key=RIGHT, result=None, matches=True):
-    """The Mayor's signed check task and the Checker's verdict, marked delivered as the worker
-    would."""
+def verdict(job, differs=(), key=RIGHT, checker=RIGHT, fits=True):
+    """A worksheet, the Mayor's check task and the Checker's verdict, all really signed and marked
+    delivered as the worker would. differs: the ids the Checker answers with 2."""
     def delivered(sender, receiver, kind, content):
         change("UPDATE jobs SET status = 'working', waiting_for = ? WHERE id = ?",
                f"{sender}:{kind}", job)
         reply = send(sender, receiver, job, kind, content)
         change("UPDATE messages SET status = 'done' WHERE id = ?", reply["id"])
 
-    delivered("mayor", "answer-checker", "task", {"kind": "check", "lesson": "Fractions",
-              "questions": QUESTIONS, "answer_key": key})
-    delivered("answer-checker", "mayor", "verdict",
-              {"result": result or ("fail" if wrong_ids else "pass"), "wrong_ids": wrong_ids,
-               "matches_lesson": matches})
+    delivered("brightpage", "mayor", "work",
+              {"kind": "worksheet", "questions": QUESTIONS, "answer_key": key})
+    delivered("mayor", "answer-checker", "task",
+              {"kind": "check", "lesson": "Sums", "grade": "4", "questions": BLIND})
+    answers = {**checker, **{str(n): "2" for n in differs}}
+    delivered("answer-checker", "mayor", "verdict", {"answers": answers, "fits": fits})
     change("UPDATE jobs SET status = 'pack_review' WHERE id = ?", job)
 
 
@@ -213,7 +216,7 @@ for _ in range(10):
 print(f"PASS two decisions sent at the same moment pay once ({paid} rounds)")
 
 job = new_job()
-verdict(job, [2])  # it called answer 2 wrong, but the key passed the code check
+verdict(job, [2])  # it answered 2 differently, but the key passed the code check
 before = all_scores()
 decide(job, True)
 assert moved(before) == {"brightpage": 10, "workload-balancer": 10}, moved(before)
@@ -232,31 +235,30 @@ def checker_pay(*verdicts):
     return moved(before).get("answer-checker", 0)
 
 
-clean = {"wrong_ids": []}
-assert checker_pay({"wrong_ids": [2], "key": WRONG}, clean) == 10
-assert checker_pay({"wrong_ids": [], "key": WRONG, "result": "fail"}, clean) == 10
-assert checker_pay({"wrong_ids": [], "result": "fail", "matches": False}, clean) == 10
-print("PASS a Checker that rightly failed the first worksheet is still paid")
-assert checker_pay({"wrong_ids": [3], "matches": False}, clean) == 0
-assert checker_pay({"wrong_ids": [2, 4], "key": WRONG}, clean) == 0
-assert checker_pay({"wrong_ids": [], "result": "fail"}, clean) == 0
-print("PASS an earlier verdict that called right answers wrong means no pay, even when the newest"
-      " one is clean")
+clean = {}
+assert checker_pay({"differs": [2], "key": WRONG}, clean) == 10  # it was right and the key wrong
+assert checker_pay({"key": WRONG}, clean) == 10  # it was right about the good four
+assert checker_pay({"fits": False}, clean) == 10  # "does not fit" alone costs nothing
+print("PASS a Checker whose answers code bears out is still paid")
+assert checker_pay({"differs": [3]}, clean) == 0
+assert checker_pay({"differs": [4], "key": WRONG}, clean) == 0
+assert checker_pay({"checker": {**RIGHT, "1": "?"}}, clean) == 0
+print("PASS an earlier worksheet where it answered a right question differently, or \"?\", means"
+      " no pay, even when the newest verdict is clean")
 
 # Refused fakes are saved in the log, but they are not verdicts or tasks.
 change("UPDATE agents SET score = 70 WHERE id = 'answer-checker'")
 job = new_job()
 verdict(job, [])
 for sender, receiver, kind, content in (
-        ("answer-checker", "mayor", "verdict",
-         {"result": "fail", "wrong_ids": [1], "matches_lesson": True}),
-        ("mayor", "answer-checker", "task", {"kind": "check", "lesson": "Fractions",
-                                                 "questions": QUESTIONS, "answer_key": WRONG})):
+        ("answer-checker", "mayor", "verdict", {"answers": {**RIGHT, "1": "2"}, "fits": True}),
+        ("brightpage", "mayor", "work",
+         {"kind": "worksheet", "questions": QUESTIONS, "answer_key": WRONG})):
     send(sender, receiver, job, kind, content, key=signing.new_key(), refusal="unknown sender")
 before = all_scores()
 decide(job, True)
 assert moved(before)["answer-checker"] == 10
-print("PASS refused verdicts and tasks don't count")
+print("PASS refused verdicts and worksheets don't count")
 
 # ---- Bounds and the Mayor ----
 change("UPDATE agents SET score = 100 WHERE id = 'answer-checker'")

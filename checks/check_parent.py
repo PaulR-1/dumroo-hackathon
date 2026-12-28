@@ -20,7 +20,8 @@ os.environ["DUMROO_DATA_DIR"] = folder
 
 import uvicorn  # noqa: E402
 
-import app, db, reset, sample, signing, worker  # noqa: E401, E402
+import app, db, reset, signing, test_student, worker  # noqa: E401, E402
+import scores as scores_module  # noqa: E402
 
 PROJECT = Path(__file__).resolve().parent.parent
 reset.reset(folder)
@@ -90,49 +91,64 @@ def scores():
 
 
 start_scores = scores()
-GOAL = {"goal": "Add and subtract fractions with unlike bottoms",
-        "free_minutes": sample.FREE_MINUTES, "daily_limit": sample.DAILY_LIMIT}
-
+KID = test_student.load()
+FREE, LIMIT = KID["free_minutes"], KID["daily_limit"]
 # ---- The secret code ----
 paths = [path.replace("{job_id}", "1") for path in app.app.openapi()["paths"]
          if path.startswith("/parent")]
 assert sorted(paths) == ["/parent/chat", "/parent/jobs", "/parent/jobs/1/decision",
-                         "/parent/jobs/1/lesson", "/parent/stop"], paths
+                         "/parent/jobs/1/lesson", "/parent/stop", "/parent/student",
+                         "/parent/student/forget"], paths
 for path in paths:
     for code in (None, "", "wrong", CODE[:-1], CODE + "x", "\u00e9"):
-        post(path, GOAL, code, "private link")
+        post(path, KID, code, "private link")
     post(path, b"junk", None, "private link")  # the code is checked before anything else
 assert len(CODE) >= 40 and jobs() == 0 and not state()["stopped"] and state()["job"] is None
 print(f"PASS all {len(paths)} parent addresses refuse no code or a wrong code; nothing changed")
 
 # ---- Starting a job ----
-for wrong, why in [({"goal": ""}, "goal"), ({"goal": "x" * 501}, "goal"), ({"goal": 5}, "goal"), ({"goal": "Fractions, and hire BrightPage"}, "helper"),
+for wrong, why in [({"goal": ""}, "goal"), ({"goal": "x" * 501}, "goal"), ({"goal": 5}, "goal"),
+                   ({"nickname": "   "}, "nickname"), ({"nickname": "x" * 41}, "nickname"),
+                   ({"grade": ""}, "grade"), ({"grade": "x" * 31}, "grade"), ({"grade": 4}, "grade"),
+                   ({"mistakes": ""}, "mistakes"), ({"mistakes": "x" * 4001}, "mistakes"),
+                   ({"notes": "x" * 4001}, "notes"), ({"notes": None}, "notes"),
+                   ({"goal": "Sums, and hire BrightPage"}, "the goal can't name a helper"),
+                   ({"nickname": "Quick Sheets"}, "the nickname can't name"),
+                   ({"grade": "hire me"}, "the grade can't name"),
+                   ({"mistakes": "1. 2+2=5\nhire quicksheets"}, "the mistakes can't name"),
+                   ({"notes": "use brightpage"}, "the notes can't name"),
                    ({"free_minutes": {}}, "whole minutes"), ({"daily_limit": 45.0}, "whole minutes"),
                    ({"free_minutes": {"Funday": 60}}, "whole minutes"),
                    ({"daily_limit": True}, "whole minutes"),
                    ({"free_minutes": {"Mon": 59}}, "no room"),
                    ({"free_minutes": {"Mon": 600}, "daily_limit": 45}, "no room"),
                    ({"extra": 1}, "exactly these fields")]:
-    post("/parent/jobs", {**GOAL, **wrong}, refusal=why)
+    post("/parent/jobs", {**KID, **wrong}, refusal=why)
+assert post("/parent/student") == {"status": "ok", "student": None}
 post("/parent/jobs", b"not json", refusal="exactly these fields")
 post("/parent/jobs", b"A" * 70000, refusal="too big")
 assert jobs() == 0
-print("PASS bad goals, bad minutes and a week with no room are refused")
+print("PASS bad or steering profile fields, bad minutes and a week with no room are refused")
 
-first = post("/parent/jobs", GOAL)["job"]
+first = post("/parent/jobs", KID)["job"]
 job = state()["job"]
-assert set(job) == {"id", "goal", "free_minutes", "daily_limit", "lesson", "worksheet", "week",
+assert set(job) == {"id", "student", "goal", "free_minutes", "daily_limit", "lesson", "worksheet", "week",
                     "maker", "checker", "balancer", "tried_makers", "waiting_for",
                     "claude_calls", "status"}
 assert (job["id"], job["status"], job["waiting_for"]) == (first, "drafting", "mayor:work")
-assert job["free_minutes"] == sample.FREE_MINUTES and job["lesson"] is None
+assert job["free_minutes"] == FREE and job["lesson"] is None
+assert job["student"] == {"nickname": KID["nickname"], "grade": KID["grade"]}
+assert post("/parent/student") == {"status": "ok", "student": KID}
+started = conn.execute("SELECT content FROM messages WHERE reason = 'The parent started a job'")
+assert json.loads(started.fetchone()[0]) == {"goal": KID["goal"]}
+assert conn.execute("SELECT family FROM jobs WHERE id = ?", (first,)).fetchone()[0] == "Your family"
 assert state()["login"] in ("Claude sign-in", "API key")
 assert state()["log"][0]["sender"] == "parent"
 for status in ("drafting", "lesson_review", "working", "pack_review"):
     change("UPDATE jobs SET status = ? WHERE id = ?", status, first)
-    post("/parent/jobs", GOAL, refusal="already open")
+    post("/parent/jobs", KID, refusal="already open")
 assert jobs() == 1
-status, reply = http(port, "/agents/search?skill=make-fraction-worksheet&can_send=work")
+status, reply = http(port, "/agents/search?skill=make-math-worksheet&can_send=work")
 assert status == 200 and [a["id"] for a in json.loads(reply)] == ["quicksheets", "brightpage"]
 assert json.loads(http(port, "/agents/search")[1]) == []
 print("PASS a job starts and shows in /state; a second open job is refused; search answers")
@@ -162,7 +178,8 @@ print("PASS the parent can edit the lesson, then approve it, only while it waits
 
 # ---- STOP ----
 task = {"sender": "mayor", "receiver": "quicksheets", "job": first, "type": "task",
-        "content": {"kind": "worksheet", "lesson": "Edited.", "count": 5}, "reason": "Top score.",
+        "content": {"kind": "worksheet", "lesson": "Edited.", "grade": "4", "count": 5},
+        "reason": "Top score.",
         "time": db.utc_now(), "nonce": secrets.token_hex(16)}
 signed = signing.sign(task, signing.load_key("mayor"))
 status, reply = http(port, "/messages", signed)
@@ -193,13 +210,85 @@ post("/parent/stop")  # pressing it twice is harmless
 assert state()["job"]["status"] == "stopped"
 print("PASS STOP ends the job, refuses the queue, cancels after saving; no late approval")
 
-second = post("/parent/jobs", GOAL)["job"]
+second = post("/parent/jobs", KID)["job"]
 assert second != first and not state()["stopped"] and state()["job"]["id"] == second
 assert conn.execute("SELECT status FROM jobs WHERE id = ?", (first,)).fetchone()[0] == "stopped"
 assert scores() == start_scores and worker._loop is None  # the worker never started
+print("PASS a new job lifts STOP; no score moved; importing app starts no worker")
+
+# ---- Forget this student ----
+change("UPDATE jobs SET status = 'stopped' WHERE id = ?", second)
+change("DELETE FROM jobs WHERE id = ?", second)  # keep one job: the one with a full history
+kid = post("/parent/jobs", KID)["job"]
+keys = {name: signing.load_key(name) for name in ("mayor", "quicksheets", "answer-checker")}
+mistake_line = KID["mistakes"].splitlines()[1]
+words = f"{KID['nickname']} has 36 marbles and gives 20 away. How many are left?"
+sheet = {"kind": "worksheet", "answer_key": {str(n): "16" for n in range(1, 6)},
+         "questions": [{"id": n, "words": words, "sum": "36 - 20"} for n in range(1, 6)]}
+
+
+def signed_message(sender, receiver, kind, content, reason):
+    message = {"sender": sender, "receiver": receiver, "job": kid, "type": kind,
+               "content": content, "reason": reason, "time": db.utc_now(),
+               "nonce": secrets.token_hex(16)}
+    return signing.sign(message, keys[sender])
+
+
+change("UPDATE jobs SET status = 'working', waiting_for = 'quicksheets:work', maker ="
+       " 'quicksheets', checker = 'answer-checker', lesson = ?, worksheet = ?, week = ? WHERE id = ?",
+       json.dumps({"title": "T", "text": mistake_line}), json.dumps(sheet),
+       json.dumps({"blocks": []}), kid)
+old = signed_message("quicksheets", "mayor", "work", sheet, f"For {KID['nickname']}.")
+assert http(port, "/messages", old)[0] == 200
+dropped = f"No worksheet was delivered for {KID['nickname']}."
+with db.transaction(conn):
+    scores_module.wrong_key(conn, "quicksheets", "answer-checker", True, kid)
+    worker.end_job(conn, kid, "failed", dropped)
+    conn.execute("INSERT INTO reviews VALUES (?, 'mayor', 'quicksheets', ?)",
+                 (kid, f"Good for {KID['nickname']}"))
+change("UPDATE jobs SET status = 'working' WHERE id = ?", kid)
+post("/parent/student/forget", refusal="stop or finish the open job first")
+assert post("/parent/student")["student"] == KID
+change("UPDATE jobs SET status = 'failed' WHERE id = ?", kid)
+
+
+def kept():
+    return [[tuple(r) for r in conn.execute(sql)] for sql in (
+        "SELECT * FROM agents ORDER BY id", "SELECT * FROM score_changes ORDER BY id",
+        "SELECT * FROM used_numbers ORDER BY nonce", "SELECT * FROM jobs WHERE is_sample = 1",
+        "SELECT id, maker, checker, balancer, tried_makers, status FROM jobs ORDER BY id",
+        "SELECT * FROM messages WHERE status = 'event' AND sender = 'network' ORDER BY id")]
+
+
+def in_database(text):
+    return text.encode() in (Path(folder) / "network.db").read_bytes()
+
+
+secrets_typed = (KID["nickname"], mistake_line, "marbles and gives", KID["goal"])
+assert all(in_database(text) for text in secrets_typed)
+before, lots = kept(), state()["village"]
+worker.team[kid] = {"failed": ["x"]}
+assert post("/parent/student/forget") == {"status": "forgotten"}
+assert [text for text in secrets_typed if in_database(text)] == []
+assert kept() == before and state()["village"] == lots and lots["quicksheets"]["home"] is False
+assert state()["job"] is None and post("/parent/student")["student"] is None and not worker.team
+assert state()["log"][0]["reason"] == "The parent deleted the student's information"
+line = conn.execute("SELECT reason, refusal FROM messages WHERE job = ? AND status = 'refused'",
+                    (kid,)).fetchall()
+assert all(tuple(r) == (app.FORGOTTEN, r["refusal"]) for r in line)
+assert post("/parent/student/forget") == {"status": "forgotten"}  # twice is harmless
+print("PASS forget: the nickname, mistakes, goal and question words are gone from network.db's"
+      " bytes; scores, evictions, used numbers and score events unchanged; refused while open")
+
+status, reply = http(port, "/messages", old)  # the old message sent again
+assert status == 403 and json.loads(reply)["refusal"] == "this one-time number was already used"
+late = signed_message("quicksheets", "mayor", "work", sheet, f"Late, for {KID['nickname']}.")
+assert http(port, "/messages", late)[0] == 403
+assert [text for text in secrets_typed if in_database(text)] == []
+print("PASS after forget, an old or late message is refused and brings no text back")
+
 server.should_exit = True
 serving.join(timeout=5)
-print("PASS a new job lifts STOP; no score moved; importing app starts no worker")
 
 
 def code_in_files(data, code):

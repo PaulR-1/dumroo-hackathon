@@ -14,8 +14,8 @@ SWAPS = {
     "answer-checker": "Answer Checker", "workload-balancer": "Workload Balancer",
     "quicksheets": "QuickSheets", "brightpage": "BrightPage", "times-tables": "Times Tables",
     "number-checker": "Number Checker",
-    "make-fraction-worksheet": "making fraction worksheets", "check-fractions": "checking fractions",
-    "balance-week": "planning the week", "plan-fractions": "planning fraction lessons",
+    "make-math-worksheet": "making math worksheets", "check-math": "checking math",
+    "balance-week": "planning the week", "plan-math": "planning math lessons",
     "make-multiplication-worksheet": "making multiplication worksheets",
     "make-decimal-worksheet": "making decimal worksheets",
     "check-decimals-multiplication": "checking decimals and multiplication",
@@ -52,7 +52,7 @@ def _whole(words):  # any of these as a whole word; the longest first
 
 def facts(text):
     """What a change of words must never change: the numbers, fractions and names."""
-    names = [name for name in SWAPS.values() if name[0].isupper()] + ["Lia", "Mayor"]
+    names = [name for name in SWAPS.values() if name[0].isupper()] + ["Mayor"]
     return sorted(re.findall(r"\d+(?:[./]\d+)*", text)), sorted({n for n in names if n in text})
 
 
