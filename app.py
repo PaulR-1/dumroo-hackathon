@@ -5,10 +5,11 @@ import json
 import os
 import secrets
 import sys
+from pathlib import Path
 
 import uvicorn
 from fastapi import APIRouter, Depends, FastAPI, Header, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 import claude
@@ -25,6 +26,16 @@ SAMPLE_IDS = {agent[0] for agent in sample.AGENTS}
 OPEN = "('drafting', 'lesson_review', 'working', 'pack_review')"  # job statuses not finished
 # The parent's secret link (comments.md D2). In memory only: never save, log or return it.
 PARENT_CODE = secrets.token_urlsafe(32)
+PAGE = Path(__file__).with_name("page.html")
+# The page may run its own script and talk to us, and nothing else. It cannot be framed.
+PAGE_HEADERS = {
+    "Cache-Control": "no-store",
+    "Referrer-Policy": "no-referrer",
+    "X-Content-Type-Options": "nosniff",
+    "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline';"
+                               " style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none';"
+                               " form-action 'none'; frame-ancestors 'none'",
+}
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 # Stops a web page elsewhere from reaching us through its own domain name.
@@ -96,6 +107,11 @@ def newest_job(conn):
     stored_as_json = ("free_minutes", "lesson", "worksheet", "week", "tried_makers")
     return {name: json.loads(row[name]) if name in stored_as_json and row[name] else row[name]
             for name in row.keys()}
+
+
+@app.get("/")
+def get_page():
+    return HTMLResponse(PAGE.read_text(encoding="utf-8"), headers=PAGE_HEADERS)
 
 
 @app.get("/agents")

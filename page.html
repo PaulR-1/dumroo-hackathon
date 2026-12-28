@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Homeschool agent network</title>
+</head>
+<body>
+<h1>Homeschool agent network</h1>
+<p>Sample data: Lia, the Santos family, the other families, the agent owners and all past jobs are made up.</p>
+<p>Claude login in use: <strong id="login">checking</strong></p>
+<p>Network: <strong id="network">checking</strong> <button type="button" id="stop" data-action="stop" disabled>STOP</button></p>
+<div role="status">
+  <p id="no-code"></p>
+  <p id="connection"></p>
+  <p id="message"></p>
+</div>
+
+<h2>Start a job</h2>
+<p><label for="goal">Goal</label> <input id="goal" size="60" maxlength="500" value="Add and subtract fractions with unlike bottoms"></p>
+<fieldset>
+  <legend>Free minutes each day</legend>
+  <label for="free-Mon">Mon</label> <input id="free-Mon" type="number" min="0" max="1440" value="60">
+  <label for="free-Tue">Tue</label> <input id="free-Tue" type="number" min="0" max="1440" value="30">
+  <label for="free-Wed">Wed</label> <input id="free-Wed" type="number" min="0" max="1440" value="0">
+  <label for="free-Thu">Thu</label> <input id="free-Thu" type="number" min="0" max="1440" value="90">
+  <label for="free-Fri">Fri</label> <input id="free-Fri" type="number" min="0" max="1440" value="40">
+  <label for="free-Sat">Sat</label> <input id="free-Sat" type="number" min="0" max="1440" value="20">
+  <label for="free-Sun">Sun</label> <input id="free-Sun" type="number" min="0" max="1440" value="75">
+</fieldset>
+<p><label for="limit">Daily limit in minutes</label> <input id="limit" type="number" min="0" max="1440" value="45"></p>
+<p><button type="button" id="start" data-action="start" disabled>Start job</button></p>
+
+<h2>Current job</h2>
+<div id="job"></div>
+<h2>Lesson</h2>
+<div id="lesson"></div>
+<h2>Worksheet and week</h2>
+<div id="worksheet"></div>
+<div id="week"></div>
+<div id="pack"></div>
+<h2>Agents</h2>
+<div id="agents"></div>
+<h2>Activity log (newest first)</h2>
+<div id="log"></div>
+
+<script>
+"use strict";
+
+const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const STATUS_WORDS = {
+  drafting: "Principal is drafting the lesson",
+  lesson_review: "The lesson is waiting for your approval",
+  working: "The agents are working",
+  pack_review: "The pack is waiting for your decision",
+  approved: "Finished: you approved the pack",
+  rejected: "Finished: you rejected the pack",
+  failed: "Failed",
+  stopped: "Stopped"
+};
+
+let parentCode = "";       // from the private link; kept only here
+const busy = new Set();    // parent actions whose request is still running
+const drawn = {};          // what each section was last drawn from
+const logRows = new Map(); // message id -> the row already on the page
+
+// ---- Small helpers: text only ever goes in as plain text ----
+
+function byId(id) {
+  return document.getElementById(id);
+}
+
+function el(tag, text, ...children) {
+  const node = document.createElement(tag);
+  if (text !== undefined && text !== null) node.textContent = String(text);
+  node.append(...children);
+  return node;
+}
+
+function row(cells, tag = "td") {
+  return el("tr", null, ...cells.map(cell =>
+    cell instanceof Node ? el(tag, null, cell) : el(tag, cell)));
+}
+
+function table(headings, rows) {
+  const node = el("table", null, el("thead", null, row(headings, "th")),
+                  el("tbody", null, ...rows));
+  return node;
+}
+
+function paragraphs(text) {
+  return String(text ?? "").split("\n").filter(line => line).map(line => el("p", line));
+}
+
+// A message's content is JSON text. It may be missing, cut short or odd.
+function readContent(text) {
+  try {
+    const value = JSON.parse(text);
+    return value && typeof value === "object" ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function show(id, text) {
+  if (byId(id).textContent !== text) byId(id).textContent = text;
+}
+
+// Redraw a section only when its data changed, so typing is not lost.
+function redraw(id, data, build) {
+  const key = JSON.stringify(data);
+  if (drawn[id] === key) return;
+  try {
+    byId(id).replaceChildren(...build());
+    drawn[id] = key;
+  } catch {
+    byId(id).replaceChildren(el("p", "This part could not be shown."));
+    delete drawn[id];
+  }
+}
+
+// ---- The parent's private code and buttons ----
+
+function readCode() {
+  if (!location.hash.startsWith("#code=")) return;
+  parentCode = location.hash.slice("#code=".length).replace(/[^\w-]/g, "");
+  history.replaceState(null, "", location.pathname); // keep it off the screen
+  show("message", "");
+  updateButtons();
+}
+
+function updateButtons() {
+  for (const button of document.querySelectorAll("button[data-action]")) {
+    button.disabled = !parentCode || busy.has(button.dataset.action);
+  }
+  show("no-code", parentCode ? "" : "Open the private link printed in the terminal to use the "
+       + "buttons. Reloading this page loses the code, so open the link again after a reload.");
+}
+
+function parentButton(label, action, onClick) {
+  const button = el("button", label);
+  button.type = "button";
+  button.dataset.action = action;
+  button.addEventListener("click", onClick);
+  return button;
+}
+
+async function sendAsParent(action, path, body, done) {
+  if (!parentCode || busy.has(action)) return;
+  busy.add(action);
+  updateButtons();
+  show("message", "Sending...");
+  try {
+    const reply = await fetch(path, {
+      method: "POST",
+      headers: {"X-Parent-Code": parentCode},
+      body: body ? JSON.stringify(body) : undefined,
+      redirect: "error",
+      signal: AbortSignal.timeout(30000)
+    });
+    const answer = await reply.json();
+    show("message", reply.ok ? done : "Refused: " + (answer.refusal ?? reply.status));
+  } catch {
+    show("message", "No answer from the program. Check that it is running, then look at the log.");
+  } finally {
+    busy.delete(action);
+    updateButtons();
+  }
+}
+
+function startJob() {
+  const minutes = id => byId(id).value === "" ? null : Number(byId(id).value);
+  const free = Object.fromEntries(DAYS.map(day => [day, minutes("free-" + day)]));
+  const body = {goal: byId("goal").value, free_minutes: free, daily_limit: minutes("limit")};
+  sendAsParent("start", "/parent/jobs", body, "Job started.");
+}
+
+function stopNetwork() {
+  sendAsParent("stop", "/parent/stop", null, "STOP pressed.");
+}
+
+function sendLesson(jobId, text, approve) {
+  sendAsParent("lesson", `/parent/jobs/${jobId}/lesson`, {text, approve},
+               approve ? "Lesson approved." : "Changes saved.");
+}
+
+function decidePack(jobId, approve) {
+  sendAsParent("decision", `/parent/jobs/${jobId}/decision`, {approve},
+               approve ? "Pack approved." : "Pack rejected.");
+}
+
+// ---- Current job ----
+
+function nameOf(agents, id) {
+  const agent = agents.find(one => one.id === id);
+  return agent ? agent.name : id;
+}
+
+function waitingFor(job, agents) {
+  if (job.status === "lesson_review" || job.status === "pack_review") return "you";
+  if (!job.waiting_for) return "nobody";
+  const [id, step] = String(job.waiting_for).split(":");
+  return step === "accept" ? `${nameOf(agents, id)} to accept the task` : nameOf(agents, id);
+}
+
+// Code's own record of why the job ended.
+function whyEnded(job, log) {
+  const found = log.find(m => m.job === job.id && m.sender === "code" && m.status === "event"
+                              && readContent(m.content)?.status);
+  return found ? found.reason : "see the activity log";
+}
+
+function buildJob(job, agents, why) {
+  if (!job) return [el("p", "No job yet.")];
+  const failed = job.tried_makers ?? [];
+  const hired = (role, id) => {
+    const note = role === "Worksheet Maker" && failed.includes(id) ? " (failed)" : "";
+    return el("li", `${role}: ${id ? nameOf(agents, id) + note : "not hired yet"}`);
+  };
+  const lines = [
+    el("p", `Job number: ${job.id}`),
+    el("p", `Goal: ${job.goal}`),
+    el("p", `Status: ${STATUS_WORDS[job.status] ?? job.status}`),
+    el("p", `Waiting for: ${waitingFor(job, agents)}`),
+    el("p", `Claude calls: ${job.claude_calls}`),
+    el("p", "Hired:"),
+    el("ul", null, hired("Worksheet Maker", job.maker), hired("Answer Checker", job.checker),
+       hired("Workload Balancer", job.balancer)),
+    el("p", "Makers that failed: "
+       + (failed.map(id => nameOf(agents, id)).join(", ") || "none"))
+  ];
+  if (why) lines.push(el("p", `Why: ${why}`));
+  return lines;
+}
+
+// ---- Lesson, worksheet, week and pack ----
+
+function buildLesson(job) {
+  const lesson = job?.lesson;
+  if (!lesson) return [el("p", "No lesson yet.")];
+  const lines = [el("p", `Pattern in the mistakes: ${lesson.pattern}`), el("h3", lesson.title)];
+  if (job.status !== "lesson_review") return [...lines, ...paragraphs(lesson.text)];
+  const box = el("textarea");
+  box.id = "lesson-text";
+  box.rows = 20;
+  box.cols = 90;
+  box.value = lesson.text ?? "";
+  const label = el("label", "Lesson text (you can edit it)");
+  label.htmlFor = box.id;
+  return [...lines, el("p", null, label), box, el("p", null,
+    parentButton("Save changes", "lesson", () => sendLesson(job.id, box.value, false)), " ",
+    parentButton("Approve lesson", "lesson", () => sendLesson(job.id, box.value, true)))];
+}
+
+function buildWorksheet(sheet) {
+  if (!sheet) return [el("p", "No worksheet yet.")];
+  const rows = sheet.questions.map(q =>
+    row([q.id, `${q.a} ${q.op} ${q.b}`, sheet.answer_key[q.id]]));
+  return [el("h3", "Worksheet"), table(["Question", "Sum", "Answer key"], rows)];
+}
+
+function buildWeek(week) {
+  if (!week) return [el("p", "No week plan yet.")];
+  const rows = DAYS.map(day => {
+    const blocks = week.blocks.filter(block => block.day === day);
+    const text = blocks.map(block => `${block.item}: ${block.minutes} minutes`).join(", ");
+    return row([day, text || "nothing"]);
+  });
+  return [el("h3", "Week"), table(["Day", "Plan"], rows)];
+}
+
+// The pack summary: Principal's newest accepted "pack" message for this job.
+function packSummary(job, log) {
+  const found = log.find(m => m.job === job.id && m.sender === "principal" && m.type === "work"
+    && m.status !== "refused" && m.status !== "event" && readContent(m.content)?.kind === "pack");
+  return found ? readContent(found.content).summary : "not found in the log";
+}
+
+function buildPack(job, summary) {
+  if (job?.status !== "pack_review") return [];
+  return [el("h3", "Finished pack"), el("p", "Summary (put together by code):"), ...paragraphs(summary),
+    el("p", null,
+      parentButton("Approve pack", "decision", () => decidePack(job.id, true)), " ",
+      parentButton("Reject pack", "decision", () => decidePack(job.id, false)))];
+}
+
+// ---- Agents ----
+
+function buildAgents(agents) {
+  const rows = agents.map(agent => {
+    const runs = agent.status === "registered" ? "registered: cannot be hired" : agent.status;
+    const reviews = el("ul", null, ...agent.reviews.map(review =>
+      el("li", `job ${review.job}, by ${nameOf(agents, review.reviewer)}: ${review.text}`)));
+    return row([agent.name, agent.id, agent.skill, agent.owner, agent.can_send.join(", "),
+                agent.score, runs, agent.sample ?? "", reviews]);
+  });
+  return [table(["Name", "Id", "Skill", "Owner", "May send", "Score", "Runs?", "Label",
+                 "Reviews"], rows)];
+}
+
+// ---- Activity log ----
+
+function localTime(time) {
+  const date = new Date(time);
+  return time && !isNaN(date) ? date.toLocaleString() : time ?? "";
+}
+
+// On a refused message the sender is only a claim.
+function who(message) {
+  if (message.status !== "refused") return message.sender ?? "";
+  const claim = message.sender ? `claims to be "${message.sender}"` : "no sender given";
+  return message.proven_signer ? `${claim}, signed by ${message.proven_signer}`
+                               : `${claim}, signature unknown`;
+}
+
+function logRow(message, open) {
+  const content = readContent(message.content);
+  const kind = typeof content?.kind === "string" ? `: ${content.kind}` : "";
+  const details = el("details", null, el("summary", (message.type ?? "unreadable") + kind),
+    el("div", content ? JSON.stringify(content, null, 1) : message.content ?? "no content"));
+  details.open = open;
+  const result = message.status === "refused" ? `refused: ${message.refusal ?? ""}`
+                                              : message.status;
+  const job = message.job ? `job ${message.job}` : "";
+  return row([localTime(message.time), job, who(message), message.receiver ?? "", details,
+              message.reason ?? "", result]);
+}
+
+// Rows are reused, so a new message never closes one the parent opened.
+function drawLog(log) {
+  if (!byId("log").firstChild) {
+    byId("log").append(table(["Time", "Job", "Who", "To whom", "What", "Why", "Result"], []));
+  }
+  const body = byId("log").querySelector("tbody");
+  log.forEach((message, place) => {
+    const key = JSON.stringify(message);
+    let kept = logRows.get(message.id);
+    if (!kept || kept.key !== key) {
+      const open = kept?.node.querySelector("details")?.open ?? false;
+      let node;
+      try {
+        node = logRow(message, open);
+      } catch {
+        node = row(["", "", "", "", "This row could not be shown.", "", ""]);
+      }
+      kept?.node.remove();
+      kept = {key, node};
+      logRows.set(message.id, kept);
+    }
+    if (body.children[place] !== kept.node) {
+      body.insertBefore(kept.node, body.children[place] ?? null);
+    }
+  });
+  while (body.children.length > log.length) body.lastElementChild.remove();
+}
+
+// ---- Keeping the page up to date ----
+
+function draw(state, agents) {
+  const job = state.job;
+  const ended = job && (job.status === "failed" || job.status === "stopped");
+  const why = ended ? whyEnded(job, state.log) : "";
+  const summary = job?.status === "pack_review" ? packSummary(job, state.log) : "";
+  const names = agents.map(agent => [agent.id, agent.name]);
+
+  show("login", String(state.login));
+  show("network", state.stopped ? "stopped" : "running");
+  redraw("job", [job && [job.id, job.goal, job.status, job.waiting_for, job.claude_calls,
+                         job.maker, job.checker, job.balancer, job.tried_makers], names, why],
+         () => buildJob(job, agents, why));
+  redraw("lesson", job && [job.id, job.status, job.lesson], () => buildLesson(job));
+  redraw("worksheet", job?.worksheet ?? null, () => buildWorksheet(job?.worksheet));
+  redraw("week", job?.week ?? null, () => buildWeek(job?.week));
+  redraw("pack", job && [job.id, job.status, summary], () => buildPack(job, summary));
+  redraw("agents", agents, () => buildAgents(agents));
+  drawLog(state.log);
+  updateButtons();
+}
+
+async function getJson(path) {
+  const reply = await fetch(path, {signal: AbortSignal.timeout(10000)});
+  if (!reply.ok) throw new Error("bad reply");
+  return reply.json();
+}
+
+// The next round is only booked when this one is over, so requests never overlap.
+async function poll() {
+  try {
+    const state = await getJson("/state");
+    const agents = await getJson("/agents");
+    draw(state, agents);
+    show("connection", "");
+  } catch {
+    show("connection", "Cannot reach the program. What you see may be out of date. Trying again.");
+  }
+  setTimeout(poll, 1000);
+}
+
+byId("start").addEventListener("click", startJob);
+byId("stop").addEventListener("click", stopNetwork);
+window.addEventListener("hashchange", readCode);
+readCode();
+updateButtons();
+poll();
+</script>
+</body>
+</html>
