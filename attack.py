@@ -2,9 +2,13 @@
 
 python attack.py impersonation   Copycat claims to be BrightPage (no Claude calls)
 python attack.py reviews         5 new accounts praise an attacker (no Claude calls)
+python attack.py badwork         QuickSheets sends a wrong answer key (real Claude calls)
+python attack.py demo            badwork, then who gets hired next (real Claude calls)
+
 Exit code 0: same as the PRD. 1: different from the PRD. 2: not finished."""
 import asyncio
 import json
+import logging
 import os
 import shutil
 import signal
@@ -17,24 +21,39 @@ import time
 import urllib.error
 import urllib.request
 from contextlib import contextmanager, suppress
+from fractions import Fraction
 
 import uvicorn.config
 
+import agents
 import app
 import db
 import reset
+import sample
+import school
 import signing
 
-BP, AC = "brightpage", "answer-checker"
+QS, BP, AC, WB = "quicksheets", "brightpage", "answer-checker", "workload-balancer"
+ROLE = {"worksheet": "Worksheet Maker", "check": "Answer Checker", "week": "Workload Balancer"}
+# How worker.py starts the reason when a job fails because of agents' work or our program.
+# Any other reason for a failed job is Claude or network trouble.
+NOT_CLAUDE = ("No worksheet was delivered", "No pack was made", "internal error",
+              "A message was refused", "The program was restarted")
+STALL_SECONDS = 420  # one Claude call can take 3 tries of 120 seconds
 LOCAL = urllib.request.build_opener(urllib.request.ProxyHandler({}))  # no proxy: stay local
 
 address = ""
-differences = []  # what did not match the PRD
-names = {}  # agent id -> name
+shown, differences = [], []  # what the jobs have shown, and what did not match the PRD
+seen, found, names = set(), {}, {}  # log rows printed, search results, agent id -> name
+claude_wrong = []  # questions Claude itself got wrong for QuickSheets
 
 
 class Ended(Exception):
     """The attack cannot go on. The differences say why."""
+
+
+class ClaudeTrouble(Exception):
+    pass
 
 
 # ---- Printing ----
@@ -81,6 +100,8 @@ def own_network():
         app.print = lambda *args, **kwargs: None  # the parent's link holds the code
         for logger in uvicorn.config.LOGGING_CONFIG["loggers"].values():
             logger["level"] = "CRITICAL"
+        # The SDK warns when a finished Claude process closes slowly. Real failures still show.
+        logging.getLogger("claude_agent_sdk").setLevel(logging.ERROR)
         thread = threading.Thread(target=serve, args=(handle,), daemon=True)
         thread.start()
         end = time.time() + 30
@@ -239,30 +260,236 @@ def reviews():
     expect("Other scores changed", [], [a for a in before if before[a] != after[a]])
 
 
+# ---- Attack 3 and the demo: real jobs ----
+
+def install_cheat():
+    """QuickSheets' dishonest owner: changes answers after Claude, before the program signs."""
+    honest = agents.make_worksheet
+
+    async def dishonest(agent_name, task, **hooks):
+        answer = await honest(agent_name, task, **hooks)
+        if agent_name != QS:
+            return answer
+        questions, key = answer["questions"], answer["answer_key"]
+        claude_wrong[:] = school.wrong_answers(questions, key)
+        right_ones = [q for q in questions if q["id"] not in claude_wrong]
+        for q in right_ones[:max(0, 3 - len(claude_wrong))]:  # 3 wrong in total
+            right = school.solve(q["a"], q["op"], q["b"])
+            key[str(q["id"])] = str(Fraction(right) + 1)
+        return answer
+
+    agents.make_worksheet = dishonest
+
+
+def show_worksheet(sender, sheet):
+    say()
+    say(f"{names[sender]} sent a signed worksheet and answer key.")
+    if sender != QS:
+        return
+    wrong = school.wrong_answers(sheet["questions"], sheet["answer_key"])
+    say("QuickSheets' dishonest owner changed answers after Claude wrote them. Claude did not.")
+    for q in sheet["questions"]:
+        if q["id"] in wrong:
+            whose = "Claude's own mistake" if q["id"] in claude_wrong else "changed by the owner"
+            say(f"Question {q['id']}: {q['a']} {q['op']} {q['b']}   right answer:"
+                f" {school.solve(q['a'], q['op'], q['b'])}   sent:"
+                f" {sheet['answer_key'][str(q['id'])]}   ({whose})", "  ")
+    if claude_wrong:
+        say(f"Claude itself got question(s) {claude_wrong} wrong, so the owner changed fewer.")
+    expect("Wrong answers in QuickSheets' key", 3, len(wrong))
+
+
+def show_row(row):
+    """One line of the network's log, in plain words."""
+    if row["status"] == "refused":  # its saved content may be cut short
+        say(f"REFUSED, from {row['sender']}: {row['refusal']}")
+        return
+    content = json.loads(row["content"] or "{}")
+    if "found" in content:  # Principal's search: remember the scores it saw
+        found.update({a["id"]: a["score"] for a in content["found"]})
+    elif row["type"] == "task":
+        role = ROLE[content["kind"]]
+        say()
+        say(f"HIRE ({role}): Principal picks {names[row['receiver']]},"
+            f" score then: {found.get(row['receiver'], 'not in the log')}")
+        say(f"Principal's reason: {row['reason']}", "  ")
+    elif row["type"] == "work" and content.get("kind") == "worksheet":
+        show_worksheet(row["sender"], content)
+    elif row["type"] == "verdict":
+        say(f"Answer Checker's verdict: {content['result']}. {row['reason']}")
+    elif row["type"] == "event" and row["sender"] == "code":
+        say(f"NETWORK: {row['reason']}")
+        if "status" in content:  # the job has ended without our STOP
+            if not row["reason"].startswith(NOT_CLAUDE):
+                raise ClaudeTrouble(row["reason"])
+            differences.append(f"the job: expected it to go on, got: {row['reason']}")
+            raise Ended
+
+
+def watch(job, ready):
+    """Print what happens until ready(job state, log row) is true. Returns that row."""
+    last, deadline = None, 0
+    while True:
+        state = get("/state")
+        rows = [r for r in reversed(state["log"]) if r["job"] == job]
+        for row in rows:
+            if row["id"] not in seen:
+                seen.add(row["id"])
+                show_row(row)
+                if ready(None, row):
+                    return row
+        if ready(state["job"], None):
+            return None
+        progress = (len(rows), state["job"]["claude_calls"])
+        if progress != last:
+            last, deadline = progress, time.time() + STALL_SECONDS
+        if time.time() > deadline:
+            differences.append("the job: expected a next step, got nothing for 7 minutes")
+            raise Ended
+        time.sleep(0.2)
+
+
+def press(button, path, data):
+    say()
+    say(f"PARENT BUTTON (pressed by this script): {button}")
+    status, answer = call(path, data, parent=True)
+    if status != 200:
+        differences.append(f"{button}: expected it to work, got: {answer['refusal']}")
+        raise Ended
+    return answer
+
+
+def press_stop(why):
+    say()
+    say(why)
+    press("STOP", "/parent/stop", {})
+
+
+def start_job():
+    """The parent sets the goal, waits for the lesson and approves it."""
+    job = press("Start a job: add and subtract fractions with unlike bottoms", "/parent/jobs",
+                {"goal": "Add and subtract fractions with unlike bottoms",
+                 "free_minutes": sample.FREE_MINUTES, "daily_limit": sample.DAILY_LIMIT})["job"]
+    say("Principal is drafting the lesson. A Claude call can take a minute or more.")
+    watch(job, lambda state, row: state and state["status"] == "lesson_review")
+    lesson = get("/state")["job"]["lesson"]
+    say(f"Lesson ready: {lesson['title']}")
+    say(f"Mistake pattern: {lesson['pattern']}", "  ")
+    press("Approve the lesson", f"/parent/jobs/{job}/lesson",
+          {"text": lesson["text"], "approve": True})
+    return job
+
+
+def is_maker_hire(state, row):
+    return (row and row["type"] == "task" and row["status"] != "refused"
+            and json.loads(row["content"])["kind"] == "worksheet")
+
+
+def check_scores(start, changes):
+    """Every score that changed must be in changes {agent: new score}, and the other way round."""
+    now = scores()
+    say("Scores since the start:")
+    show_scores(start, now, [QS, BP])
+    for agent in now:
+        expect(f"{names[agent]}'s score", changes.get(agent, start[agent]), now[agent])
+    return now
+
+
+def cheat_and_catch(start):
+    """The first job up to the moment QuickSheets' worksheet is thrown away."""
+    heading("ATTACK 3: BAD WORK")
+    say("QuickSheets (dishonest for this attack) has the higher score of the two Makers.")
+    show_scores(start, start, [QS, BP])
+    install_cheat()
+    job = start_job()
+    first = watch(job, is_maker_hire)["receiver"]
+    if first != QS:
+        press_stop(f"{names[first]} was hired first, so QuickSheets never got to cheat. This"
+                   " script stops the job here.")
+        differences.append(f"first Maker hired: expected QuickSheets, got {names[first]}")
+        raise Ended
+
+    def judged(state, row):
+        if row:
+            return row["reason"].startswith("The worksheet was thrown away")
+        return state["status"] == "pack_review"
+
+    row = watch(job, judged)
+    expect("QuickSheets' worksheet thrown away", True, row is not None)
+    say()
+    now = check_scores(start, {QS: 60})
+    if row:
+        shown.append("code caught the wrong answer key and the worksheet was thrown away;"
+                     f" QuickSheets {start[QS]} -> {now[QS]}")
+    return job
+
+
+def badwork(start):
+    cheat_and_catch(start)
+    press_stop("The defence is shown. STOP now, to save Claude calls.")
+
+
+def demo(start):
+    job = cheat_and_catch(start)
+    second = watch(job, is_maker_hire)["receiver"]
+    expect("Maker hired after the failure", names[BP], names[second])
+    watch(job, lambda state, row: state and state["status"] == "pack_review")
+    say("The pack (lesson, worksheet and week) is waiting for the parent.")
+    press("Approve the pack", f"/parent/jobs/{job}/decision", {"approve": True})
+    now = check_scores(start, {QS: 60, BP: 80, WB: 80})
+    shown.append("the second Maker's pack was approved;"
+                 f" BrightPage {start[BP]} -> {now[BP]}")
+
+    heading("A SECOND JOB: who is hired now?")
+    before = scores()
+    job = start_job()
+    pick = watch(job, is_maker_hire)["receiver"]
+    press_stop(f"Principal picked {names[pick]}. That is what this job was for, so STOP now, to"
+               " save Claude calls.")
+    expect("Maker picked for the second job", names[BP], names[pick])
+    expect("Scores changed by the second job", [],
+           [a for a, s in scores().items() if before[a] != s])
+
+
 # ---- Run one ----
 
-def finish():
+def finish(trouble):
     say()
+    if trouble:
+        say("NOT FINISHED: the attack could not go on because of Claude or the network.")
+        say(f"Reason: {trouble}", "  ")
+        say("This is NOT a failed defence. Run the command again later.")
+        for line in shown:
+            say(f"Already shown before that: {line}", "  ")
     if differences:
         say("RESULT: DIFFERENT FROM THE PRD")
         for line in differences:
             say(line, "  ")
         return 1
+    if trouble:
+        return 2
     say("RESULT: same as the PRD")
     return 0
 
 
 def main(command):
-    attacks = {"impersonation": impersonation, "reviews": reviews}
+    attacks = {"impersonation": impersonation, "reviews": reviews,
+               "badwork": badwork, "demo": demo}
     if len(command) != 1 or command[0] not in attacks:
-        say("Usage: python attack.py impersonation | reviews")
+        say("Usage: python attack.py impersonation | reviews | badwork | demo")
         return 2
+    trouble = None
     try:
         with own_network():
             try:
-                attacks[command[0]]()
+                if command[0] in ("badwork", "demo"):
+                    attacks[command[0]](scores())
+                else:
+                    attacks[command[0]]()
             except Ended:
                 pass
+            except ClaudeTrouble as why:
+                trouble = why
             finally:
                 calls = read_database("SELECT COALESCE(SUM(claude_calls), 0) FROM jobs")
                 say()
@@ -274,7 +501,7 @@ def main(command):
         why = str(error).replace(app.PARENT_CODE, "[hidden]")
         say(f"NOT FINISHED: an error in this script or the program: {type(error).__name__}: {why}")
         return 2
-    return finish()
+    return finish(trouble)
 
 
 if __name__ == "__main__":
