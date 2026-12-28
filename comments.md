@@ -187,8 +187,15 @@ Code can prove a fraction answer is right. It can't do that for reading or scien
 ### D24. The Mayor asks for everything it needs, so the demo is real
 - **Status:** the goal is accepted, Dec 28, 3:17 PM: Paul wants an actual working demo, where the Mayor, on opening, asks the user for the information it needs. Details are being settled one question at a time. Building starts after the D21 fixes are pushed.
 - **Planner's proposal:** the Mayor asks for (1) a nickname, never a real name, (2) grade or level, (3) what to learn, (4) what the student got wrong lately, (5) free time and daily limit. This replaces Lia's built-in quiz. The sample family stays as "try it with sample data", so judges can start at once. Fractions only for now.
-- **Open:** how the user gives the student's mistakes.
+- **Settled 3:23 PM, the student's mistakes:** paste or describe. The user pastes a quiz or describes the problem, and the Mayor works out the pattern.
 - **Searching online for answers** (Paul's idea): not for sums, because code calculates them exactly and at once. It could suit facts, such as history or science, with the source shown. That needs web search turned on for the Checker, which PRD.md rules out today (only our own tools), costs more, and lets text from strangers' websites in. Noted for later.
+
+### D25. From fractions to math up to grade 6, with real materials
+- **Status:** the goal is Paul's, Dec 28, 3:23 PM. Details are being settled with /grill-me, one question at a time. Nothing is built yet. He has not said yet what his rule-checking agent answered (D22).
+- **What Paul wants:** math in general up to grade 6. The Mayor also looks for materials online, or the user uploads materials. Logic or code helps the Mayor tell which materials are good to use. The agents then use that knowledge to make what is needed.
+- **Planner's proposal for checking without the internet:** Claude already knows grade 1 to 6 math, so the internet is not needed to teach it. Each question carries its sum in a strict form, and code calculates it exactly. For word problems the Checker solves the question from its words alone, without seeing the sum or the answer key, and code compares the results. Questions nobody can calculate, such as drawings or "explain why", are left out.
+- **Planner's concerns about online materials:** a page can be wrong, belong to someone else, or hide orders for the agent. PRD.md rules out web access today.
+- **Open:** what comes first tonight; who reads online pages, the Mayor or a separate Librarian agent; which sites; what counts as good material; which outputs.
 
 ## Good to know (end of phase 2)
 - **Not tested with real Claude yet:** a wrong answer key (the bad work attack will cover it), an off-topic worksheet, a second try at the week plan, and hitting the usage limit. Code-only checks cover the first three.
