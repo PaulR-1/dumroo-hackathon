@@ -100,14 +100,11 @@ Why things are the way they are. Read this before changing a decision or asking 
 - **Still Paul's alone:** recording the video, submitting, making the repository public or inviting judges, changing scope or trust rules, spending money.
 - **Consequences:** nothing waits for an answer. If something needs one of Paul's own steps, leave it ready and list it in PROGRESS.md under "For Paul when he is back".
 
-### D16. How the design is built
-- **Status:** proposed. The Planner chose these while Paul was going to be away; at 12:41 PM Paul said he will decide himself. Already done locally, not uploaded: Figma files in design/, the two fonts, and the Enter step in attack.py. The page itself was not started.
-- **Follow the Figma file, "The Neighborhood", closely.** It is a map with one house per agent owner. It looks different from the reference picture (no wobbly lines, cream page or paper grain), but it is detailed, has its own written rules, and keeps the picture's thick outlines, rounded boxes and playful feel. Mixing the two would weaken both. Everything from Figma is saved in design/.
-- **Fonts:** Grandstander and Poppins, as in Figma. Both are free under the SIL Open Font License. They were downloaded from Google's official font repository on GitHub, are kept in fonts/ with their licences, and are served by our own program, never from Google.
-- **Show only true things.** Where a Figma screen shows something the program doesn't know (family names in a score history, "Seen in questions...", a robot saying it did something), the page uses real data or leaves it out. Agent messages show the real reason, not Figma's sample wording.
-- **Missing screens** (rejected, failed, off-topic worksheet, other working steps, other agents' profiles) reuse the nearest Figma screen.
-- **Night mode** is included, because the design depends on it. **No phone version**, as Figma says.
-- **attack.py waits for Enter before closing** when a person runs it, so the page can show the blocked attack on video.
+### D16. The look: Figma's map and layout, drawn like Paul's picture
+- **Status:** accepted, Dec 28, 12:52 PM
+- **Decision:** Paul chose "Figma, hand-drawn": keep the map, layout and colors from his Figma file (saved in design/), but redo the outlines and labels like his reference picture (D13): thick, slightly wobbly dark lines and hand-lettered labels.
+- **Next:** the Planner makes a sample of one screen first; Paul approves the style before every screen is built.
+- **Still the Planner's proposals:** show only true data where Figma shows something the program doesn't know; missing screens reuse the nearest Figma screen; night mode included, no phone version; attack.py waits for Enter before closing (done, not uploaded); free fonts kept in fonts/ with their licences and served by our own program.
 
 ### D17. Paul is staying; back to the normal workflow
 - **Status:** accepted, Dec 28, 12:41 PM. Replaces D15.
