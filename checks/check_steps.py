@@ -27,6 +27,8 @@ async def no_claude(*args, **kwargs):
 
 
 claude.ask = no_claude
+# No one presses Setup in a check, so this process counts it as done. check_setup.py tests Setup.
+claude.ready = True
 KID = test_student.load()
 QUESTIONS = [{"id": n, "words": "What is one half plus one third?", "sum": "1/2 + 1/3"}
              for n in range(1, 6)]

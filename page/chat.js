@@ -332,7 +332,7 @@ function showDecisionCard(id, status) {
 
 // Reacts once to each new job or status.
 function syncChat() {
-  if (!parentCode || job === undefined) return;
+  if (!ready || !parentCode || job === undefined) return; // no questions before Setup
   const now = job ? `${job.id}:${job.status}` : "none";
   if (now === seenJob) return;
   const first = seenJob === null;

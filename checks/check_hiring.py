@@ -11,8 +11,10 @@ import time
 folder = tempfile.mkdtemp()
 os.environ["DUMROO_DATA_DIR"] = folder
 
-import agents, db, reset, search, test_student  # noqa: E401, E402
+import agents, claude, db, reset, search, test_student  # noqa: E401, E402
 
+# No one presses Setup in a check, so this process counts it as done. check_setup.py tests Setup.
+claude.ready = True
 GOAL = test_student.load()["goal"]
 NEEDS = ["maker", "checker", "balancer"]
 attempts = []

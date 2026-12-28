@@ -112,10 +112,11 @@ def job(status, waiting=None, number=10, **more):
             **more}
 
 
-def state(log, newest=None, homes=(), evicted=(), stopped=False):
+def state(log, newest=None, homes=(), evicted=(), stopped=False, ready=True):
     village = {agent: {"home": True, "job": 10} for agent in homes}
     village |= {agent: {"home": False, "job": 10} for agent in evicted}
-    return {"stopped": stopped, "job": newest, "village": village, "login": "Claude sign-in",
+    return {"stopped": stopped, "job": newest, "ready": ready, "village": village,
+            "login": "Claude sign-in",
             "log": log.lines()}
 
 
@@ -130,6 +131,25 @@ def shot(name, now, agents=None, **more):
 
 AGENTS = people()
 OPEN_HALL = "openView('house');"
+
+# ---- Setup: the first screen. The answers of /parent/setup are made up too. ----
+
+
+def setup_shot(name, found, plan=None, command="", **more):
+    shot(name, state(Log(), ready=False), setup={"status": "ok", "found": found, "plan": plan,
+                                                  "command": command, "ready": False}, **more)
+
+
+setup_shot("00-setup-account", "account", "Team")
+setup_shot("00-setup-account-night", "account", "Team", night=True)
+setup_shot("00-setup-key", "key")
+setup_shot("00-setup-none", "none", command=r".venv\Lib\site-packages\claude_agent_sdk\_bundled"
+           r"\claude.exe auth login")
+setup_shot("00-setup-missing", "missing")
+setup_shot("00-setup-failed", "account", "Team", test={"status": "failed", "reason": "The test call did"
+           " not work: the usage limit is reached. Wait until the limit resets, then try again."},
+           steps="byId('setup-card').querySelector('button[data-action=setup]').click();")
+setup_shot("00-setup-view-only", "account", view_only=True)
 
 # ---- One job, step by step. Each part adds to the same log. ----
 log = Log()

@@ -29,6 +29,7 @@ import uvicorn.config
 
 import agents
 import app
+import claude
 import db
 import reset
 import school
@@ -98,6 +99,9 @@ def own_network():
             probe.bind(("127.0.0.1", 0))
             port = probe.getsockname()[1]
         os.environ["DUMROO_PORT"] = str(port)
+        # An attack is run from the terminal with no one to press Setup, so this script's own
+        # process counts Setup as done. The real program has no switch like this.
+        claude.ready = True
         reset.reset(folder)
         address = f"http://127.0.0.1:{port}"
         app.print = lambda *args, **kwargs: None  # the parent's link holds the code

@@ -10,12 +10,14 @@ from pathlib import Path
 
 import uvicorn
 from fastapi import APIRouter, Depends, FastAPI, Header, Request
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 import chat
 import claude
 import db
+import pdf
+import reset
 import router
 import sample
 import school
@@ -106,7 +108,7 @@ def state(conn):
     # No nonce or signature: nobody needs them, and they could help replay a message.
     log = conn.execute("SELECT id, sender, receiver, job, type, content, reason, time, status,"
                        " proven_signer, refusal FROM messages ORDER BY id DESC LIMIT 200")
-    return {"stopped": router.is_stopped(conn), "job": newest_job(conn),
+    return {"stopped": router.is_stopped(conn), "job": newest_job(conn), "ready": claude.ready,
             "village": village(conn), "login": claude.login_type(), "log": [dict(row) for row in log.fetchall()]}
 
 
@@ -193,6 +195,12 @@ def read_fields(body, *names):
     return data
 
 
+def setup_done():
+    """Nothing that needs Claude may begin before the Setup page is finished."""
+    if not claude.ready:
+        raise router.Refused("finish Setup first")
+
+
 def open_job_exists(conn):
     return conn.execute(f"SELECT 1 FROM jobs WHERE is_sample = 0 AND status IN {OPEN}"
                         ).fetchone() is not None
@@ -200,6 +208,7 @@ def open_job_exists(conn):
 
 def start_job(conn, data):
     """data holds the 7 profile fields. They are also remembered for next time."""
+    setup_done()
     for name, limit in TEXTS.items():
         value = data[name]
         if not (name == "notes" and value == ""):
@@ -279,6 +288,8 @@ def stop_all(conn):
 
 
 def save_lesson(conn, job_id, data):
+    if data["approve"] is True:  # approving starts the helpers; editing does not
+        setup_done()
     if not router.is_text(data["text"], 8000) or type(data["approve"]) is not bool:
         raise router.Refused("text must be up to 8000 characters and approve true or false")
     with db.transaction(conn):
@@ -337,6 +348,19 @@ def decide_pack(conn, job_id, data):
     return {"status": status}
 
 
+def approved_pack(conn, job_id):
+    """What goes into the PDFs. Only a pack the parent approved, and has not forgotten, has any."""
+    job = conn.execute("SELECT * FROM jobs WHERE id = ? AND is_sample = 0 AND status = 'approved'"
+                       " AND goal IS NOT NULL",
+                       (job_id,)).fetchone() if router.is_int(job_id, 1, 2**31) else None
+    if job is None:
+        raise router.Refused("there is no approved pack to download")
+    student = json.loads(job["student"])
+    return {"nickname": student["nickname"], "grade": student["grade"], "goal": job["goal"],
+            "daily_limit": job["daily_limit"],
+            **{name: json.loads(job[name]) for name in ("lesson", "worksheet", "week", "free_minutes")}}
+
+
 def chat_facts(conn):
     """All the chat may know: no login type, keys, signatures or message content."""
     log = conn.execute("SELECT sender, receiver, job, type, reason, time, status, refusal"
@@ -352,6 +376,17 @@ def note_chat(conn, job_id):  # that the parent asked, never the words
 
 # Every address under /parent gets the code check from here.
 parent = APIRouter(prefix="/parent", dependencies=[Depends(parent_only)])
+
+
+@parent.post("/setup")
+def post_setup():
+    return {"status": "ok", **claude.find_account(), "ready": claude.ready}
+
+
+@parent.post("/setup/use")
+async def post_setup_use():
+    reason = await claude.try_account()
+    return {"status": "failed", "reason": reason} if reason else {"status": "ready"}
 
 
 @parent.post("/jobs")
@@ -384,9 +419,19 @@ def post_decision(job_id: int, body=Depends(read_body)):
     return run(decide_pack, job_id, read_fields(body, "approve"))
 
 
+@parent.post("/jobs/{job_id}/pdf/{kind}")
+def post_pdf(job_id: int, kind: str):
+    if kind not in pdf.KINDS:
+        raise router.Refused("there is no such PDF")
+    return Response(pdf.make(kind, run(approved_pack, job_id)), media_type="application/pdf",
+                    headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
+                             "Content-Disposition": f'attachment; filename="{kind}.pdf"'})
+
+
 # On the server's loop, so STOP can cancel it. The database work runs in threads.
 @parent.post("/chat")
 async def post_chat(body=Depends(read_body)):
+    setup_done()
     data = read_fields(body, "text", "asking")
     return await chat.answer(data["text"], data["asking"],
                              lambda: asyncio.to_thread(run, chat_facts),
@@ -397,6 +442,23 @@ app.include_router(parent)
 
 
 # ---- Start ----
+
+def prepare_data():
+    """On the first start, make the database and keys. An old database is never touched."""
+    conn = db.connect()
+    try:
+        # No table at all: a first start, or one that was cut off before anything was saved.
+        empty = conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table'").fetchone() is None
+        old = not empty and "student" not in [
+            row["name"] for row in conn.execute("PRAGMA table_info(jobs)")]
+    finally:
+        conn.close()
+    if old:
+        sys.exit("Your database is from the old version: run python reset.py once.")
+    if empty:
+        reset.reset(db.data_dir())
+        print("First start: made the program's database and keys.", flush=True)
+
 
 async def main():
     port = int(os.environ.get("DUMROO_PORT", "8000"))
@@ -420,12 +482,6 @@ async def main():
 
 
 if __name__ == "__main__":
-    if not (db.data_dir() / "network.db").exists():
-        sys.exit("No database yet: run python reset.py first")
-    conn = db.connect()
-    old = "student" not in [row["name"] for row in conn.execute("PRAGMA table_info(jobs)")]
-    conn.close()
-    if old:
-        sys.exit("Your database is from the old version: run python reset.py once.")
+    prepare_data()
     with contextlib.suppress(KeyboardInterrupt):
         asyncio.run(main())

@@ -5,6 +5,7 @@ const busy = new Set();    // parent actions whose request is still running
 const drawn = {};          // what each section was last drawn from
 let job;                   // the newest job from /state (undefined until the first answer)
 let story = null;          // the last readStory() result
+let ready = false;         // Setup is finished (state.ready)
 const place = {now: "map", tab: "work", agent: null}; // the screen the parent is on
 
 // ---- Small helpers: text only ever goes in as plain text ----
@@ -75,6 +76,7 @@ function readCode() {
   history.replaceState(null, "", location.pathname); // keep it off the screen
   show("message", "");
   updateButtons();
+  if (job !== undefined) drawSetup(); // the code may arrive after the first /state
   syncChat();
 }
 
@@ -229,12 +231,14 @@ function fitWindow() {
 
 function draw(state, agents) {
   job = state.job;
+  ready = state.ready === true;
   story = readStory(state, agents);
   show("login", `Using your ${state.login}`);
   byId("stop").hidden = !story.open;
   drawPlace();
   drawLesson(story); // on every screen: the chat can approve the text in the box from the map
   updateButtons();
+  drawSetup();
   syncChat();
 }
 

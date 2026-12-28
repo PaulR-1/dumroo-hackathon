@@ -21,6 +21,8 @@ import uvicorn  # noqa: E402
 import app, chat, claude, db, reset, sample, test_student, words  # noqa: E401, E402
 
 reset.reset(folder)
+# No one presses Setup in a check, so this process counts it as done. check_setup.py tests Setup.
+claude.ready = True
 student = test_student.load()
 conn = db.connect()
 CODE = app.PARENT_CODE

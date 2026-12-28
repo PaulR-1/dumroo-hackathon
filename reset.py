@@ -1,4 +1,5 @@
-"""python reset.py: fresh tables, new keys, sample data."""
+"""python reset.py: fresh tables, new keys, sample data. app.py does this by itself on the
+first start; run it to start over."""
 import os
 
 import db

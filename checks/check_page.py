@@ -103,7 +103,11 @@ forbidden = ["innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "
              "localStorage", "sessionStorage", "indexedDB", "cookie", "console.", "eval(",
              "new Function", ".href", ".src", "window.open", "DOMParser",
              "createContextualFragment"]
-used = [word for word in forbidden if word in PAGE]
+# The one link the page makes: a download of a PDF it already holds, never an address from data.
+download = "const url = URL.createObjectURL(await reply.blob());\n        const link = el(\"a\");\n        link.href = url;"
+assert PAGE.count(download) == 1
+own_links = PAGE.replace(download, "")
+used = [word for word in forbidden if word in own_links]
 used += re.findall(r"\.on[a-z]+\s*=", PAGE) + page.bad
 assert not used, used
 print("PASS page.html has no HTML-building, storage, console, inline handler or link calls")
@@ -111,11 +115,12 @@ print("PASS page.html has no HTML-building, storage, console, inline handler or 
 # The code is used in one request header, only for /parent/ addresses.
 assert PAGE.count('"X-Parent-Code": parentCode') == 1 and PAGE.count('redirect: "error"') == 1
 paths = re.findall(r"sendAsParent\(\"\w+\", [\"`]([^\"`]*)", PAGE)
-paths += re.findall(r"postAsParent\(\"([^\"]*)", PAGE)  # the chat calls the helper itself
-assert len(set(paths)) == len(paths) == 7, paths
+paths += re.findall(r"postAsParent\([\"`]([^\"`]*)", PAGE)  # chat, Setup and PDFs call it themselves
+assert len(set(paths)) == len(paths) == 10, paths
 assert all(path.startswith("/parent/") for path in paths), paths
-# No other way to post: the definition, sendAsParent, the chat and the remembered student; the other fetch only reads.
-assert PAGE.count("postAsParent(") == 4 and PAGE.count("fetch(") == 2 and PAGE.count('"POST"') == 1
+# No other way to post: the definition, sendAsParent, the chat, the remembered student, the two
+# Setup addresses and the PDF download; the other fetch only reads.
+assert PAGE.count("postAsParent(") == 7 and PAGE.count("fetch(") == 2 and PAGE.count('"POST"') == 1
 print("PASS the code goes only in X-Parent-Code, to /parent/ addresses, with no redirects")
 
 fields = {"nickname", "grade", "limit", *(f"free-{day}" for day in router.DAYS)}

@@ -24,7 +24,7 @@ os.environ["DUMROO_PORT"] = str(PORT)
 import uvicorn  # noqa: E402
 import uvicorn.config  # noqa: E402
 
-import app, db, reset, school, test_student, worker  # noqa: E401, E402
+import app, claude, db, reset, school, test_student, worker  # noqa: E401, E402
 
 LOCAL = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 STUDENT = test_student.load(sys.argv[2] if sys.argv[1:2] == ["--student"] else None)
@@ -229,6 +229,8 @@ async def main():
 
 sys.stdout.reconfigure(encoding="utf-8")
 reset.reset(folder)
+# No one presses Setup in a check, so this process counts it as done. check_setup.py tests Setup.
+claude.ready = True
 try:
     asyncio.run(main())
 finally:

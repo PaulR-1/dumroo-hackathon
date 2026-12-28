@@ -16,9 +16,11 @@ os.environ["DUMROO_DATA_DIR"] = folder
 
 import uvicorn  # noqa: E402
 
-import app, db, reset, scores, signing  # noqa: E401, E402
+import app, claude, db, reset, scores, signing  # noqa: E401, E402
 
 reset.reset(folder)
+# No one presses Setup in a check, so this process counts it as done. check_setup.py tests Setup.
+claude.ready = True
 conn = db.connect()
 keys = {row["id"]: signing.load_key(row["id"]) for row in conn.execute("SELECT id FROM agents")}
 

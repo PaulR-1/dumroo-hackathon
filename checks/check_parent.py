@@ -20,11 +20,13 @@ os.environ["DUMROO_DATA_DIR"] = folder
 
 import uvicorn  # noqa: E402
 
-import app, db, reset, signing, test_student, worker  # noqa: E401, E402
+import app, claude, db, reset, signing, test_student, worker  # noqa: E401, E402
 import scores as scores_module  # noqa: E402
 
 PROJECT = Path(__file__).resolve().parent.parent
 reset.reset(folder)
+# No one presses Setup in a check, so this process counts it as done. check_setup.py tests Setup.
+claude.ready = True
 conn = db.connect()
 CODE = app.PARENT_CODE
 
@@ -59,7 +61,15 @@ replies = []  # everything the server sent back, searched for the code at the en
 
 
 def post(path, data=None, code=CODE, refusal=None):
-    status, reply = http(port, path, data, code, "POST")
+    for attempt in range(3):
+        try:
+            status, reply = http(port, path, data, code, "POST")
+            break
+        except ConnectionError:
+            # Windows may drop the line when a request is refused before its body is read.
+            # A refusal changes nothing, so sending it again is safe.
+            if refusal is None or attempt == 2:
+                raise
     replies.append(reply)
     body = json.loads(reply)
     if refusal is None:
@@ -97,7 +107,8 @@ FREE, LIMIT = KID["free_minutes"], KID["daily_limit"]
 paths = [path.replace("{job_id}", "1") for path in app.app.openapi()["paths"]
          if path.startswith("/parent")]
 assert sorted(paths) == ["/parent/chat", "/parent/jobs", "/parent/jobs/1/decision",
-                         "/parent/jobs/1/lesson", "/parent/stop", "/parent/student",
+                         "/parent/jobs/1/lesson", "/parent/jobs/1/pdf/{kind}", "/parent/setup",
+                         "/parent/setup/use", "/parent/stop", "/parent/student",
                          "/parent/student/forget"], paths
 for path in paths:
     for code in (None, "", "wrong", CODE[:-1], CODE + "x", "\u00e9"):
@@ -302,7 +313,7 @@ print(f"PASS the code is in none of {len(replies)} replies and no file in the da
 real = tempfile.mkdtemp()
 env = {**os.environ, "DUMROO_DATA_DIR": real, "DUMROO_PORT": str(free_port()),
        "PYTHONUNBUFFERED": "1"}
-subprocess.run([sys.executable, "reset.py"], cwd=PROJECT, env=env, check=True, capture_output=True)
+# No reset.py first: the program makes its own data, and it starts with Setup not done.
 with tempfile.TemporaryFile("w+") as output:
     program = subprocess.Popen([sys.executable, "app.py"], cwd=PROJECT, env=env, stdout=output,
                                stderr=subprocess.STDOUT, text=True)
@@ -323,6 +334,7 @@ with tempfile.TemporaryFile("w+") as output:
                    http(at, "/parent/jobs/999/lesson", {"text": "x", "approve": True}, code, "POST"),
                    http(at, "/state")]
         assert [status for status, _ in replies] == [403, 200, 403, 403, 200], replies
+        assert "finish Setup first" in replies[3][1] and '"ready":false' in replies[4][1], replies
         assert not any(code in reply for _, reply in replies)
         time.sleep(0.5)
     finally:

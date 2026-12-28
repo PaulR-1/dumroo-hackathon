@@ -106,6 +106,8 @@
   padding: 5px 12px; margin-bottom: 7px; line-height: 1.15; }
 .scorerow b { font: 800 22px var(--title-font); white-space: nowrap; }
 .reason { overflow-wrap: anywhere; }
+#side-now > .card { flex: none; }
+.downloads { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 5px; }
 
 /* ---- Lesson ---- */
 #panel-lesson { display: grid; grid-template-columns: minmax(0, 1fr) 372px; gap: 22px; }

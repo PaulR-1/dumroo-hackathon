@@ -16,6 +16,8 @@ import uvicorn  # noqa: E402
 import app, claude, db, reset, worker  # noqa: E401, E402
 
 reset.reset(folder)
+# No one presses Setup in a check, so this process counts it as done. check_setup.py tests Setup.
+claude.ready = True
 conn = db.connect()
 started = time.time()
 SHEET = {"kind": "worksheet",

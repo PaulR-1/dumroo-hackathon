@@ -83,7 +83,7 @@
     <p class="box label" id="message" hidden></p>
   </div>
 
-  <section id="chat" class="box" aria-label="Chat with the Mayor">
+  <section id="chat" class="box" aria-label="Chat with the Mayor" hidden>
     <div id="chat-bar" tabindex="0" role="group" aria-label="Move the chat window: drag, or use the arrow keys">
       <span class="face" data-agent="mayor" aria-hidden="true"><!-- include art/face.svg --></span>
       <strong class="letters">Mayor</strong>
@@ -132,6 +132,11 @@
     </div>
   </section>
 
+  <!-- The first screen, in front of the map, until Claude is set up. setup.js fills it. -->
+  <section id="setup" aria-label="Setup" hidden>
+    <div id="setup-card" class="box" role="status"></div>
+  </section>
+
   <div id="paper" aria-hidden="true"></div>
 </div>
 
@@ -163,6 +168,7 @@
 <!-- include village.js -->
 <!-- include hall.js -->
 <!-- include chat.js -->
+<!-- include setup.js -->
 startPage();
 </script>
 </body>

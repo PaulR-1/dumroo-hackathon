@@ -1,7 +1,7 @@
 /* ---- village.css: the map ---- */
 
 /* isolation keeps everything on the map underneath the chat window */
-#map { isolation: isolate; overflow: hidden; }
+#map { isolation: isolate; overflow: clip; }
 
 /* The ground: grass, river, lake, roads and bridges. It never moves. */
 #ground, #ground > svg { position: absolute; inset: 0; width: 100%; height: 100%; }

@@ -1,9 +1,11 @@
 """python -m checks.check_router"""
+import contextlib
 import json
 import os
 import secrets
 import shutil
 import socket
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -12,6 +14,7 @@ import time
 import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 # Set first, so this can never touch the real data folder.
 folder = tempfile.mkdtemp()
@@ -424,15 +427,17 @@ serving.join(timeout=5)
 print("real HTTP: 200 queued, 403 refused, 70 KB refused and logged, profiles and log correct, "
       "bad Host 400, no /docs")
 
-empty = tempfile.mkdtemp()
+older = tempfile.mkdtemp()
+with contextlib.closing(sqlite3.connect(Path(older, "network.db"))) as made:
+    made.execute("CREATE TABLE jobs (id INTEGER PRIMARY KEY)")
 run = subprocess.run([sys.executable, "app.py"], capture_output=True, text=True, timeout=10,
                      cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                     env={**os.environ, "DUMROO_DATA_DIR": empty})
-assert run.returncode == 1 and "run python reset.py first" in run.stderr, run
-assert not os.listdir(empty)
-print("app.py without a database says to run reset.py and creates nothing")
+                     env={**os.environ, "DUMROO_DATA_DIR": older})
+assert run.returncode == 1 and "run python reset.py once" in run.stderr, run
+assert os.listdir(older) == ["network.db"]
+print("app.py with a database from the old version says to run reset.py and leaves it alone")
 
 conn.close()
 shutil.rmtree(folder)
-shutil.rmtree(empty)
+shutil.rmtree(older)
 print(f"PASS in {time.time() - started:.1f} s")

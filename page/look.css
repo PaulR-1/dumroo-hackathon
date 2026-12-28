@@ -97,9 +97,11 @@ p, li, dd, span, h2, h3 { overflow-wrap: anywhere; } /* strangers' names can be 
 .filters { position: absolute; width: 0; height: 0; }
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
   white-space: nowrap; }
+/* A hidden label is absolute. A scrolling box must hold its own, or the whole page grows. */
+:where(#chat-log, .scroll) { position: relative; }
 
 /* main.js scales this to the window */
-#app { position: relative; width: 1440px; height: 900px; overflow: hidden; transform-origin: 0 0; }
+#app { position: relative; width: 1440px; height: 900px; overflow: clip; transform-origin: 0 0; }
 #map, #hall, #profile, .backdrop { position: absolute; inset: 0; }
 #paper { position: absolute; inset: 0; pointer-events: none; opacity: .13; filter: url(#grain); }
 
@@ -216,6 +218,17 @@ input, textarea { background: var(--cream); border: 3px solid var(--line); borde
 #chat.shrunk { width: auto; min-width: 230px; padding-bottom: 8px; }
 #chat.shrunk #chat-bar { border-bottom: 0; border-radius: 13px; height: 44px; }
 #app[data-place="hall"] #chat:not(.moved) { top: 140px; bottom: auto; right: 50%; margin-right: -656px; }
+
+/* ---- Setup: in front of the map until Claude is set up ---- */
+#setup { position: absolute; inset: 0; z-index: 8; display: flex; align-items: center; justify-content: center;
+  background: rgb(23 16 46 / 45%); backdrop-filter: blur(5px); }
+#setup-card { width: 600px; display: flex; flex-direction: column; align-items: center; gap: 14px;
+  padding: 28px 36px 34px; text-align: center; font-size: 22px; --corner: 22px; }
+#setup-card .found { font: 800 26px/1.2 var(--title-font); }
+#setup-card .command { align-self: stretch; padding: 10px 14px; font: 17px/1.4 Consolas, monospace;
+  overflow-wrap: anywhere; user-select: all; --bg: var(--cream); }
+#setup-card .problem { padding: 8px 14px 10px; --bg: var(--cream); }
+#notices { z-index: 9; } /* "Copied" and "can't reach the program" show over Setup */
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

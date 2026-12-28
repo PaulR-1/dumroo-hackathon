@@ -137,3 +137,13 @@ In `/state`, `job` has `goal`, `student: {"nickname","grade"}`, `free_minutes` a
 | Right | differs, or says it does not fit | Thrown away, another Maker, no score change |
 
 **Forget this student** empties the `student` table and, in every job that is not a past job: the student, goal, times, lesson, worksheet and week, and the content, reason and signature of its messages. Kept: who worked on it, the job's result, every score and score change, refusals, proven signers and used one-time numbers. A signature is removed with the content it signed, because it could no longer be checked.
+
+## 10. PDFs and Setup (steps 3 and 4 of NEXT_PLAN.md)
+
+| Address (needs the private code) | Answer |
+| --- | --- |
+| `POST /parent/jobs/{id}/pdf/{kind}`, kind `lesson`, `worksheet`, `answer-key` or `week-plan` | the PDF; refused unless that job's pack is approved and not forgotten |
+| `POST /parent/setup`, no body | `{"status":"ok","found":"account" or "key" or "none" or "missing","plan":"Team" or null,"command":"...","ready":false}` |
+| `POST /parent/setup/use`, no body | `{"status":"ready"}` or `{"status":"failed","reason":"..."}` |
+
+`pdf.make(kind, pack)` builds each PDF in memory. `/state` has `ready`. `claude.ready` starts as False at every start, and only a passed test call sets it. Until then `claude.ask` refuses every call, and `app.py` refuses new jobs, lesson approvals and chat. `attack.py` and the checks set `claude.ready = True` inside their own process; the program has no switch, setting or address that does. Of `claude auth status` only `loggedIn` and `subscriptionType` are read, and the rest is dropped at once. On the first start `app.py` makes its own database and keys; an old one is never deleted.

@@ -53,13 +53,15 @@ class Fake(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def do_POST(self):  # the buttons do nothing here; only the remembered student is answered
+    def do_POST(self):  # the buttons do nothing here; only the student and Setup are answered
         self.rfile.read(int(self.headers.get("Content-Length", 0)))
-        known = self.path == "/parent/student"
-        self.send_response(200 if known else 403)
+        answers = {"/parent/student": {"status": "ok", "student": Fake.shot.get("student")},
+                   "/parent/setup": Fake.shot.get("setup"),
+                   "/parent/setup/use": Fake.shot.get("test")}
+        answer = answers.get(self.path)
+        self.send_response(200 if answer else 403)
         self.end_headers()
-        self.wfile.write(json.dumps({"status": "ok", "student": Fake.shot.get("student")} if known
-                                    else {"refusal": "these are only pictures"}).encode())
+        self.wfile.write(json.dumps(answer or {"refusal": "these are only pictures"}).encode())
 
     def log_message(self, *args):
         pass

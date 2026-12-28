@@ -345,6 +345,49 @@ const {startHall, drawHall, drawProfile, drawLesson} = (() => {
 
   const newJobButton = () => plainButton("Start a new job", openStartCard); // in the chat
 
+  // ---- Downloads: the PDFs of an approved pack ----
+
+  const PDFS = [["Lesson", "lesson"], ["Worksheet", "worksheet"], ["Answer key", "answer-key"],
+    ["Week plan", "week-plan"]];
+
+  // "kai-worksheet.pdf": only safe characters of the nickname go into the name.
+  function fileName(job, kind) {
+    const safe = String(job.student?.nickname ?? "").normalize("NFKD")
+      .replace(/[^A-Za-z0-9-]/g, "").replace(/^-+|-+$/g, "").toLowerCase();
+    return `${safe ? safe + "-" : ""}${kind}.pdf`;
+  }
+
+  // The private code goes in the header only, never in an address, so this can't be a plain link.
+  async function downloadPdf(job, kind) {
+    if (!parentCode || busy.has("pdf")) return;
+    busy.add("pdf");
+    updateButtons();
+    try {
+      const reply = await postAsParent(`/parent/jobs/${job.id}/pdf/${kind}`, null,
+        AbortSignal.timeout(30000));
+      if (reply.ok) {
+        const url = URL.createObjectURL(await reply.blob());
+        const link = el("a");
+        link.href = url; // our own copy of the file, never an address from data
+        link.download = fileName(job, kind);
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 10000); // after the browser has the file
+      } else {
+        notify(`That did not work: ${(await reply.json()).refusal ?? "error " + reply.status}.`, 15000);
+      }
+    } catch {
+      notify("The download did not work. Please check that the program is running.", 15000);
+    }
+    setTimeout(() => { busy.delete("pdf"); updateButtons(); }, 1000); // a double click gets one file
+  }
+
+  function downloadCard(job) {
+    return card("Download", "", box("div", "downloads", null, ...PDFS.map(([label, kind]) =>
+      parentButton(label, "pdf", () => downloadPdf(job, kind), "little"))));
+  }
+
   function sidePanel(story) {
     const job = story.job;
     const title = text => box("h2", "letters", text);
@@ -370,7 +413,7 @@ const {startHall, drawHall, drawProfile, drawLesson} = (() => {
       return [scroll(title("Good work moves scores"), el("p", "The work passed the checks, and you approved it."),
         scoreRows(story), ...nextTime(story),
         el("details", null, el("summary", "See the finished pack"), ...packCards(story))),
-        newJobButton()];
+        downloadCard(job), newJobButton()];
     }
     const heading = job.status === "rejected" ? "You rejected the pack"
       : job.status === "stopped" ? "This job was stopped" : "This job was not finished";
