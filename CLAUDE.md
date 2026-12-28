@@ -1,6 +1,6 @@
 # Dumroo hackathon
 
-**Current phase: 4 (Design), paused by Paul. Principal's chat window is built (CHAT_PLAN.md). Now: settle the Village concept with Paul (comments.md D19), one question at a time, before any design or building. See PROGRESS.md.**
+**Current phase: 4 (Design), paused by Paul. The Mayor's chat window is built (CHAT_PLAN.md). Now: settle the Village concept with Paul (comments.md D19), one question at a time, before any design or building. See PROGRESS.md.**
 
 PRD.md is the source of truth. See comments.md for decisions and why, PROGRESS.md for status and AI_LOG.md for the AI log.
 At the start of a session, read PRD.md, comments.md and PROGRESS.md.
@@ -13,7 +13,7 @@ Check the clock at the start of every phase and tell Paul how much time is left.
 
 ## Don't mix up the two teams
 - Build team (writes the code): Planner, tech-lead, design-lead, core-builder, agent-builder, attack-builder, page-builder. Defined in .claude/agents/.
-- Product agents (what we are building): Principal, two Worksheet Makers, Answer Checker, Workload Balancer.
+- Product agents (what we are building): The Mayor, two Worksheet Makers, Answer Checker, Workload Balancer.
 
 ## Phases, in order
 1. Plan: tech-lead writes TECH_PLAN.md; Paul approves.

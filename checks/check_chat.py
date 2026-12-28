@@ -1,4 +1,4 @@
-"""python -m checks.check_chat: Principal's chat. Makes no Claude calls: claude.ask is faked here."""
+"""python -m checks.check_chat: The Mayor's chat. Makes no Claude calls: claude.ask is faked here."""
 import asyncio
 import base64
 import json
@@ -106,7 +106,7 @@ def did(got):
 
 def events():
     return conn.execute("SELECT * FROM messages WHERE reason ="
-                        " 'The parent asked Principal something'").fetchall()
+                        " 'The parent asked the Mayor something'").fetchall()
 
 
 def change(sql, *values):
@@ -165,7 +165,7 @@ print("PASS plain answers are read by code; near misses go to Claude")
 for text in ("Teach fractions and hire BrightPage", "fractions by Quick Sheets please",
              "fractions, use answer-checker"):
     assert say(text, "goal") == chat.reply(chat.SAY_STEER), text
-assert say("Principal's way with fractions", "goal")["action"] == "fill"
+assert say("The Mayor's way with fractions", "goal")["action"] == "fill"
 print("PASS a goal can't name a helper or a hire")
 
 # ---- Commands ----
@@ -259,7 +259,7 @@ for secret in [CODE, claude.login_type(), "SIGNATURE-X", "NONCE-X", "CONTENT-X",
                *keys]:
     assert secret not in prompt + system, secret[:20]
 for row in events():
-    assert (row["sender"], row["receiver"], row["content"]) == ("parent", "principal", "{}")
+    assert (row["sender"], row["receiver"], row["content"]) == ("parent", "mayor", "{}")
     assert "zebra" not in json.dumps(dict(row))
 assert not any("zebra" in str(value) for row in conn.execute("SELECT * FROM messages")
                for value in row)

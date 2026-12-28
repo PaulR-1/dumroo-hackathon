@@ -7,7 +7,7 @@ from claude_agent_sdk import tool
 import claude
 import school
 
-PRINCIPAL, MAKER, CHECKER, BALANCER = "opus", "sonnet", "sonnet", "haiku"  # comments.md D7
+MAYOR, MAKER, CHECKER, BALANCER = "opus", "sonnet", "sonnet", "haiku"  # comments.md D7
 QUICK = 45  # seconds for hiring, checking and the week plan (comments.md D11)
 
 # ---- Answer formats. They match the router's, so a bad answer is retried, not refused later. ----
@@ -70,19 +70,19 @@ async def ask(prompt, role, schema, model, tools=(), **hooks):
     return await claude.ask(prompt, f"{role}\n\n{DATA_RULE}", schema, model, tools=tools, **hooks)
 
 
-# ---- Principal ----
+# ---- The Mayor ----
 
 async def draft_lesson(goal, quiz, **hooks):
     return await ask(
         "The parent's goal and the child's quiz results (student_answer is what the child wrote):\n"
         + data({"goal": goal, "quiz": quiz}),
-        "You are Principal, who plans a homeschool fraction lesson for a parent to approve."
+        "You are the Mayor, who plans a homeschool fraction lesson for a parent to approve."
         " Find the pattern in the child's mistakes, then write a short lesson for the child on the"
         " goal and that pattern. Plain text only (no Markdown or LaTeX), 150 to 250 words, with one"
         " or two worked examples. Check every sum: the maths must be correct."
         " pattern: the mistake pattern in one sentence. reason: one sentence telling the parent why"
         " you wrote this lesson.",
-        LESSON, PRINCIPAL, **hooks)
+        LESSON, MAYOR, **hooks)
 
 
 async def hire(goal, needs, search, **hooks):
@@ -102,13 +102,13 @@ async def hire(goal, needs, search, **hooks):
                        for role, (name, skill, permission) in ROLES.items() if role in needs)
     return await ask(
         "This family's job:\n" + data({"goal": goal}) + f"\n\nHire one agent for each role:\n{wanted}",
-        "You are Principal. You hire helper agents from a network for a homeschooling family."
+        "You are the Mayor. You hire helper agents from a network for a homeschooling family."
         " Use the search tool to see who is available, searching for every role in one call;"
         " only an agent it returns can be hired."
         f" {SCORES}\nFor each role, choose who you would trust with this family's job."
         " agent: the agent's id from the search. reason: one sentence telling the parent why.",
         obj(**{role: obj(agent=text(40), reason=SENTENCE) for role in needs}),
-        PRINCIPAL, tools=[find], timeout=QUICK, **hooks)
+        MAYOR, tools=[find], timeout=QUICK, **hooks)
 
 
 # ---- Worksheet Maker ----

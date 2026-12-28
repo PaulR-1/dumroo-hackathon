@@ -81,7 +81,7 @@ TASKS = {"worksheet": {"kind": "worksheet", "lesson": "Lesson.", "count": 5},
 
 
 def new_job(**columns):
-    columns = {"family": "Santos", "status": "working", "waiting_for": "principal:task", **columns}
+    columns = {"family": "Santos", "status": "working", "waiting_for": "mayor:task", **columns}
     return change(f"INSERT INTO jobs ({', '.join(columns)})"
                   f" VALUES ({', '.join('?' * len(columns))})", *columns.values())
 
@@ -89,11 +89,11 @@ def new_job(**columns):
 def hire(job, receiver, task, kind="task"):
     content = TASKS[task] if kind == "task" else {**TASKS[task], "problems": ["Mon is over"]}
     if kind == "redo":
-        change("UPDATE jobs SET waiting_for = 'principal:redo' WHERE id = ?", job)
-    message = {"sender": "principal", "receiver": receiver, "job": job, "type": kind,
+        change("UPDATE jobs SET waiting_for = 'mayor:redo' WHERE id = ?", job)
+    message = {"sender": "mayor", "receiver": receiver, "job": job, "type": kind,
                "content": content, "reason": "Best fit.", "time": db.utc_now(),
                "nonce": secrets.token_hex(16)}
-    return router.receive(conn, json.dumps(signing.sign(message, keys["principal"])).encode())
+    return router.receive(conn, json.dumps(signing.sign(message, keys["mayor"])).encode())
 
 
 def job_row(job):
@@ -107,7 +107,7 @@ def refused(job, receiver, task, why, kind="task"):
     after = dict(job_row(job))
     if kind == "redo":
         before["waiting_for"] = after["waiting_for"]
-    assert after == before, after  # nothing saved, still Principal's turn
+    assert after == before, after  # nothing saved, still the Mayor's turn
 
 
 def accepted(job, receiver, task, column, kind="task"):

@@ -7,7 +7,7 @@
 | `app.py`, `page.html` | Web addresses; plain page |
 | `router.py`, `signing.py` | Check, log and queue messages; signatures |
 | `worker.py`, `agents.py`, `claude.py` | Delivery and job steps; the five agents and their tools; the Claude call |
-| `chat.py` | Principal's chat window: plain reading, one guarded Claude call, no database (CHAT_PLAN.md) |
+| `chat.py` | The Mayor's chat window: plain reading, one guarded Claude call, no database (CHAT_PLAN.md) |
 | `school.py`, `search.py`, `scores.py` | Fraction and week checks; search; the only code that changes scores |
 | `db.py`, `sample.py`, `reset.py` | Tables; made-up data; `python reset.py` resets data and keys |
 | `attack.py`, `checks/`, `requirements.txt` | Attacks (fresh data, own folder); automatic checks; packages |
@@ -28,7 +28,7 @@
 ## 3. Messages
 
 ```json
-{"sender":"quicksheets","receiver":"principal","job":10,"type":"work","content":{},
+{"sender":"quicksheets","receiver":"mayor","job":10,"type":"work","content":{},
  "reason":"One sentence.","time":"2026-12-28T04:00:00Z","nonce":"random","signature":"base64"}
 ```
 
@@ -38,7 +38,7 @@
 | task to Checker | `{"kind":"check","lesson":"...","questions":[...],"answer_key":{...}}` |
 | task to Balancer | `{"kind":"week","lesson_minutes":30,"worksheet_minutes":30,"free_minutes":{"Mon":30},"daily_limit":45}` |
 | accept | `{"task":"nonce of the task"}` |
-| work, Principal | `{"kind":"lesson","pattern":"...","title":"...","text":"..."}` or `{"kind":"pack","summary":"..."}` |
+| work, the Mayor | `{"kind":"lesson","pattern":"...","title":"...","text":"..."}` or `{"kind":"pack","summary":"..."}` |
 | work, Maker | `{"kind":"worksheet","questions":[{"id":1,"a":"1/2","op":"+","b":"1/3"}],"answer_key":{"1":"5/6"}}` |
 | work, Balancer | `{"kind":"week","blocks":[{"day":"Mon","item":"lesson","minutes":30}]}` |
 | verdict | `{"result":"pass","wrong_ids":[],"matches_lesson":true}` |
@@ -53,7 +53,7 @@
 
 | Agent | May send | Tools and what it sees |
 | --- | --- | --- |
-| Principal | task, redo, work, review | Quiz results; `search` |
+| Mayor | task, redo, work, review | Quiz results; `search` |
 | Worksheet Makers | accept, work, review | Approved lesson |
 | Answer Checker | accept, verdict, review | Lesson and worksheet; `solve_fractions` |
 | Workload Balancer | accept, work, review | Free time and daily limit |
@@ -77,11 +77,11 @@ Only the agent in `waiting_for` may send the next job message. No task passes be
 
 ## 6. How a job runs
 
-Principal drafts the lesson (call 1); the parent approves it. Principal searches, then chooses its three helpers with a reason (call 2), logged in each task. **Code sets the limits:** it refuses agents that don't run, lack the skill or permission, or already failed this job, and a Checker with the Maker's owner. The Maker writes the worksheet (call 3). Code checks the key, and the Checker reviews it (call 4) without seeing the code's result. On a fail Principal hires another Maker; with none left, the job stops and the parent sees why. The Balancer plans the week (call 5), code checks it, and the parent decides on the pack. A new Maker adds 3 calls, a week redo 1.
+The Mayor drafts the lesson (call 1); the parent approves it. The Mayor searches, then chooses its three helpers with a reason (call 2), logged in each task. **Code sets the limits:** it refuses agents that don't run, lack the skill or permission, or already failed this job, and a Checker with the Maker's owner. The Maker writes the worksheet (call 3). Code checks the key, and the Checker reviews it (call 4) without seeing the code's result. On a fail the Mayor hires another Maker; with none left, the job stops and the parent sees why. The Balancer plans the week (call 5), code checks it, and the parent decides on the pack. A new Maker adds 3 calls, a week redo 1.
 
 **Scores** follow the PRD's trust rules: helpers lose 20 at once, and helpers whose work passed gain 10 when the parent approves the pack, once per job.
 
-**Claude calls** (Principal: Opus; Makers and Checker: Sonnet; Balancer: Haiku): 120-second limit for the lesson and worksheet, 45 for the rest; 2 retries, then the job fails with no score change. The page shows sign-in or API key.
+**Claude calls** (The Mayor: Opus; Makers and Checker: Sonnet; Balancer: Haiku): 120-second limit for the lesson and worksheet, 45 for the rest; 2 retries, then the job fails with no score change. The page shows sign-in or API key.
 
 ## 7. Logged-in attacker or no account?
 
@@ -103,7 +103,7 @@ Principal drafts the lesson (call 1); the parent approves it. Principal searches
 | 2 | core: `router, app` | Section 7 cases, reused number, wrong type: refused, logged |
 | 3a | agent: `worker` | A message is delivered once; nothing runs after STOP |
 | 3b | core: `search, school, app, router` | Ranking, answer, week, hire-limit checks pass; no code, no parent access |
-| 4a | agent: `agents, worker` | Principal hires, worksheet is checked; unlisted agent refused |
+| 4a | agent: `agents, worker` | The Mayor hires, worksheet is checked; unlisted agent refused |
 | 4b | core: `scores, router, app` | Every trust rule passes; a double approval pays once |
 | 5a | agent: `agents, worker` | Real job reaches pack_review with a valid week |
 | 5b | core: `page.html` | All buttons work from the secret link; sample data labeled |

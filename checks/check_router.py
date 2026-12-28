@@ -52,7 +52,7 @@ def stamp(seconds=0):
 
 
 def message(job, sender="brightpage", key=None, **changes):
-    body = {"sender": sender, "receiver": "principal", "job": job, "type": "work",
+    body = {"sender": sender, "receiver": "mayor", "job": job, "type": "work",
             "content": SHEET, "reason": "One sentence.", "time": stamp(),
             "nonce": secrets.token_hex(16), **changes}
     return signing.sign(body, key or keys[sender])
@@ -111,7 +111,7 @@ register({**account("fresh", other), "signature": account("x-y", stranger)["sign
          "refused", "signature")
 register(account("fresh", other, score=100), "refused", "exactly these fields")
 register(account("fresh", other, can_send=["work"]), "refused", "exactly these fields")
-register(account("principal", other), "refused", "id is not allowed")
+register(account("mayor", other), "refused", "id is not allowed")
 register(account("../../x", other), "refused", "id is not allowed")
 register(account("fresh", other, name="Brightpag\u0435"), "refused", "bad name")  # Cyrillic e
 register(account("fresh", other, public_key=signing.public_text(other)[:-2] + "!="), "refused",
@@ -147,7 +147,7 @@ edits = {"sender": "quicksheets", "receiver": "parent", "job": job + 1, "type": 
 for field, value in edits.items():
     send({**real, field: value}, "refused", "unknown sender")
     send({k: v for k, v in real.items() if k != field}, "refused", "9 fields")
-for name in router.find_agent(conn, "quicksheets")["id"], "principal", "copycat", "nobody":
+for name in router.find_agent(conn, "quicksheets")["id"], "mayor", "copycat", "nobody":
     send({**real, "sender": name}, "refused", "unknown sender")
 for changes in ({}, {"receiver": "brightpage"}, {"reason": "BrightPage did this"},
                 {"content": {"blame": "brightpage"}}):
@@ -212,18 +212,18 @@ lesson = {"kind": "lesson", "pattern": "p", "title": "t", "text": "x"}
 week = {"lesson_minutes": 30, "worksheet_minutes": 30, "free_minutes": {"Mon": 60},
         "daily_limit": 45}
 good = [
-    ("principal", "work", "parent", "drafting", lesson),
-    ("principal", "work", "parent", "working", {"kind": "pack", "summary": "s"}),
-    ("principal", "task", "brightpage", "working",
+    ("mayor", "work", "parent", "drafting", lesson),
+    ("mayor", "work", "parent", "working", {"kind": "pack", "summary": "s"}),
+    ("mayor", "task", "brightpage", "working",
      {"kind": "worksheet", "lesson": "x", "count": 5}),
-    ("principal", "task", "answer-checker", "working", {**SHEET, "kind": "check", "lesson": "x"}),
-    ("principal", "task", "workload-balancer", "working", {"kind": "week", **week}),
-    ("principal", "redo", "workload-balancer", "working",
+    ("mayor", "task", "answer-checker", "working", {**SHEET, "kind": "check", "lesson": "x"}),
+    ("mayor", "task", "workload-balancer", "working", {"kind": "week", **week}),
+    ("mayor", "redo", "workload-balancer", "working",
      {"kind": "week", **week, "problems": ["Wed is over"]}),
-    ("brightpage", "accept", "principal", "working", {"task": "a" * 32}),
-    ("answer-checker", "verdict", "principal", "working",
+    ("brightpage", "accept", "mayor", "working", {"task": "a" * 32}),
+    ("answer-checker", "verdict", "mayor", "working",
      {"result": "pass", "wrong_ids": [], "matches_lesson": True}),
-    ("workload-balancer", "work", "principal", "working",
+    ("workload-balancer", "work", "mayor", "working",
      {"kind": "week", "blocks": [{"day": "Mon", "item": "lesson", "minutes": 30}]}),
 ]
 for sender, kind, receiver, status, content in good:
@@ -232,8 +232,8 @@ for sender, kind, receiver, status, content in good:
         with db.transaction(conn):
             conn.execute("UPDATE jobs SET balancer = ? WHERE id = ?", (receiver, job))
     send(message(job, sender, type=kind, receiver=receiver, content=content), "queued", None, sender)
-send(message(new_job("principal:task"), "principal", type="task", receiver="number-checker",
-             content={**SHEET, "kind": "check", "lesson": "x"}), "refused", "receiver", "principal")
+send(message(new_job("mayor:task"), "mayor", type="task", receiver="number-checker",
+             content={**SHEET, "kind": "check", "lesson": "x"}), "refused", "receiver", "mayor")
 print("all 9 other message formats are queued; a task to a profile-only agent is refused")
 
 
@@ -324,7 +324,7 @@ def with_field(name, value_json):
 hostile = [
     b"", b"\xff\xfe\x00", b"not json", b"[]", b"null", b"5", b'"x"', b"{}",
     b"\xef\xbb\xbf" + text.encode(), text.encode("utf-16"),
-    text.replace("{", '{"sender": "principal", ', 1).encode(),
+    text.replace("{", '{"sender": "mayor", ', 1).encode(),
     with_field("content", '{"a": 1, "a": 2}'),
     b"[" * 30000, b'{"a":' * 10000,
     with_field("content", "[" * 30000 + "]" * 30000),

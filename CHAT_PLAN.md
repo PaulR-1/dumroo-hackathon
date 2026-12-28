@@ -1,10 +1,10 @@
-# Principal's chat window: plan (approved by Paul, Dec 28, 12:50 PM)
+# The Mayor's chat window: plan (approved by Paul, Dec 28, 12:50 PM)
 
-A floating window on every screen. Principal asks the start questions, answers questions and takes the parent around the page. Everything after the start works as before.
+A floating window on every screen. The Mayor asks the start questions, answers questions and takes the parent around the page. Everything after the start works as before.
 
 ## What the parent sees
 
-1. **Start:** Principal asks one question at a time: what should Lia learn, how much free time each day, the most minutes in one day. The parent types answers. Principal shows what it understood, and a choice card offers **Start job** or **Change something**.
+1. **Start:** the Mayor asks one question at a time: what should Lia learn, how much free time each day, the most minutes in one day. The parent types answers. The Mayor shows what it understood, and a choice card offers **Start job** or **Change something**.
 2. **While agents work:** the parent can ask "what's happening?" or "why QuickSheets?", or say "show the log", "open BrightPage's house", "back to the map", "night".
 3. **Decisions:** lesson and pack approval appear as choice cards. Click one, or use the arrow keys and Enter. Free text never decides anything. The normal page buttons stay.
 4. **Sending:** Enter or the arrow button. Shift+Enter makes a new line.
@@ -35,7 +35,7 @@ A floating window on every screen. Principal asks the start questions, answers q
 - `POST /parent/chat`, behind the same private code as the other parent addresses.
 - `chat.py`: the simple commands, the Claude call through `claude.py`, and the check on its answer: `{"reply": "...", "action": "none | open | theme | fill", "value": ...}`.
 - The page draws replies as plain text and runs only the listed actions.
-- The log notes that the parent asked Principal something, not the words.
+- The log notes that the parent asked the Mayor something, not the words.
 - The chat is not part of the agents' mailroom, so it can't send a task to any agent.
 
 ## Done when

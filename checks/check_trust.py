@@ -100,7 +100,7 @@ WRONG = {**RIGHT, "2": "2/5"}  # answer 2 is wrong
 
 
 def verdict(job, wrong_ids, key=RIGHT, result=None, matches=True):
-    """Principal's signed check task and the Checker's verdict, marked delivered as the worker
+    """The Mayor's signed check task and the Checker's verdict, marked delivered as the worker
     would."""
     def delivered(sender, receiver, kind, content):
         change("UPDATE jobs SET status = 'working', waiting_for = ? WHERE id = ?",
@@ -108,9 +108,9 @@ def verdict(job, wrong_ids, key=RIGHT, result=None, matches=True):
         reply = send(sender, receiver, job, kind, content)
         change("UPDATE messages SET status = 'done' WHERE id = ?", reply["id"])
 
-    delivered("principal", "answer-checker", "task", {"kind": "check", "lesson": "Fractions",
+    delivered("mayor", "answer-checker", "task", {"kind": "check", "lesson": "Fractions",
               "questions": QUESTIONS, "answer_key": key})
-    delivered("answer-checker", "principal", "verdict",
+    delivered("answer-checker", "mayor", "verdict",
               {"result": result or ("fail" if wrong_ids else "pass"), "wrong_ids": wrong_ids,
                "matches_lesson": matches})
     change("UPDATE jobs SET status = 'pack_review' WHERE id = ?", job)
@@ -248,9 +248,9 @@ change("UPDATE agents SET score = 70 WHERE id = 'answer-checker'")
 job = new_job()
 verdict(job, [])
 for sender, receiver, kind, content in (
-        ("answer-checker", "principal", "verdict",
+        ("answer-checker", "mayor", "verdict",
          {"result": "fail", "wrong_ids": [1], "matches_lesson": True}),
-        ("principal", "answer-checker", "task", {"kind": "check", "lesson": "Fractions",
+        ("mayor", "answer-checker", "task", {"kind": "check", "lesson": "Fractions",
                                                  "questions": QUESTIONS, "answer_key": WRONG})):
     send(sender, receiver, job, kind, content, key=signing.new_key(), refusal="unknown sender")
 before = all_scores()
@@ -258,7 +258,7 @@ decide(job, True)
 assert moved(before)["answer-checker"] == 10
 print("PASS refused verdicts and tasks don't count")
 
-# ---- Bounds and Principal ----
+# ---- Bounds and the Mayor ----
 change("UPDATE agents SET score = 100 WHERE id = 'answer-checker'")
 job = new_job()
 verdict(job, [])
@@ -266,20 +266,20 @@ decide(job, True)
 assert all_scores()["answer-checker"] == 100
 print("PASS approval can't push a score above 100")
 
-assert all_scores()["principal"] == 50
-rule(scores.passed_and_approved, "principal", None, None, None)
-send("brightpage", "principal", job, "work", {"kind": "pack", "summary": "s"},
-     key=keys["principal"], refusal="proven principal")
-assert all_scores()["principal"] == 50
-print("PASS Principal stays at 50 through approvals, rewards and even its own impersonation")
+assert all_scores()["mayor"] == 50
+rule(scores.passed_and_approved, "mayor", None, None, None)
+send("brightpage", "mayor", job, "work", {"kind": "pack", "summary": "s"},
+     key=keys["mayor"], refusal="proven mayor")
+assert all_scores()["mayor"] == 50
+print("PASS the Mayor stays at 50 through approvals, rewards and even its own impersonation")
 
 # ---- Impersonation ----
 before = all_scores()
-send("brightpage", "principal", job, "work", {"kind": "pack", "summary": "s"},
+send("brightpage", "mayor", job, "work", {"kind": "pack", "summary": "s"},
      key=signing.new_key(), refusal="unknown sender")
 assert moved(before) == {}
 for expected in (20, 0, 0):
-    send("brightpage", "principal", job, "work", {"kind": "pack", "summary": "s"},
+    send("brightpage", "mayor", job, "work", {"kind": "pack", "summary": "s"},
          key=keys["copycat"], refusal="proven copycat")
     assert all_scores()["copycat"] == expected
     assert moved(before) == {"copycat": expected - 50}
@@ -294,8 +294,8 @@ before = all_scores()
 long_text = "\U0001F600" * 500  # the longest allowed, in the widest characters
 saved = review("brightpage", "answer-checker", job, long_text)
 review("answer-checker", "brightpage", job)
-review("principal", "workload-balancer", job)
-review("workload-balancer", "principal", job)
+review("mayor", "workload-balancer", job)
+review("workload-balancer", "mayor", job)
 assert moved(before) == {}
 row = conn.execute("SELECT status, content FROM messages WHERE id = ?", (saved["id"],)).fetchone()
 assert row["status"] == "done" and json.loads(row["content"]) == {"text": long_text}
@@ -311,12 +311,12 @@ review("quicksheets", "brightpage", job, refusal="both agents")
 review("brightpage", "quicksheets", job, refusal="both agents")
 review("brightpage", "parent", job, refusal="both agents")
 review("brightpage", "brightpage", job, refusal="cannot review itself")
-review("principal", "brightpage", 1, refusal="both agents")  # job 1 is a sample job
+review("mayor", "brightpage", 1, refusal="both agents")  # job 1 is a sample job
 review("quicksheets", "answer-checker", 1)  # but its helpers can review each other
 for content in ({"text": ""}, {"text": "x" * 501}, {"text": 5}, {"text": "x", "score": 100}):
     send("answer-checker", "workload-balancer", job, "review", content, refusal="only text")
 review("answer-checker", "brightpage", 999999, refusal="only for approved")
-print("PASS refused: a duplicate, an unrelated agent, itself, Principal on a sample job, bad text")
+print("PASS refused: a duplicate, an unrelated agent, itself, the Mayor on a sample job, bad text")
 
 for number in range(5):
     fan = register(f"fan-{number}")

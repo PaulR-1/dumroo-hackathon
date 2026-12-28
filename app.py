@@ -27,7 +27,7 @@ SAMPLE_IDS = {agent[0] for agent in sample.AGENTS}
 OPEN = "('drafting', 'lesson_review', 'working', 'pack_review')"  # job statuses not finished
 # The parent's secret link (comments.md D2). In memory only: never save, log or return it.
 PARENT_CODE = secrets.token_urlsafe(32)
-CHAT_NOTE = "The parent asked Principal something"  # logged instead of the words
+CHAT_NOTE = "The parent asked the Mayor something"  # logged instead of the words
 PAGE = Path(__file__).with_name("page.html")
 # The page may run its own script and talk to us, and nothing else. It cannot be framed.
 PAGE_HEADERS = {
@@ -156,7 +156,7 @@ def start_job(conn, data):
     goal, free, limit = data["goal"], data["free_minutes"], data["daily_limit"]
     if not router.is_text(goal, 500):
         raise router.Refused("the goal must be text of up to 500 characters")
-    if chat.steers(goal, profiles(conn)):  # Principal hires, not the goal (comments.md D9)
+    if chat.steers(goal, profiles(conn)):  # The Mayor hires, not the goal (comments.md D9)
         raise router.Refused("the goal can't name a helper or say who to hire")
     if not (router.is_free_minutes(free) and router.is_minutes(limit)):
         raise router.Refused("free time and daily limit must be whole minutes for Mon to Sun")
@@ -166,10 +166,10 @@ def start_job(conn, data):
         if conn.execute(f"SELECT 1 FROM jobs WHERE is_sample = 0 AND status IN {OPEN}").fetchone():
             raise router.Refused("a job is already open")
         job = conn.execute("INSERT INTO jobs (family, goal, free_minutes, daily_limit, status,"
-                           " waiting_for) VALUES ('Santos', ?, ?, ?, 'drafting', 'principal:work')",
+                           " waiting_for) VALUES ('Santos', ?, ?, ?, 'drafting', 'mayor:work')",
                            (goal, json.dumps(free), limit)).lastrowid
         conn.execute("UPDATE network SET stopped = 0")  # a new job lifts STOP
-        db.log_event(conn, job, "parent", "principal", data, "The parent started a job")
+        db.log_event(conn, job, "parent", "mayor", data, "The parent started a job")
     return {"status": "started", "job": job}
 
 
@@ -196,10 +196,10 @@ def save_lesson(conn, job_id, data):
         lesson = {**json.loads(job["lesson"] or "{}"), "text": data["text"]}
         conn.execute("UPDATE jobs SET lesson = ? WHERE id = ?", (json.dumps(lesson), job_id))
         if data["approve"]:
-            conn.execute("UPDATE jobs SET status = 'working', waiting_for = 'principal:task'"
+            conn.execute("UPDATE jobs SET status = 'working', waiting_for = 'mayor:task'"
                          " WHERE id = ?", (job_id,))
         did = "approved" if data["approve"] else "edited"
-        db.log_event(conn, job_id, "parent", "principal", {"text": data["text"]},
+        db.log_event(conn, job_id, "parent", "mayor", {"text": data["text"]},
                      f"The parent {did} the lesson")
     return {"status": did}
 
@@ -235,7 +235,7 @@ def decide_pack(conn, job_id, data):
         status = "approved" if data["approve"] else "rejected"
         conn.execute("UPDATE jobs SET status = ?, waiting_for = NULL WHERE id = ?",
                      (status, job_id))
-        db.log_event(conn, job_id, "parent", "principal", data, f"The parent {status} the pack")
+        db.log_event(conn, job_id, "parent", "mayor", data, f"The parent {status} the pack")
         if data["approve"]:
             checker = job["checker"]
             if not checker_earned(conn, job):
@@ -256,7 +256,7 @@ def chat_facts(conn):
 
 def note_chat(conn, job_id):  # that the parent asked, never the words
     with db.transaction(conn):
-        db.log_event(conn, job_id, "parent", "principal", {}, CHAT_NOTE)
+        db.log_event(conn, job_id, "parent", "mayor", {}, CHAT_NOTE)
 
 
 # Every address under /parent gets the code check from here.

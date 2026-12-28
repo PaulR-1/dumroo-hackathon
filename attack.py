@@ -305,14 +305,14 @@ def show_row(row):
         say(f"REFUSED, from {row['sender']}: {row['refusal']}")
         return
     content = json.loads(row["content"] or "{}")
-    if "found" in content:  # Principal's search: remember the scores it saw
+    if "found" in content:  # The Mayor's search: remember the scores it saw
         found.update({a["id"]: a["score"] for a in content["found"]})
     elif row["type"] == "task":
         role = ROLE[content["kind"]]
         say()
-        say(f"HIRE ({role}): Principal picks {names[row['receiver']]},"
+        say(f"HIRE ({role}): The Mayor picks {names[row['receiver']]},"
             f" score then: {found.get(row['receiver'], 'not in the log')}")
-        say(f"Principal's reason: {row['reason']}", "  ")
+        say(f"The Mayor's reason: {row['reason']}", "  ")
     elif row["type"] == "work" and content.get("kind") == "worksheet":
         show_worksheet(row["sender"], content)
     elif row["type"] == "verdict":
@@ -370,7 +370,7 @@ def start_job():
     job = press("Start a job: add and subtract fractions with unlike bottoms", "/parent/jobs",
                 {"goal": "Add and subtract fractions with unlike bottoms",
                  "free_minutes": sample.FREE_MINUTES, "daily_limit": sample.DAILY_LIMIT})["job"]
-    say("Principal is drafting the lesson. A Claude call can take a minute or more.")
+    say("The Mayor is drafting the lesson. A Claude call can take a minute or more.")
     watch(job, lambda state, row: state and state["status"] == "lesson_review")
     lesson = get("/state")["job"]["lesson"]
     say(f"Lesson ready: {lesson['title']}")
@@ -444,7 +444,7 @@ def demo(start):
     before = scores()
     job = start_job()
     pick = watch(job, is_maker_hire)["receiver"]
-    press_stop(f"Principal picked {names[pick]}. That is what this job was for, so STOP now, to"
+    press_stop(f"The Mayor picked {names[pick]}. That is what this job was for, so STOP now, to"
                " save Claude calls.")
     expect("Maker picked for the second job", names[BP], names[pick])
     expect("Scores changed by the second job", [],

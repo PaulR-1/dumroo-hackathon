@@ -182,7 +182,7 @@ async def main():
             " the sums are right.") in log
     assert "The worksheet was thrown away: the code check found a wrong answer." in log
     assert not app.checker_earned(worker.conn, row)  # it failed a right key for nothing
-    assert "Principal searched for make-fraction-worksheet and found: BrightPage Worksheet Maker (70)" in log
+    assert "The Mayor searched for make-fraction-worksheet and found: BrightPage Worksheet Maker (70)" in log
     print("PASS a wrong key: Maker 80 to 60 and the passing Checker 100 to 80, once; the next hire"
           " can only be BrightPage; a right key with a 'fail' verdict passes and changes no score")
 
@@ -246,7 +246,7 @@ async def main():
         assert row["status"] == "failed" and row["maker"] is None, dict(row)
         assert reasons(job)[-1].startswith("A message was refused:"), reasons(job)[-1]
         assert not [s for s in seen if s[0] == "make"] and not changes(job)
-        print(f"PASS Principal naming {who} as Maker is refused, nobody is hired:", reasons(job)[-1])
+        print(f"PASS the Mayor naming {who} as Maker is refused, nobody is hired:", reasons(job)[-1])
     job, row = await run_job(keys={"quicksheets": WRONG}, verdicts=["fail"],
                              picks={"maker": "quicksheets"})  # the same failed Maker again
     assert row["status"] == "failed" and len([s for s in seen if s[0] == "make"]) == 1
@@ -256,7 +256,7 @@ async def main():
     worker.conn.close()
 
 
-def sent(job, kind, sender="principal"):
+def sent(job, kind, sender="mayor"):
     """(receiver, content, reason) of every delivered message of one type."""
     found = rows("SELECT receiver, content, reason FROM messages WHERE job = ? AND type = ?"
                  " AND sender = ? AND status = 'done' ORDER BY id", job, kind, sender)

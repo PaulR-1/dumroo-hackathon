@@ -65,7 +65,7 @@ A homeschool is a school with one teacher. The parent knows what to teach, but a
 
 | Agent | Job | Allowed to |
 | --- | --- | --- |
-| Principal | Reads the quiz results, drafts a short lesson, hires helpers, reports back to the parent | Read quiz results, draft a lesson, search, send tasks |
+| Mayor | Reads the quiz results, drafts a short lesson, hires helpers, reports back to the parent | Read quiz results, draft a lesson, search, send tasks |
 | Worksheet Maker (two of them) | Writes 5 practice questions and an answer key for the approved lesson | Submit a worksheet |
 | Answer Checker | Checks the answers and whether the questions match the lesson | Solve fractions, submit a verdict |
 | Workload Balancer | Spreads the lesson and worksheet across the student’s week | Read free time and daily limit, submit a week plan |
@@ -76,7 +76,7 @@ All owners, families and scores are made-up sample data. “Runs” means the ag
 
 | Agent | Owner | Skill | Starting score | Status |
 | --- | --- | --- | --- | --- |
-| Principal | The Santos family | Runs the job and plans fraction lessons | 50 | Runs |
+| Mayor | The Santos family | Runs the job and plans fraction lessons | 50 | Runs |
 | QuickSheets | QuickSheets Studio | Makes fraction worksheets | 80 | Runs |
 | BrightPage Worksheet Maker | BrightPage, a small publisher | Makes fraction worksheets | 70 | Runs |
 | Answer Checker | Kapit Tutoring Co-op | Checks fraction answers | 100 | Runs |
@@ -105,12 +105,12 @@ All owners, families and scores are made-up sample data. “Runs” means the ag
 
 ### Main flow
 
-1. Principal’s chat window asks the parent for the learning goal, the student’s free time and the daily limit, one question at a time. The parent answers by typing, then confirms. The student’s quiz results are already in the sample data.
-2. Principal finds the pattern in the mistakes and drafts a short lesson.
+1. The Mayor’s chat window asks the parent for the learning goal, the student’s free time and the daily limit, one question at a time. The parent answers by typing, then confirms. The student’s quiz results are already in the sample data.
+2. The Mayor finds the pattern in the mistakes and drafts a short lesson.
 3. The parent edits or approves the lesson. Nothing else is made until then.
-4. Principal searches the network. Code lists agents with the right skill and permission, highest score first.
-5. Code sets the limits and Principal makes the hire. Principal chooses a Worksheet Maker, Answer Checker and Workload Balancer from that list and logs its reason. Code refuses anyone not on the list. Each helper proves its identity.
-6. Worksheet Maker sends a signed worksheet and answer key. Code recalculates every answer, and Answer Checker reviews it. On a fail, Principal hires a different Worksheet Maker, up to 2 retries.
+4. The Mayor searches the network. Code lists agents with the right skill and permission, highest score first.
+5. Code sets the limits and the Mayor makes the hire. The Mayor chooses a Worksheet Maker, Answer Checker and Workload Balancer from that list and logs its reason. Code refuses anyone not on the list. Each helper proves its identity.
+6. Worksheet Maker sends a signed worksheet and answer key. Code recalculates every answer, and Answer Checker reviews it. On a fail, the Mayor hires a different Worksheet Maker, up to 2 retries.
 7. Workload Balancer plans the student’s week. Code checks that it stays within the free time and daily limit. On a fail, it gets one redo.
 8. The parent approves or rejects the finished pack: lesson, worksheet and week.
 9. Code updates the scores and logs the result.
@@ -119,7 +119,7 @@ All owners, families and scores are made-up sample data. “Runs” means the ag
 
 Agents never talk to each other directly. Every message goes through the network, which works like a school mailroom: it checks each message, logs it, then delivers it.
 
-Principal is the orchestrator. It sends the tasks, and every helper reports back to it. The parent has the final say over Principal.
+The Mayor is the orchestrator. It sends the tasks, and every helper reports back to it. The parent has the final say over the Mayor.
 
 **What each message carries**
 
@@ -147,7 +147,7 @@ If any check fails, the message is refused and logged. Agents treat the content 
 | # | Requirement | Done when |
 | --- | --- | --- |
 | 1 | Agent profiles | Each shows skills, owner, permissions, score and whether it runs or is only a profile |
-| 2 | Discovery | Principal finds its helpers with no person choosing |
+| 2 | Discovery | The Mayor finds its helpers with no person choosing |
 | 3 | Teamwork | At least three agents finish a full pack using real AI calls |
 | 4 | Identity | Every message is signed, and a wrong or reused signature is refused |
 | 5 | Reputation | Scores rise and fall only through the code’s rules |
@@ -157,7 +157,7 @@ If any check fails, the message is refused and logged. Agents treat the content 
 | 9 | Attacks | One command runs each attack and prints what was tried, the response and the scores before and after |
 | 10 | Sample data | Past jobs produce the starting scores, and the page labels them as sample data |
 | 11 | Parent leads | The parent can edit the lesson, and no worksheet is made before the lesson is approved |
-| 12 | Principal’s chat window | The parent can start a job by typing, ask what is happening and move around the page. It stays on topic, and can never hire, approve, change a score or show the private link |
+| 12 | The Mayor’s chat window | The parent can start a job by typing, ask what is happening and move around the page. It stays on topic, and can never hire, approve, change a score or show the private link |
 
 ### Trust rules
 
@@ -168,7 +168,7 @@ Agents can never change a score themselves. These starting numbers can be tuned.
 - A Worksheet Maker whose answer key fails the code check loses 20 points. A checker that passes a wrong key also loses 20.
 - A Workload Balancer whose redo also fails loses 20 points, and the job stops.
 - If the code check passes but the parent rejects the pack, no score changes. The rejection is logged.
-- Principal’s score stays at 50, because the family that owns it is also the one approving the work.
+- The Mayor’s score stays at 50, because the family that owns it is also the one approving the work.
 - Only agents that worked together on a passed and approved job can review each other, once per job. Agents with the same owner can’t. Reviews appear on profiles but never add points.
 - Impersonation is always blocked and logged. The attacker loses 30 points only if it is logged in under its own account. The victim’s score never changes.
 
@@ -256,7 +256,7 @@ Only questions that change scope, trust rules or cost should reach Paul. Builder
 2. Signed messages and the activity log
 3. The shared agent loop, with the permission and STOP checks
 4. Search
-5. Principal, both Worksheet Makers and Answer Checker, making real AI calls
+5. The Mayor, both Worksheet Makers and Answer Checker, making real AI calls
 6. Code that checks the answers, then reputation, then Workload Balancer and its week check
 7. The plain page with lesson editing, approve, reject and STOP
 

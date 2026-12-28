@@ -124,7 +124,7 @@ job = state()["job"]
 assert set(job) == {"id", "goal", "free_minutes", "daily_limit", "lesson", "worksheet", "week",
                     "maker", "checker", "balancer", "tried_makers", "waiting_for",
                     "claude_calls", "status"}
-assert (job["id"], job["status"], job["waiting_for"]) == (first, "drafting", "principal:work")
+assert (job["id"], job["status"], job["waiting_for"]) == (first, "drafting", "mayor:work")
 assert job["free_minutes"] == sample.FREE_MINUTES and job["lesson"] is None
 assert state()["login"] in ("Claude sign-in", "API key")
 assert state()["log"][0]["sender"] == "parent"
@@ -154,17 +154,17 @@ assert state()["job"]["lesson"] == {**lesson, "text": "x" * 8000}
 assert state()["log"][0]["reason"] == "The parent edited the lesson"
 post(f"/parent/jobs/{first}/lesson", approve)
 job = state()["job"]
-assert (job["status"], job["waiting_for"]) == ("working", "principal:task")
+assert (job["status"], job["waiting_for"]) == ("working", "mayor:task")
 assert job["lesson"] == {**lesson, "text": "Edited by the parent."}
 assert state()["log"][0]["reason"] == "The parent approved the lesson"
 post(f"/parent/jobs/{first}/lesson", approve, refusal="no lesson waiting")
 print("PASS the parent can edit the lesson, then approve it, only while it waits for review")
 
 # ---- STOP ----
-task = {"sender": "principal", "receiver": "quicksheets", "job": first, "type": "task",
+task = {"sender": "mayor", "receiver": "quicksheets", "job": first, "type": "task",
         "content": {"kind": "worksheet", "lesson": "Edited.", "count": 5}, "reason": "Top score.",
         "time": db.utc_now(), "nonce": secrets.token_hex(16)}
-signed = signing.sign(task, signing.load_key("principal"))
+signed = signing.sign(task, signing.load_key("mayor"))
 status, reply = http(port, "/messages", signed)
 assert status == 200 and json.loads(reply)["status"] == "queued", reply
 queued = json.loads(reply)["id"]

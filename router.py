@@ -14,7 +14,7 @@ import signing
 FIELDS = {"sender": 40, "receiver": 40, "job": None, "type": 20, "content": None,
           "reason": 500, "time": 20, "nonce": 32, "signature": 100}
 ACCOUNT = {"id": 40, "name": 60, "owner": 100, "skill": 100, "public_key": 44, "signature": 100}
-RESERVED = {"parent", "network", "code", "principal"}
+RESERVED = {"parent", "network", "code", "mayor"}
 MAX_AGE, MAX_AHEAD = 300, 60  # seconds
 DAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 
@@ -217,10 +217,10 @@ def check_permission(conn, message):
 
     helper = find_agent(conn, receiver)
     if kind in ("task", "redo"):
-        right = (sender["id"] == "principal" and helper is not None
-                 and helper["status"] == "runs" and receiver != "principal")
+        right = (sender["id"] == "mayor" and helper is not None
+                 and helper["status"] == "runs" and receiver != "mayor")
     else:
-        right = receiver == ("parent" if sender["id"] == "principal" else "principal")
+        right = receiver == ("parent" if sender["id"] == "mayor" else "mayor")
     if not right:
         raise Refused(f"wrong receiver for {kind}")
 
@@ -246,7 +246,7 @@ def take_turn(conn, message):
     if job["waiting_for"] != f"{message['sender']}:{message['type']}":
         raise Refused("not this agent's turn")
     if message["type"] in ("task", "redo"):
-        # Principal chooses, code sets the limits (comments.md D9). Checked before saving.
+        # The Mayor chooses, code sets the limits (comments.md D9). Checked before saving.
         receiver = message["receiver"]
         skill = find_agent(conn, receiver)["skill"]
         role, permission = {"make-fraction-worksheet": ("maker", "work"),
@@ -271,7 +271,7 @@ def add_review(conn, message):
         raise Refused("reviews are only for approved jobs")
     team = {job["maker"], job["checker"], job["balancer"]}
     if not job["is_sample"]:
-        team.add("principal")  # the sample jobs were other families': no Principal recorded
+        team.add("mayor")  # the sample jobs were other families': no Mayor recorded
     if reviewer not in team or reviewed not in team:
         raise Refused("both agents must have worked on this job")
     if reviewer == reviewed:

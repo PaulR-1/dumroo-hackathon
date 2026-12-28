@@ -63,8 +63,8 @@ fieldset { min-width: 0; }
 <h2 id="h-log">Activity log (newest first)</h2>
 <div id="log"></div>
 
-<section class="chat-window" aria-label="Chat with Principal">
-  <p><strong>Principal</strong>
+<section class="chat-window" aria-label="Chat with the Mayor">
+  <p><strong>Mayor</strong>
     <button type="button" id="chat-toggle" aria-expanded="true" aria-controls="chat-body">Hide</button></p>
   <div id="chat-body" class="chat-body">
     <div id="chat-log" class="chat-log" role="log" aria-live="polite" aria-label="Messages"></div>
@@ -72,7 +72,7 @@ fieldset { min-width: 0; }
     <div id="chat-card"></div>
     <p id="chat-locked"></p>
     <p id="chat-warn" role="status"></p>
-    <label for="chat-text">Message to Principal</label>
+    <label for="chat-text">Message to the Mayor</label>
     <div class="chat-box">
       <textarea id="chat-text" rows="2" disabled></textarea>
       <button type="button" id="chat-send" aria-label="Send" disabled>&#8593;</button>
@@ -85,7 +85,7 @@ fieldset { min-width: 0; }
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const STATUS_WORDS = {
-  drafting: "Principal is drafting the lesson",
+  drafting: "The Mayor is drafting the lesson",
   lesson_review: "The lesson is waiting for your approval",
   working: "The agents are working",
   pack_review: "The pack is waiting for your decision",
@@ -185,7 +185,7 @@ function updateButtons() {
     button.disabled = !parentCode || busy.has(button.dataset.action);
   }
   byId("chat-text").disabled = byId("chat-send").disabled = !parentCode;
-  show("chat-locked", parentCode ? "" : "Open the private link to chat with Principal.");
+  show("chat-locked", parentCode ? "" : "Open the private link to chat with the Mayor.");
   show("no-code", parentCode ? "" : "Open the private link printed in the terminal to use the "
        + "buttons. Reloading this page loses the code, so open the link again after a reload.");
 }
@@ -338,9 +338,9 @@ function buildWeek(week) {
   return [el("h3", "Week"), table(["Day", "Plan"], rows)];
 }
 
-// The pack summary: Principal's newest accepted "pack" message for this job.
+// The pack summary: The Mayor's newest accepted "pack" message for this job.
 function packSummary(job, log) {
-  const found = log.find(m => m.job === job.id && m.sender === "principal" && m.type === "work"
+  const found = log.find(m => m.job === job.id && m.sender === "mayor" && m.type === "work"
     && m.status !== "refused" && m.status !== "event" && readContent(m.content)?.kind === "pack");
   return found ? readContent(found.content).summary : "not found in the log";
 }
@@ -425,9 +425,9 @@ function drawLog(log) {
   while (body.children.length > log.length) body.lastElementChild.remove();
 }
 
-// ---- Principal's chat window ----
+// ---- The Mayor's chat window ----
 
-function say(text, who = "Principal") {
+function say(text, who = "Mayor") {
   const list = byId("chat-log");
   list.append(el("p", null, el("strong", who + ": "), text));
   list.scrollTop = list.scrollHeight; // scrolls the messages only, not the page
@@ -532,7 +532,7 @@ function nextQuestion() {
   say(QUESTIONS[next][0]);
 }
 
-// Puts what Principal understood into the normal form. The parent still has to confirm.
+// Puts what the Mayor understood into the normal form. The parent still has to confirm.
 function applyFill(value) {
   if (!value || job === undefined || OPEN_STATUSES.includes(job?.status)) return;
   const minutes = n => Number.isInteger(n) && n >= 0 && n <= 1440;
@@ -614,7 +614,7 @@ async function sendChat() {
     return;
   }
   if (chatRequest) {
-    show("chat-warn", "Principal is still answering. Your text is kept.");
+    show("chat-warn", "The Mayor is still answering. Your text is kept.");
     return;
   }
   box.value = "";

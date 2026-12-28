@@ -8,7 +8,7 @@ CHECKER = ["accept", "verdict", "review"]
 
 # id, name, owner, skill, status, can_send
 AGENTS = [
-    ("principal", "Principal", "The Santos family", "plan-fractions", "runs",
+    ("mayor", "Mayor", "The Santos family", "plan-fractions", "runs",
      ["task", "redo", "work", "review"]),
     ("quicksheets", "QuickSheets", "QuickSheets Studio", "make-fraction-worksheet", "runs", MAKER),
     ("brightpage", "BrightPage Worksheet Maker", "BrightPage, a small publisher",

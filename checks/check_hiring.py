@@ -1,5 +1,5 @@
-"""python -m checks.check_hiring: Principal's real hire, twice. Two Opus calls.
-It fails only on errors. Which Maker Principal picks is reported, not enforced."""
+"""python -m checks.check_hiring: The Mayor's real hire, twice. Two Opus calls.
+It fails only on errors. Which Maker the Mayor picks is reported, not enforced."""
 import asyncio
 import os
 import shutil

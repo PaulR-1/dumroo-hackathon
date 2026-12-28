@@ -22,7 +22,7 @@ def all_scores():
     return dict(conn.execute("SELECT id, score FROM agents").fetchall())
 
 
-expected = {"principal": 50, "quicksheets": 80, "brightpage": 70, "answer-checker": 100,
+expected = {"mayor": 50, "quicksheets": 80, "brightpage": 70, "answer-checker": 100,
             "workload-balancer": 70, "times-tables": 70, "decimals": 40, "number-checker": 80}
 assert all_scores() == expected, all_scores()
 print("the 8 starting scores match PRD.md")
@@ -43,10 +43,10 @@ with db.transaction(conn):
 print("scores stay between 0 and 100")
 
 with db.transaction(conn):
-    scores.change_score(conn, "principal", 10, "test")
-    scores.change_score(conn, "principal", -30, "test")
-assert score("principal") == 50
-print("Principal's score never moves")
+    scores.change_score(conn, "mayor", 10, "test")
+    scores.change_score(conn, "mayor", -30, "test")
+assert score("mayor") == 50
+print("The Mayor's score never moves")
 
 reset.reset(folder)
 with db.transaction(conn):

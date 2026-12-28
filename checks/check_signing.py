@@ -10,7 +10,7 @@ import signing  # noqa: E402
 
 key, other = signing.new_key(), signing.new_key()
 public = signing.public_text(key)
-message = {"sender": "quicksheets", "receiver": "principal", "job": 10, "type": "work",
+message = {"sender": "quicksheets", "receiver": "mayor", "job": 10, "type": "work",
            "content": {"kind": "worksheet", "answer_key": {"1": "5/6"}},
            "reason": "One sentence.", "time": "2026-12-28T04:00:00Z", "nonce": "abc"}
 signed = signing.sign(message, key)

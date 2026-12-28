@@ -49,7 +49,7 @@ def send(job):
     """Give BrightPage the turn, then send a real signed message through /messages."""
     with db.transaction(conn):
         worker.set_waiting(conn, job, "brightpage:work")
-    return asyncio.run(worker.send("brightpage", "principal", job, "work", SHEET, "One sentence."))["id"]
+    return asyncio.run(worker.send("brightpage", "mayor", job, "work", SHEET, "One sentence."))["id"]
 
 
 def refused(send_it, why):
@@ -87,7 +87,7 @@ async def no_claude(*args, **kwargs):
 
 
 async def idle_step(job):
-    """Stands in for Principal's two steps, which would call Claude."""
+    """Stands in for the Mayor's two steps, which would call Claude."""
 
 
 claude.ask = no_claude
@@ -146,7 +146,7 @@ assert one("SELECT refusal FROM messages WHERE id = ?", second) == "STOP pressed
 assert one("SELECT COUNT(*) FROM messages WHERE job = ? AND receiver = 'parent' AND reason = "
            "'STOP pressed'", job) == 1
 assert not running.done()
-late = lambda: asyncio.run(worker.send("brightpage", "principal", job, "work", SHEET, "Late."))
+late = lambda: asyncio.run(worker.send("brightpage", "mayor", job, "work", SHEET, "Late."))
 refused(late, "stopped")
 conn.execute("UPDATE network SET stopped = 0")  # as a new job would
 refused(late, "not ready")
@@ -188,7 +188,7 @@ print("a Claude failure, a crash and a refused send fail the job with a reason; 
 
 # ---- Idle and restart ----
 review = new_job("lesson_review")
-waiting = new_job("drafting", "principal:work")
+waiting = new_job("drafting", "mayor:work")
 rows = one("SELECT COUNT(*) FROM messages")
 time.sleep(1)
 assert (job_status(waiting), one("SELECT COUNT(*) FROM messages")) == ("drafting", rows)

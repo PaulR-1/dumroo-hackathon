@@ -90,7 +90,7 @@ async def normal_job():
     for q in sheet["questions"]:
         print(f"  {q['id']}. {q['a']} {q['op']} {q['b']}    key: {sheet['answer_key'][str(q['id'])]}")
     assert school.wrong_answers(**sheet) == [] and job["waiting_for"] is None
-    tasks = find_rows(state, "task", "principal")
+    tasks = find_rows(state, "task", "mayor")
     verdict = find_rows(state, "verdict")[-1]
     makers = [r for r in tasks if r["receiver"] not in (job["checker"], job["balancer"])]
     checks = [r for r in tasks if r["receiver"] == job["checker"]]
@@ -112,7 +112,7 @@ async def normal_job():
     print(f"Balancer's note: {plans[-1]['reason']}")
     assert school.week_problems(blocks, school.LESSON_MINUTES, school.WORKSHEET_MINUTES,
                                 sample.FREE_MINUTES, sample.DAILY_LIMIT) == []
-    packs = [r for r in find_rows(state, "work", "principal", "parent") if '"pack"' in r["content"]]
+    packs = [r for r in find_rows(state, "work", "mayor", "parent") if '"pack"' in r["content"]]
     print(f"\nPACK\n  {json.loads(packs[-1]['content'])['summary']}\n  {packs[-1]['reason']}")
     when = lambda row: appeared[row["id"]]
     print(f"\nSECONDS  hire: {when(makers[0]) - approved:.1f}  worksheet: "

@@ -33,8 +33,12 @@
 - 1:05 PM: Principal's chat window built and committed. Planner read the code and reran 10 checks that don't call Claude, all PASS. The start form now also refuses goals that name a helper
 - 1:06 PM: Paul stopped the Planner's own full test of the chat. No program is running
 
+- 1:10 PM: Village concept accepted; CONCEPT.md, town hall drawing and samples made
+- 1:12 PM: Principal renamed to the Mayor in code and plans; 10 checks and the two no-Claude attacks PASS. Not run with real Claude since the rename
+
 ## Now
-- Settle the Village concept (D19) with Paul, then the design (D16)
+- Paul's OK on the Village samples, then design-lead builds every screen (D16, D19)
+- Run `python reset.py` once before the next start, because saved data still has the old name
 - Chat still to test for real: a full job to an approved pack, "why QuickSheets?" after a hire, and the guardrail round
 - README.md is a draft, not committed; it needs the chat window and the new concept
 - Not uploaded yet: everything after de5d9d7. Ask Paul first

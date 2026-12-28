@@ -126,7 +126,8 @@ Why things are the way they are. Read this before changing a decision or asking 
 - **Status:** the concept is accepted, Dec 28, 1:10 PM. It replaces "Your house" and the faded houses idea in D16. The map, colors and hand-drawn style from D16 stay.
 - **What Paul decided:** it is a new story only; the system works as before. On the very first start only the Town Hall is there, with empty lots. It is the control panel and keeps the records (the lesson, pack and log screens from Figma). When the Mayor chooses an agent, its building appears on an empty lot in a puff of smoke. Clicking a building shows that agent's information. Written up in CONCEPT.md.
 - **Samples:** design/village-sample/, waiting for Paul's OK. New drawings: design/assets/town-hall.svg and empty-lot.svg.
-- **Planner's readings, not confirmed:** the Mayor is Principal under a new name; buildings stay for later jobs until the data is reset; the three profile-only agents never move in, so their lots stay empty and their profiles are listed in the Town Hall.
+- **The Mayor is Principal's new name** (Paul, 1:12 PM): same agent, model, key and rules. Renamed in the code, page, checks, PRD.md, TECH_PLAN.md, CHAT_PLAN.md and README.md. Older entries in this file, AI_LOG.md and DESIGN_HANDOFF.md still say Principal. Old saved data uses the old name, so `python reset.py` must be run once before the next start.
+- **Planner's readings, not confirmed:** buildings stay for later jobs until the data is reset; the three profile-only agents never move in, so their lots stay empty and their profiles are listed in the Town Hall.
 
 ## Good to know (end of phase 2)
 - **Not tested with real Claude yet:** a wrong answer key (the bad work attack will cover it), an off-topic worksheet, a second try at the week plan, and hitting the usage limit. Code-only checks cover the first three.

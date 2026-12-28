@@ -10,7 +10,7 @@ IMPERSONATION = 30
 def change_score(conn, agent, amount, reason, job=None):
     if not conn.in_transaction:
         raise RuntimeError("change_score must be inside a transaction")
-    if agent == "principal":
+    if agent == "mayor":
         return  # its owner is also the one approving the work
     row = conn.execute("SELECT score FROM agents WHERE id = ?", (agent,)).fetchone()
     if row is None:
