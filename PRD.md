@@ -306,3 +306,4 @@ Every known weakness is kept here and nowhere else in this doc.
 - **Badly written sums:** if a Maker's answer fits the words but its sum is written wrongly, code trusts the sum. The Maker loses 20, and so does a Checker that gave the same answer.
 - **Form of an answer:** code checks the value, not how it is written. If a question asks for lowest terms, 6/8 would pass for 3/4.
 - **Forgetting a student:** "Forget this student" deletes what is saved on the computer. It can't take back what was already sent to Claude.
+- **Uploaded notes:** a wrong sum shown on purpose is still reported as wrong. The Mayor is told to leave names out of its notes, but code does not check that. The PDF reader has a time limit but no memory limit.

@@ -227,7 +227,7 @@ Code can prove a fraction answer is right. It can't do that for reading or scien
   - **Trees:** sway in the wind with a little more motion, more fluid, and a better design. Simple is fine but it must be clean, with no sharp edges.
   - **Bridges:** still not aligned. Fix them.
   - **Roads:** they peek out while the empty lot is still there. Wrap the road around each lot, as at the Town Hall. Space the round places out a little more if needed.
-- **Sound:** Paul asked for a plan first (SOUND_PLAN.md): nature sounds (wind, water, ambient), animals, sounds for text that pops up, and button sounds with variations, with a way to turn sound off on the home screen. Not approved yet, so nothing is built.
+- **Sound:** SOUND_PLAN.md. Paul chose to hear a sample first: design/sound-sample/village-sounds.html, all made by code. He marks each sound; nothing goes into the program before that, or before the full test passes.
 - **Still waiting from D20:** letters that disappear, paper-like sheep, and which cards are smushed.
 
 ## Good to know (end of phase 2)
