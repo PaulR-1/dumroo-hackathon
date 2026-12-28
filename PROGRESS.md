@@ -21,7 +21,7 @@
 
 ## Now
 - TECH_PLAN.md is final at two pages (10:28 AM), with D2 and D4 applied
-- Hiring (D8) and models (D7) are settled
+- Hiring (D9), both Makers failing (D10) and models (D7) are settled
 - Then Paul approves the plan, including its defaults (D6), and says yes or no to the private GitHub repository (D5)
 - Paul decided: keep the Team sign-in for the product (PRD.md still says Claude Pro)
 - Network still drops some connections to Claude

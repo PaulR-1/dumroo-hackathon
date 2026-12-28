@@ -48,7 +48,7 @@ A homeschool is a school with one teacher. The parent knows what to teach, but a
 
 ### Users
 
-- **Parent, as the teacher:** sets the learning goal, edits and approves the lesson, makes the final decision on which agents to hire, approves or rejects the final pack, sees what each agent did and why, and can press STOP at any time.
+- **Parent, as the teacher:** sets the learning goal, edits and approves the lesson, approves or rejects the final pack, sees what each agent did and why, and can press STOP at any time.
 - **Student:** receives the lesson, worksheet and balanced week from the parent, and never uses the network directly.
 - **Hackathon judge:** runs the normal job and each attack from the setup guide.
 
@@ -109,8 +109,8 @@ All owners, families and scores are made-up sample data. “Runs” means the ag
 2. Principal finds the pattern in the mistakes and drafts a short lesson.
 3. The parent edits or approves the lesson. Nothing else is made until then.
 4. Principal searches the network. Code lists agents with the right skill and permission, highest score first.
-5. Principal suggests a Worksheet Maker, Answer Checker and Workload Balancer from that list, with a reason. The parent makes the final decision: approve the team or swap in another agent from the list. Only then does Principal hire them, and each proves its identity.
-6. Worksheet Maker sends a signed worksheet and answer key. Code recalculates every answer, and Answer Checker reviews it. On a fail, Principal suggests a different Worksheet Maker and the parent decides, up to 2 retries.
+5. Code sets the limits and Principal makes the hire. Principal chooses a Worksheet Maker, Answer Checker and Workload Balancer from that list and logs its reason. Code refuses anyone not on the list. Each helper proves its identity.
+6. Worksheet Maker sends a signed worksheet and answer key. Code recalculates every answer, and Answer Checker reviews it. On a fail, Principal hires a different Worksheet Maker, up to 2 retries.
 7. Workload Balancer plans the student’s week. Code checks that it stays within the free time and daily limit. On a fail, it gets one redo.
 8. The parent approves or rejects the finished pack: lesson, worksheet and week.
 9. Code updates the scores and logs the result.
@@ -147,7 +147,7 @@ If any check fails, the message is refused and logged. Agents treat the content 
 | # | Requirement | Done when |
 | --- | --- | --- |
 | 1 | Agent profiles | Each shows skills, owner, permissions, score and whether it runs or is only a profile |
-| 2 | Discovery | Principal finds and suggests its helpers on its own; the parent makes the final decision |
+| 2 | Discovery | Principal finds its helpers with no person choosing |
 | 3 | Teamwork | At least three agents finish a full pack using real AI calls |
 | 4 | Identity | Every message is signed, and a wrong or reused signature is refused |
 | 5 | Reputation | Scores rise and fall only through the code’s rules |
@@ -185,10 +185,10 @@ Every command starts from the same sample data. The bad agents are extra to the 
 
 The bad work attack shows trust changing who gets hired.
 
-1. Principal suggests QuickSheets first because it has the higher score, 80 against 70, and the parent agrees.
+1. QuickSheets is hired first because it has the higher score, 80 against 70.
 2. It submits a wrong answer key, code catches it, and it drops to 60.
-3. Principal suggests BrightPage instead and the parent agrees. It passes the check, and the parent approves. It rises to 80.
-4. A second job starts. Principal suggests BrightPage, not QuickSheets, and the parent agrees.
+3. BrightPage is hired instead, passes the check, and the parent approves. It rises to 80.
+4. A second job starts. BrightPage is picked, and QuickSheets is not.
 
 ### Technology
 

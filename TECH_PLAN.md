@@ -17,7 +17,7 @@
 | --- | --- |
 | `agents` | id, name, owner, skill, can_send, public_key, score, status (runs, profile only, registered) |
 | `messages` | id, all section 3 fields, status (queued, working, done, refused, event), proven_signer, refusal |
-| `jobs` | id, family, is_sample, goal, free_minutes, daily_limit, lesson, worksheet, week, maker, checker, balancer, tried_makers, waiting_for, claude_calls, status (drafting, lesson_review, team_review, working, pack_review, approved, rejected, failed, stopped) |
+| `jobs` | id, family, is_sample, goal, free_minutes, daily_limit, lesson, worksheet, week, maker, checker, balancer, tried_makers, waiting_for, claude_calls, status (drafting, lesson_review, working, pack_review, approved, rejected, failed, stopped) |
 | Others | `used_numbers`: signer, nonce. `score_changes`: agent, job, before, after, reason, time. `reviews`: job, reviewer, reviewed, text. `network`: stopped |
 
 `messages` is also the activity log: parent actions, checks and scores are `event` rows. One open job at a time.
@@ -37,7 +37,7 @@
 | task to Checker | `{"kind":"check","lesson":"...","questions":[...],"answer_key":{...}}` |
 | task to Balancer | `{"kind":"week","lesson_minutes":30,"worksheet_minutes":30,"free_minutes":{"Mon":30},"daily_limit":45}` |
 | accept | `{"task":"nonce of the task"}` |
-| work, Principal | `{"kind":"lesson","pattern":"...","title":"...","text":"..."}` or `{"kind":"team","maker":"quicksheets","checker":"...","balancer":"..."}` or `{"kind":"pack","summary":"..."}` |
+| work, Principal | `{"kind":"lesson","pattern":"...","title":"...","text":"..."}` or `{"kind":"pack","summary":"..."}` |
 | work, Maker | `{"kind":"worksheet","questions":[{"id":1,"a":"1/2","op":"+","b":"1/3"}],"answer_key":{"1":"5/6"}}` |
 | work, Balancer | `{"kind":"week","blocks":[{"day":"Mon","item":"lesson","minutes":30}]}` |
 | verdict | `{"result":"pass","wrong_ids":[],"matches_lesson":true}` |
@@ -58,7 +58,7 @@
 | Workload Balancer | accept, work, review | Free time and daily limit |
 | New accounts | review | Nothing; cannot be hired |
 
-Only the agent in `waiting_for` may send the next job message. No task passes before the parent approves the lesson and the team. Reviews follow the PRD's trust rules.
+Only the agent in `waiting_for` may send the next job message. No task passes before the parent approves the lesson. Reviews follow the PRD's trust rules.
 
 ## 5. Web addresses
 
@@ -67,7 +67,7 @@ Only the agent in `waiting_for` may send the next job message. No task passes be
 | `GET /`, `/state`, `/agents` | Page; job, log and login type; profiles |
 | `GET /agents/search?skill=&can_send=` | Discovery: runnable agents, highest score first |
 | `POST /agents`, `/messages` | Register at 50 (signed with a new key); all agent messages |
-| `POST /parent/...` | `jobs`: start. `stop`: STOP. Then `jobs/{id}/` plus `lesson`: edit, approve. `team`: approve, swap. `decision`: approve or reject pack |
+| `POST /parent/...` | `jobs`: start. `stop`: STOP. Then `jobs/{id}/` plus `lesson`: edit, approve. `decision`: approve or reject pack |
 
 **Secret link:** each start prints a private link with a random code. `/parent/...` refuses requests without it. The code sits after `#` and travels in a header, so it is never logged. Only this computer can connect.
 
@@ -75,7 +75,7 @@ Only the agent in `waiting_for` may send the next job message. No task passes be
 
 ## 6. How a job runs
 
-Principal drafts the lesson (call 1); the parent approves it. Principal searches and suggests a team with a reason (call 2). Code refuses anyone not eligible; the parent approves or swaps before anyone is hired. The Maker writes the worksheet (call 3). Code checks the key, and a Checker with a different owner reviews it (call 4) without seeing the code's result. On a fail Principal suggests another Maker and the parent decides; with none left, the job stops. The Balancer plans the week (call 5), code checks it, and the parent decides on the pack. A new Maker adds 3 calls, a week redo 1. Code signs hires and accepts without a call.
+Principal drafts the lesson (call 1); the parent approves it. Principal searches, then chooses its three helpers with a reason (call 2), logged in each task. **Code sets the limits:** it refuses agents that don't run, lack the skill or permission, or already failed this job, and a Checker with the Maker's owner. The Maker writes the worksheet (call 3). Code checks the key, and the Checker reviews it (call 4) without seeing the code's result. On a fail Principal hires another Maker; with none left, the job stops and the parent sees why. The Balancer plans the week (call 5), code checks it, and the parent decides on the pack. A new Maker adds 3 calls, a week redo 1.
 
 **Scores** follow the PRD's trust rules: helpers lose 20 at once, and helpers whose work passed gain 10 when the parent approves the pack, once per job.
 
@@ -101,7 +101,7 @@ Principal drafts the lesson (call 1); the parent approves it. Principal searches
 | 2 | core: `router, app` | Section 7 cases, reused number, wrong type: refused, logged |
 | 3a | agent: `worker` | A message is delivered once; nothing runs after STOP |
 | 3b | core: `search, school, app` | Ranking, answer, week checks pass; no code, no parent access |
-| 4a | agent: `agents, worker` | Real job: suggested team, parent approves, checked worksheet; an unlisted agent is refused |
+| 4a | agent: `agents, worker` | Real job: Principal hires, worksheet checked; an unlisted agent is refused |
 | 4b | core: `scores, router` | Every trust rule passes; a double approval pays once |
 | 5a | agent: `agents, worker` | Real job reaches pack_review with a valid week |
 | 5b | core: `page.html` | All buttons work from the secret link; sample data labeled |
@@ -109,4 +109,4 @@ Principal drafts the lesson (call 1); the parent approves it. Principal searches
 | 7 | attack: `attack.py` | `attack.py impersonation` and `reviews` print PRD scores |
 | 8 | attack: `attack.py` | `badwork`: three wrong, 80 to 60. `demo`: BrightPage 80, hired again |
 
-**Bad work:** after a real Claude call, `attack.py` acts as QuickSheets' dishonest owner: it makes exactly three of the five answers wrong, adding 1 to each, and signs. The output shows wrong beside right and says who changed them. Attack scripts press the parent's buttons and say so.
+**Bad work:** after a real Claude call, `attack.py` acts as QuickSheets' dishonest owner: it makes exactly three of the five answers wrong, adding 1 to each, and signs. The output shows wrong beside right and who changed them. Attack scripts also press the parent's buttons.

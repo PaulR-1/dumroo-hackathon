@@ -41,8 +41,8 @@ Why things are the way they are. Read this before changing a decision or asking 
 
 ### D6. Defaults inside the technical plan
 - **Status:** proposed; Paul accepts or changes these when he approves TECH_PLAN.md
-- Hiring moved to D8.
-- If both Worksheet Makers fail, the job stops, the parent sees which answers were wrong, no worksheet is delivered, and the parent can start a new job.
+- Hiring moved to D9.
+- Both Makers failing moved to D10.
 - 2/4 counts as correct for 1/2.
 - A stopped job cannot resume; the parent starts a new one.
 - Reviews are a sixth message type.
@@ -56,10 +56,22 @@ Why things are the way they are. Read this before changing a decision or asking 
 - **Consequences:** better lessons and checking, but more of the shared Claude limits per job. One small real call each passed on Opus (9.6 s) and Sonnet (8.4 s); full lessons and worksheets are not tested yet.
 
 ### D8. Principal suggests the team, the parent makes the final decision
-- **Status:** accepted, Dec 28, 10:36 AM
+- **Status:** replaced by D9 (accepted Dec 28, 10:36 AM)
 - **Context:** the draft plan had code hire the top-ranked helper. Paul asked whether the agent should decide, then chose to add a human element.
 - **Decision:** code lists the eligible agents by score. Principal's AI suggests a team with a reason. The parent approves it or swaps in another agent from the list. Nobody is hired before that. The same applies to a replacement after a failed worksheet.
 - **Consequences:** a real agent suggestion and a real human decision, both in the log. One more parent click and one more Opus call per job (5 calls in a normal job), and 3 more calls for each replacement. PRD.md was updated in the main flow, requirement 2, the parent's role and the key demo moment. Requirement 2 used to say "no person choosing", so check this against the official hackathon rules.
+
+### D9. Code sets the limits, Principal makes the hire
+- **Status:** accepted, Dec 28, 10:42 AM. Replaces D8.
+- **Context:** Paul said D8 was a mistake and chose "Use both: code sets the limits, and the agent makes the hire."
+- **Decision:** code lists only agents that run, have the right skill and permission, have not already failed this job, and (for the Checker) have a different owner from the Maker. Principal chooses from that list and logs its reason. Code refuses any other choice.
+- **Consequences:** a real agent decision with no person choosing, as PRD.md requirement 2 first said; its wording is restored. The parent still approves the lesson and the pack, and can press STOP. A normal job is 5 Claude calls, and each replacement adds 3. Principal could choose a lower score, which would change the key demo, so we must test its choices.
+
+### D10. If both Worksheet Makers fail, the job stops
+- **Status:** accepted, Dec 28, 10:42 AM
+- **Context:** PRD.md allows 2 retries with a different Maker, but only two Makers run.
+- **Decision:** stop the job and show the parent why. No worksheet is delivered. The parent can start a new job.
+- **Consequences:** a failed agent is never rehired in the same job, and we don't build a third Maker.
 
 ## Other notes
 - Network: connections to Claude from Paul's laptop sometimes drop. The same small call took 86 seconds once and 3 seconds the next time.
