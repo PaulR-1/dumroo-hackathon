@@ -22,7 +22,8 @@ LOCAL = urllib.request.build_opener(urllib.request.ProxyHandler({}))  # no proxy
 
 conn = None  # the worker's own database connection, opened by run()
 _address = _loop = _step = None
-# job id -> Principal's picks for the checker and balancer, and why each Maker failed.
+# job id -> Principal's picks for the checker and balancer, why each Maker failed, and whether
+# the week has had its one redo.
 team = {}  # in memory only: a restart fails open jobs
 
 
@@ -101,6 +102,25 @@ def lesson_text(job):
     return "{title}\n\n{text}".format(**json.loads(job["lesson"]))
 
 
+def week_task(job):
+    return {"kind": "week", "lesson_minutes": school.LESSON_MINUTES,
+            "worksheet_minutes": school.WORKSHEET_MINUTES,
+            "free_minutes": json.loads(job["free_minutes"]), "daily_limit": job["daily_limit"]}
+
+
+def pack_summary(job, blocks):
+    """The pack in plain words, written by code from what was saved."""
+    names = dict(conn.execute("SELECT id, name FROM agents").fetchall())
+    days = []
+    for day in router.DAYS:
+        parts = [f"{b['item']} {b['minutes']} minutes" for b in blocks if b["day"] == day]
+        if parts:
+            days.append(f"{day}: {' and '.join(parts)}")
+    return (f"Lesson: {json.loads(job['lesson'])['title']}. The worksheet was made by"
+            f" {names[job['maker']]} and checked by {names[job['checker']]}; code found all 5"
+            f" answers right. The week, planned by {names[job['balancer']]}: {'; '.join(days)}.")
+
+
 def hooks(job_id):  # for claude.ask: count each try, give up once this job is over
     def count():
         with open_job(job_id):
@@ -134,17 +154,18 @@ async def hire(job):
 
 
 async def run_task(message):
-    """The helper accepts its task, does it and reports back to Principal."""
+    """The helper accepts its task (or redo), does it and reports back to Principal."""
     job_id, helper, task = message["job"], message["receiver"], json.loads(message["content"])
-    if task["kind"] == "week":
-        return  # STEP 5A: the balancer plans the week
-    reply = "work" if task["kind"] == "worksheet" else "verdict"
+    reply = "verdict" if task["kind"] == "check" else "work"
     with db.transaction(conn):
         set_waiting(conn, job_id, f"{helper}:accept")
     await send(helper, "principal", job_id, "accept", {"task": message["nonce"]}, "Task accepted.")
     with db.transaction(conn):
         set_waiting(conn, job_id, f"{helper}:{reply}")
-    if reply == "work":
+    if task["kind"] == "week":
+        answer = await agents.plan_week(task, **hooks(job_id))
+        content = {"kind": "week", "blocks": answer["blocks"]}
+    elif task["kind"] == "worksheet":
         answer = await agents.make_worksheet(helper, task, **hooks(job_id))
         content = {key: answer[key] for key in ("questions", "answer_key")} | {"kind": "worksheet"}
     else:
@@ -154,7 +175,7 @@ async def run_task(message):
 
 
 async def take_work(message):
-    """Code takes in a lesson or worksheet. The check task never says what code found."""
+    """Code takes in what was sent. The check task never says what code found."""
     job_id, content = message["job"], json.loads(message["content"])
     if content["kind"] == "lesson":
         lesson = {key: content[key] for key in ("pattern", "title", "text")}
@@ -162,8 +183,14 @@ async def take_work(message):
             set_waiting(conn, job_id, None)
             conn.execute("UPDATE jobs SET lesson = ?, status = 'lesson_review' WHERE id = ?",
                          (json.dumps(lesson), job_id))
+    if content["kind"] == "week":
+        await take_week(job_id, content["blocks"])
+    if content["kind"] == "pack":
+        with db.transaction(conn):
+            set_waiting(conn, job_id, None)  # raises if the job is no longer open
+            conn.execute("UPDATE jobs SET status = 'pack_review' WHERE id = ?", (job_id,))
     if content["kind"] != "worksheet":
-        return  # STEP 5A: the week and the pack
+        return
     sheet = {key: content[key] for key in ("questions", "answer_key")}
     wrong = school.wrong_answers(**sheet)
     found = "; ".join(
@@ -180,6 +207,37 @@ async def take_work(message):
     await send("principal", checker["agent"], job_id, "task", task, checker["reason"])
 
 
+async def take_week(job_id, blocks):
+    """Code checks the week. It gets one redo; failing that too costs points and ends the job."""
+    job, notes = get_job(job_id), team.setdefault(job_id, {})
+    task = week_task(job)
+    problems = school.week_problems(blocks, task["lesson_minutes"], task["worksheet_minutes"],
+                                    task["free_minutes"], task["daily_limit"])
+    found = "; ".join(problems)
+    with open_job(job_id):  # all or nothing: the log, the score and what happens next
+        db.log_event(conn, job_id, "code", "parent", {"problems": problems},
+                     f"Code checked the week plan: {found or 'it fits the free time and limit'}")
+        if not problems:
+            conn.execute("UPDATE jobs SET week = ? WHERE id = ?",
+                         (json.dumps({"blocks": blocks}), job_id))
+            set_waiting(conn, job_id, "principal:work")
+        elif not notes.get("redo"):
+            set_waiting(conn, job_id, "principal:redo")
+        else:
+            scores.failed_redo(conn, job["balancer"], job_id)
+            end_job(conn, job_id, "failed", "No pack was made: the week plan still failed after"
+                    f" a redo ({found}). You can start a new job.")
+            return
+    if problems:
+        notes["redo"] = True
+        await send("principal", job["balancer"], job_id, "redo", {**task, "problems": problems},
+                   f"Please plan the week again: {found}.")
+    else:
+        await send("principal", "parent", job_id, "work",
+                   {"kind": "pack", "summary": pack_summary(job, blocks)},
+                   "Put together by code from the saved results; no extra Claude call.")
+
+
 async def take_verdict(message):
     """A worksheet fails on a wrong answer (code decides, from the saved worksheet) or when the
     Checker says it does not match the lesson. Only a wrong key changes scores."""
@@ -192,9 +250,12 @@ async def take_verdict(message):
         if verdict["result"] != "pass":
             note += " The Answer Checker disagreed and said fail, but the sums are right."
         with db.transaction(conn):
-            set_waiting(conn, job_id, None)
+            set_waiting(conn, job_id, "principal:task")
             db.log_event(conn, job_id, "code", "parent", verdict, note)
-        return  # STEP 5A: hire the balancer's week here. Until then the job stays 'working'.
+        balancer = team[job_id]["balancer"]
+        await send("principal", balancer["agent"], job_id, "task", week_task(job),
+                   balancer["reason"])
+        return
     with open_job(job_id):  # all or nothing: scores, the failed maker and what happens next
         if wrong:
             scores.wrong_key(conn, job["maker"], job["checker"], verdict["result"] == "pass",

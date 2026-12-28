@@ -7,7 +7,7 @@ from claude_agent_sdk import tool
 import claude
 import school
 
-PRINCIPAL, MAKER, CHECKER = "opus", "sonnet", "sonnet"  # comments.md D7
+PRINCIPAL, MAKER, CHECKER, BALANCER = "opus", "sonnet", "sonnet", "haiku"  # comments.md D7
 
 # ---- Answer formats. They match the router's, so a bad answer is retried, not refused later. ----
 
@@ -39,6 +39,10 @@ WORKSHEET = obj(
 VERDICT = obj(result={"enum": ["pass", "fail"]},
               wrong_ids={"type": "array", "items": ID, "uniqueItems": True},
               matches_lesson={"type": "boolean"}, reason=SENTENCE)
+BLOCK = obj(day={"enum": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]},
+            item={"enum": ["lesson", "worksheet"]},
+            minutes={"type": "integer", "minimum": 1, "maximum": 1440})
+WEEK = obj(blocks={"type": "array", "maxItems": 50, "items": BLOCK}, reason=SENTENCE)
 
 # ---- Prompts ----
 
@@ -161,4 +165,23 @@ async def check_worksheet(task, **hooks):
         " reason: one sentence telling the parent what you found.",
         VERDICT, CHECKER, tools=[solve_fractions], **hooks)
     answer["wrong_ids"] = [int(n) for n in answer["wrong_ids"]]
+    return answer
+
+
+# ---- Workload Balancer ----
+
+async def plan_week(task, **hooks):
+    """task is the week task. A redo also has "problems": what code found wrong."""
+    answer = await ask(
+        "Your task:\n" + data(task),
+        "You are Workload Balancer. Plan a child's school week: one lesson, then one worksheet."
+        " Place exactly lesson_minutes of lesson and worksheet_minutes of worksheet in total. A"
+        " day's total (lesson and worksheet together) must never be more than its free_minutes or"
+        " the daily_limit, whichever is smaller. Either item may be split over several days. The"
+        " lesson comes before the worksheet. Do each in one sitting on different days if it fits."
+        " If the task has problems, your last plan failed for those reasons: fix them all."
+        " reason: one sentence telling the parent how you spread the work.",
+        WEEK, BALANCER, **hooks)
+    for block in answer["blocks"]:
+        block["minutes"] = int(block["minutes"])  # as for the question ids
     return answer

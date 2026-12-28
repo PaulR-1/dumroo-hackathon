@@ -32,7 +32,16 @@ GOAL = {"goal": "Add and subtract fractions with unlike bottoms",
 QUESTIONS = [{"id": n, "a": "1/2", "op": "+", "b": "1/3"} for n in range(1, 6)]
 RIGHT = {str(n): "5/6" for n in range(1, 6)}
 WRONG = {**RIGHT, "2": "2/5", "4": "1"}
-BEFORE = {"quicksheets": 80, "brightpage": 70, "answer-checker": 100}
+BEFORE = {"quicksheets": 80, "brightpage": 70, "answer-checker": 100, "workload-balancer": 70}
+
+
+def block(day, item, minutes=30):
+    return {"day": day, "item": item, "minutes": minutes}
+
+
+GOOD_WEEK = [block("Mon", "lesson"), block("Thu", "worksheet")]
+BAD_WEEK = [block("Wed", "lesson"), block("Mon", "worksheet", 20)]  # Wed has no free time
+PROBLEMS = ["The worksheet needs 30 minutes but the plan has 20", "Wed is over 0 minutes"]
 seen = []  # what each pretend agent was given
 plan = {}  # how each pretend agent behaves in this scenario
 
@@ -69,8 +78,23 @@ async def check_worksheet(task, on_attempt, should_stop):
             "matches_lesson": matches, "reason": "I checked it."}
 
 
+async def plan_week(task, on_attempt, should_stop):
+    on_attempt()
+    seen.append(("week", task))
+    if plan.get("balancer_fails"):
+        raise claude.ClaudeFailed("the usage limit is reached")
+    if plan.get("stop"):
+        if plan["stop"] == "late":
+            worker._loop = None  # STOP cannot cancel: the answer arrives afterwards
+        app.stop_all(worker.conn)
+        if plan["stop"] == "cancel":
+            await asyncio.sleep(10)  # STOP cancels the call here
+    weeks = plan.get("weeks")  # one per plan asked for
+    return {"blocks": weeks.pop(0) if weeks else GOOD_WEEK, "reason": "Spread out."}
+
+
 real_hire = agents.hire  # for the check of its search tool
-agents.draft_lesson, agents.hire = draft_lesson, hire
+agents.draft_lesson, agents.hire, agents.plan_week = draft_lesson, hire, plan_week
 agents.make_worksheet, agents.check_worksheet = make_worksheet, check_worksheet
 
 with socket.socket() as probe:
@@ -102,9 +126,11 @@ def reasons(job):
 
 
 async def work_off():
-    """Run steps until nothing is left to do."""
+    """Run steps until nothing is left to do. Each is its own task, so STOP can cancel it."""
+    worker._loop = asyncio.get_running_loop()
     for _ in range(40):
-        await worker.step()
+        worker._step = asyncio.create_task(worker.step())
+        await asyncio.wait({worker._step})
 
 
 async def run_job(**how):
@@ -145,8 +171,8 @@ async def main():
     assert task == {"kind": "worksheet", "count": 5,
                     "lesson": "Same bottoms first\n\nEdited by the parent."}, task
     assert (row["status"], row["waiting_for"], row["maker"], row["checker"]) == (
-        "working", None, "brightpage", "answer-checker"), dict(row)
-    assert json.loads(row["tried_makers"]) == ["quicksheets"] and row["claude_calls"] == 7
+        "pack_review", None, "brightpage", "answer-checker"), dict(row)
+    assert json.loads(row["tried_makers"]) == ["quicksheets"] and row["claude_calls"] == 8
     assert json.loads(row["worksheet"]) == {"questions": QUESTIONS, "answer_key": RIGHT}
     log = reasons(job)
     assert any(r.startswith("Code checked the answers: wrong on question 2: 1/2 + 1/3 = 5/6, "
@@ -175,8 +201,8 @@ async def main():
     assert not changes(job) and BEFORE.items() <= all_scores().items(), changes(job)
     assert [s[1] for s in seen if s[0] == "make"] == ["quicksheets", "brightpage"]
     assert [s[1] for s in seen if s[0] == "hire"][1:] == [["maker"]]
-    assert (row["status"], row["maker"]) == ("working", "brightpage"), dict(row)
-    assert json.loads(row["tried_makers"]) == ["quicksheets"] and row["claude_calls"] == 7
+    assert (row["status"], row["maker"]) == ("pack_review", "brightpage"), dict(row)
+    assert json.loads(row["tried_makers"]) == ["quicksheets"] and row["claude_calls"] == 8
     assert ("The worksheet was thrown away: the Answer Checker says it does not match the lesson."
             " No score changes.") in reasons(job)
     assert app.checker_earned(worker.conn, row)
@@ -208,6 +234,8 @@ async def main():
         assert not rows("SELECT 1 FROM messages WHERE job = ? AND status = 'queued'", job)
         print(f"PASS both Makers fail, charged {[c[0] for c in expected] or 'nobody'}: {message}")
 
+    await week_checks()
+
     job, row = await run_job(fails=True)
     assert row["status"] == "failed" and reasons(job)[-1] == "the usage limit is reached"
     assert not changes(job) and BEFORE.items() <= all_scores().items()
@@ -226,6 +254,82 @@ async def main():
     print("PASS a Maker that already failed this job can't be rehired")
 
     worker.conn.close()
+
+
+def sent(job, kind, sender="principal"):
+    """(receiver, content, reason) of every delivered message of one type."""
+    found = rows("SELECT receiver, content, reason FROM messages WHERE job = ? AND type = ?"
+                 " AND sender = ? AND status = 'done' ORDER BY id", job, kind, sender)
+    return [(r[0], json.loads(r[1]), r[2]) for r in found]
+
+
+def packs(job):
+    return [m for m in sent(job, "work") if m[1]["kind"] == "pack"]
+
+
+async def week_checks():
+    def right():  # fresh each time: the fake Checker uses up its verdicts
+        return {"keys": {"quicksheets": RIGHT}, "verdicts": ["pass"]}
+
+    week_task = {"kind": "week", "lesson_minutes": 30, "worksheet_minutes": 30,
+                 "free_minutes": sample.FREE_MINUTES, "daily_limit": sample.DAILY_LIMIT}
+
+    job, row = await run_job(**right())
+    assert (row["status"], row["waiting_for"], row["claude_calls"]) == ("pack_review", None, 5)
+    assert json.loads(row["week"]) == {"blocks": GOOD_WEEK} and not changes(job)
+    assert [s[1] for s in seen if s[0] == "week"] == [week_task]
+    balancer = [m for m in sent(job, "task") if m[0] == "workload-balancer"]
+    assert balancer == [("workload-balancer", week_task, "I trust workload-balancer as balancer.")]
+    [(receiver, pack, why)] = packs(job)
+    assert receiver == "parent" and pack["summary"] == (
+        "Lesson: Same bottoms first. The worksheet was made by QuickSheets and checked by Answer"
+        " Checker; code found all 5 answers right. The week, planned by Workload Balancer: Mon:"
+        " lesson 30 minutes; Thu: worksheet 30 minutes."), pack
+    assert why == "Put together by code from the saved results; no extra Claude call."
+    assert app.decide_pack(worker.conn, job, {"approve": True}) == {"status": "approved"}
+    assert changes(job) == [("quicksheets", 80, 90), ("answer-checker", 100, 100),
+                            ("workload-balancer", 70, 80)], changes(job)
+    print("PASS a good week: pack_review in 5 calls with the pack in the log; approval pays Maker,"
+          " Checker (capped at 100) and Balancer:", pack["summary"])
+
+    job, row = await run_job(**right(), weeks=[BAD_WEEK, GOOD_WEEK])
+    redo = {**week_task, "problems": PROBLEMS}
+    assert [m[:2] for m in sent(job, "redo")] == [("workload-balancer", redo)], sent(job, "redo")
+    assert [s[1] for s in seen if s[0] == "week"] == [week_task, redo]
+    assert (row["status"], row["claude_calls"]) == ("pack_review", 6) and not changes(job)
+    assert json.loads(row["week"]) == {"blocks": GOOD_WEEK} and len(packs(job)) == 1
+    assert f"Code checked the week plan: {'; '.join(PROBLEMS)}" in reasons(job)
+    print("PASS a bad week gets one redo with the exact problems, then passes: 6 calls, no penalty")
+
+    job, row = await run_job(**right(),
+                             weeks=[BAD_WEEK, BAD_WEEK])
+    assert changes(job) == [("workload-balancer", 70, 50)], changes(job)
+    assert all_scores() == {**all_scores(), **BEFORE, "workload-balancer": 50}
+    assert (row["status"], row["week"], row["waiting_for"]) == ("failed", None, None)
+    assert not packs(job) and len(sent(job, "redo")) == 1
+    message = ("No pack was made: the week plan still failed after a redo"
+               f" ({'; '.join(PROBLEMS)}). You can start a new job.")
+    assert reasons(job)[-1] == message, reasons(job)[-1]
+    print("PASS a redo that fails too: Balancer 70 to 50, nobody else moves:", message)
+
+    job, row = await run_job(**right(), balancer_fails=True)
+    assert (row["status"], row["week"]) == ("failed", None) and not changes(job)
+    assert reasons(job)[-1] == "the usage limit is reached" and not packs(job)
+    print("PASS ClaudeFailed in the Balancer ends the job with no score change")
+
+    for stop in ("cancel", "late"):
+        job, row = await run_job(**right(), stop=stop)
+        assert (row["status"], row["week"], row["waiting_for"], row["claude_calls"]) == (
+            "stopped", None, None, 5), dict(row)
+        assert not changes(job) and not packs(job) and not sent(job, "work", "workload-balancer")
+        after = [r[0] for r in rows("SELECT status FROM messages WHERE id >"
+                 " (SELECT MAX(id) FROM messages WHERE reason = 'The parent pressed STOP')")]
+        assert after == ([] if stop == "cancel" else ["refused"]), after
+        total = rows("SELECT COUNT(*) FROM messages")[0][0]
+        await work_off()
+        assert rows("SELECT COUNT(*) FROM messages")[0][0] == total
+    print("PASS STOP while the Balancer plans: a cancelled call adds nothing, a late answer is"
+          " refused, and the job stays stopped with no week, pack or score change")
 
 
 async def tool_checks():

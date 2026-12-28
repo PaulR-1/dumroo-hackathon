@@ -1,5 +1,5 @@
-"""python -m checks.check_job: the real program, from goal to a checked worksheet.
-Real Claude calls: 2 Opus and 2 Sonnet when the first worksheet passes.
+"""python -m checks.check_job: the real program, from goal to an approved pack.
+Real Claude calls: 2 Opus, 2 Sonnet and 1 Haiku when the worksheet and week pass first time.
 python -m checks.check_job stop: presses STOP during the lesson call (1 Opus)."""
 import asyncio
 import json
@@ -78,14 +78,12 @@ async def normal_job():
 
     approved = time.time()
     await http(f"/parent/jobs/{job_id}/lesson", {"text": lesson["text"], "approve": True}, "POST")
-    state = await state_when(
-        lambda s: s["job"]["status"] != "working"
-        or any(r["reason"].startswith("The worksheet passed") for r in find_rows(s, "event")))
+    state = await state_when(lambda s: s["job"]["status"] != "working")
     job = state["job"]
     print("WHAT THE PARENT'S LOG SAYS")
     for row in find_rows(state, "event", receiver="network") + find_rows(state, "event", "code"):
         print(" ", row["reason"])
-    assert job["status"] == "working", job["status"]
+    assert job["status"] == "pack_review", job["status"]
 
     sheet = job["worksheet"]
     print("\nWORKSHEET")
@@ -93,25 +91,48 @@ async def normal_job():
         print(f"  {q['id']}. {q['a']} {q['op']} {q['b']}    key: {sheet['answer_key'][str(q['id'])]}")
     assert school.wrong_answers(**sheet) == [] and job["waiting_for"] is None
     tasks = find_rows(state, "task", "principal")
-    works = [r for r in find_rows(state, "work", receiver="principal")]
     verdict = find_rows(state, "verdict")[-1]
-    makers = [r for r in tasks if r["receiver"] != job["checker"]]
+    makers = [r for r in tasks if r["receiver"] not in (job["checker"], job["balancer"])]
     checks = [r for r in tasks if r["receiver"] == job["checker"]]
+    weeks = [r for r in tasks if r["receiver"] == job["balancer"]]
+    works = find_rows(state, "work", job["maker"])
+    plans = find_rows(state, "work", job["balancer"])
     print("\nHIRE REASONS")
     for row in makers:
         print(f"  maker {row['receiver']}: {row['reason']}")
     print(f"  checker {checks[-1]['receiver']}: {checks[-1]['reason']}")
-    balancer = worker.team[job_id]["balancer"]
-    print(f"  balancer {balancer['agent']} (task not sent until step 5): {balancer['reason']}")
+    print(f"  balancer {weeks[0]['receiver']}: {weeks[0]['reason']}")
     print(f"\nWorksheet Maker's note: {works[-1]['reason']}")
     print(f"VERDICT {verdict['content']}\n  {verdict['reason']}")
+    blocks = job["week"]["blocks"]
+    print("\nWEEK")
+    for day, free in sample.FREE_MINUTES.items():
+        placed = ", ".join(f"{b['item']} {b['minutes']}" for b in blocks if b["day"] == day)
+        print(f"  {day} (at most {min(free, sample.DAILY_LIMIT)}): {placed or '-'}")
+    print(f"Balancer's note: {plans[-1]['reason']}")
+    assert school.week_problems(blocks, school.LESSON_MINUTES, school.WORKSHEET_MINUTES,
+                                sample.FREE_MINUTES, sample.DAILY_LIMIT) == []
+    packs = [r for r in find_rows(state, "work", "principal", "parent") if '"pack"' in r["content"]]
+    print(f"\nPACK\n  {json.loads(packs[-1]['content'])['summary']}\n  {packs[-1]['reason']}")
     when = lambda row: appeared[row["id"]]
     print(f"\nSECONDS  hire: {when(makers[0]) - approved:.1f}  worksheet: "
           f"{when(works[-1]) - when(makers[-1]):.1f}  check: {when(verdict) - when(checks[-1]):.1f}"
-          f"  whole run: {time.time() - start:.1f}")
+          f"  week: {when(plans[-1]) - when(weeks[0]):.1f}  whole run: {time.time() - start:.1f}")
     print("jobs.claude_calls:", job["claude_calls"])
     assert not [r for r in state["log"] if r["status"] == "refused"]
-    print("PASS goal to a worksheet that code checked and the Answer Checker reviewed")
+    print("PASS goal to a pack waiting for the parent")
+
+    async def scores():
+        return {a["id"]: a["score"] for a in await http("/agents") if a["status"] == "runs"}
+
+    before = await scores()
+    await http(f"/parent/jobs/{job_id}/decision", {"approve": True}, "POST")
+    after = await scores()
+    print("\nSCORES before -> after approval")
+    for agent, score in before.items():
+        print(f"  {agent}: {score} -> {after[agent]}")
+    assert (await http("/state"))["job"]["status"] == "approved"
+    print("PASS the parent approved the pack")
 
 
 def claude_processes():
