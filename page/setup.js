@@ -29,7 +29,7 @@ async function lookForAccount() {
   found = null;
   setupProblem = "";
   try {
-    const reply = await postAsParent("/parent/setup", null, AbortSignal.timeout(30000));
+    const reply = await postAsParent("/parent/setup", null, AbortSignal.timeout(90000));
     const answer = await reply.json();
     if (reply.ok) found = answer;
     else setupProblem = `That did not work: ${answer.refusal}. Open the private link from the terminal.`;
@@ -87,7 +87,7 @@ function setupCard() {
   }
   if (!found) {
     return setupProblem ? [title("Setup"), el("p", setupProblem), checkAgain()]
-      : [title("One moment"), el("p", "Looking for your Claude account...")];
+      : [title("One moment"), el("p", "Looking for your Claude account. It can take up to a minute.")];
   }
   if (found.found === "none") {
     return [title("Sign in to Claude first"),
@@ -96,6 +96,10 @@ function setupCard() {
             parentButton("Copy", "copy", copyCommand),
             el("p", "Signing in happens in Claude's own window. This program never sees the password."),
             checkAgain(), privacy()];
+  }
+  if (found.found === "slow") {
+    return [title("One more try"),
+            el("p", "Checking your account took too long. Press Check again."), checkAgain(), privacy()];
   }
   if (found.found === "missing") {
     return [title("Claude Code is missing"),

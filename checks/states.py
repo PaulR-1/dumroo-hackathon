@@ -146,6 +146,7 @@ setup_shot("00-setup-key", "key")
 setup_shot("00-setup-none", "none", command=r".venv\Lib\site-packages\claude_agent_sdk\_bundled"
            r"\claude.exe auth login")
 setup_shot("00-setup-missing", "missing")
+setup_shot("00-setup-slow", "slow")
 setup_shot("00-setup-failed", "account", "Team", test={"status": "failed", "reason": "The test call did"
            " not work: the usage limit is reached. Wait until the limit resets, then try again."},
            steps="byId('setup-card').querySelector('button[data-action=setup]').click();")

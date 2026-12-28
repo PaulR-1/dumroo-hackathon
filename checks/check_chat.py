@@ -90,6 +90,11 @@ def http(path, data=None, code=CODE, method="POST"):
             return got.status, json.loads(got.read())
     except urllib.error.HTTPError as error:
         return error.code, json.loads(error.read())
+    except ConnectionError:
+        if code == CODE:
+            raise
+        # Windows may drop the line when a request is refused before its body is read.
+        return http(path, data, code, method)
 
 
 def tables():

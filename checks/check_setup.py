@@ -40,7 +40,7 @@ def auth(logged_in=True, plan="team", code=0, text=None):
     """Replace the run of `claude auth status`."""
     def run(command, **kwargs):
         assert command[1:] == ["auth", "status"], command
-        assert kwargs["cwd"] == claude.EMPTY_FOLDER.name and kwargs["timeout"] == 20
+        assert kwargs["cwd"] == claude.EMPTY_FOLDER.name and kwargs["timeout"] == 60
         assert kwargs["stdin"] == subprocess.DEVNULL and "env" not in kwargs
         out = text if text is not None else json.dumps({
             "loggedIn": logged_in, "authMethod": "claude.ai", "subscriptionType": plan,
@@ -86,11 +86,17 @@ def slow(command, **kwargs):
 
 
 claude.subprocess.run = slow
-assert found()["found"] == "missing"
+assert found() == {"found": "slow", "plan": None, "command": ""}
+auth()
+claude.look_early()
+claude._early.result()
+auth(logged_in=False, code=1)
+assert found()["found"] == "account" and found()["found"] == "none"  # early once, then afresh
 claude._program = lambda: None
 assert found()["found"] == "missing"
 claude._program = real_program
-print("PASS no Claude Code, no answer in time or no usable answer: \"missing\"")
+print("PASS no Claude Code or no usable answer: \"missing\"; no answer in time: \"slow\"")
+print("PASS the look that began at the start is used once; Check again looks afresh")
 
 
 def never(command, **kwargs):

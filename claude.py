@@ -5,6 +5,8 @@ import os
 import shutil
 import subprocess
 import tempfile
+import threading
+from concurrent.futures import Future
 from contextlib import aclosing
 from pathlib import Path
 
@@ -32,6 +34,7 @@ NO_RETRY_STATUS = {400, 401, 402, 403, 404, 429}
 _key_source = None  # what Claude last said it signed in with
 ready = False  # Setup is finished. Only a passed test call (try_account) sets it.
 _test = None  # the test call now running, so two presses make one call
+_early = None  # the look for an account that began when the program started
 PROJECT = Path(__file__).resolve().parent
 PLANS = ("team", "pro", "max", "enterprise", "free")  # the only plan names the page may show
 
@@ -164,22 +167,39 @@ def _account(found, plan=None, command=""):
     return {"found": found, "plan": plan, "command": command}
 
 
+def look_early():
+    """Start looking in the background: on a busy computer Claude Code can take 15 seconds."""
+    global _early
+    _early = Future()
+    threading.Thread(target=lambda answer: answer.set_result(_look()), args=(_early,),
+                     daemon=True).start()
+
+
 def find_account():
-    """found is "key", "account", "none" (not signed in) or "missing" (no usable Claude Code).
-    It reads no file and starts no sign-in."""
+    """The answer of the early look, once. After that ("Check again") it looks afresh."""
+    global _early
+    early, _early = _early, None
+    return early.result() if early else _look()
+
+
+def _look():
+    """found is "key", "account", "none" (not signed in), "slow" (no answer in time) or "missing"
+    (no usable Claude Code). It reads no file and starts no sign-in."""
     if os.environ.get("ANTHROPIC_API_KEY"):  # the key wins in real calls
         return _account("key")
     program = _program()
     if program is None:
         return _account("missing")
     try:
-        run = subprocess.run([program, "auth", "status"], cwd=EMPTY_FOLDER.name, timeout=20,
+        run = subprocess.run([program, "auth", "status"], cwd=EMPTY_FOLDER.name, timeout=60,
                              stdin=subprocess.DEVNULL, capture_output=True,
                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         status = json.loads(run.stdout)
         # The answer also holds the email, organisation and folders. Take two fields only.
         signed_in, plan, code = status.get("loggedIn"), status.get("subscriptionType"), run.returncode
         del run, status
+    except subprocess.TimeoutExpired:
+        return _account("slow")
     except Exception:  # never pass the error on: it can quote the answer
         return _account("missing")
     if signed_in is True and code == 0:

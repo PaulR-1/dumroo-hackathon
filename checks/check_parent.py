@@ -350,5 +350,5 @@ print(printed.replace(code, "<code>").strip())
 
 conn.close()
 shutil.rmtree(folder)
-shutil.rmtree(real)
+shutil.rmtree(real, ignore_errors=True)  # its look for an account may still hold a file
 print("PASS check_parent")

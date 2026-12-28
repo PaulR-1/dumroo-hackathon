@@ -467,6 +467,8 @@ async def main():
     # A chat call still running can't hold up Ctrl+C.
     server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, access_log=False,
                                            timeout_graceful_shutdown=3))
+    if not claude.ready:
+        claude.look_early()  # so the Setup page rarely has to wait
     print(f"Parent link (keep it private): {address}/#code={PARENT_CODE}", flush=True)
     serving = asyncio.create_task(server.serve())
     while not server.started and not serving.done():
