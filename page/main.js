@@ -84,7 +84,7 @@ function updateButtons() {
   }
   byId("chat-text").disabled = byId("chat-send").disabled = !parentCode;
   show("chat-locked", parentCode ? "" : "Open the private link to chat with the Mayor.");
-  show("no-code", parentCode ? "" : "View only: no private link");
+  show("no-code", parentCode ? "" : "View only: open the private link to use the buttons");
 }
 
 function parentButton(label, action, onClick, className = "") {
@@ -121,12 +121,12 @@ async function sendAsParent(action, path, body, done) {
   updateButtons();
   notify("Sending...");
   let ok = false;
-  let message = "No answer from the program. Check that it is running, then look at the log.";
+  let message = "The program did not answer. Please check that it is running, then look at the full log.";
   try {
     const reply = await postAsParent(path, body, AbortSignal.timeout(30000));
     const answer = await reply.json();
     ok = reply.ok;
-    message = ok ? done : "Refused: " + (answer.refusal ?? reply.status);
+    message = ok ? done : `That did not work: ${answer.refusal ?? "error " + reply.status}.`;
   } catch {
     // keep the "no answer" message
   } finally {
@@ -148,12 +148,12 @@ function startJob() {
   const minutes = id => byId(id).value === "" ? null : Number(byId(id).value);
   const free = Object.fromEntries(DAYS.map(day => [day, minutes("free-" + day)]));
   const body = {goal: byId("goal").value, free_minutes: free, daily_limit: minutes("limit")};
-  return sendAsParent("start", "/parent/jobs", body, "Job started.");
+  return sendAsParent("start", "/parent/jobs", body, "The job has started.");
 }
 
 async function stopNetwork() {
   dropChatAnswer(); // any chat answer still on its way is thrown away
-  const result = await sendAsParent("stop", "/parent/stop", null, "STOP pressed.");
+  const result = await sendAsParent("stop", "/parent/stop", null, "You pressed STOP.");
   if (result) say(result.message);
 }
 
@@ -226,7 +226,7 @@ function fitWindow() {
 function draw(state, agents) {
   job = state.job;
   story = readStory(state, agents);
-  show("login", String(state.login));
+  show("login", `Using your ${state.login}`);
   byId("stop").hidden = !story.open;
   drawPlace();
   drawLesson(story); // on every screen: the chat can approve the text in the box from the map
@@ -261,7 +261,6 @@ async function poll() {
 }
 
 function startPage() {
-  byId("start").addEventListener("click", startJob);
   byId("stop").addEventListener("click", stopNetwork);
   byId("to-map").addEventListener("click", () => openView("map"));
   byId("theme").addEventListener("click", () =>

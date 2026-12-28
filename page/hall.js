@@ -4,7 +4,6 @@
 const {startHall, drawHall, drawProfile, drawLesson} = (() => {
   const TABS = ["work", "lesson", "agents", "log"];
   const lists = new WeakMap(); // list on the page -> the rows it holds, by key
-  let wantForm = false;        // "Start a new job" was pressed after a job ended
 
   // ---- Small helpers ----
 
@@ -60,7 +59,7 @@ const {startHall, drawHall, drawProfile, drawLesson} = (() => {
   function answersRight(story) {
     const line = codeLines(story).find(m =>
       /^(Code checked the answers:|The worksheet was thrown away)/.test(m.reason ?? ""));
-    return line?.reason === "Code checked the answers: all 5 right";
+    return line?.reason === "Code checked the answers: all 5 are right.";
   }
 
   // ---- What was sent, in plain words where we know the shape ----
@@ -71,9 +70,20 @@ const {startHall, drawHall, drawProfile, drawLesson} = (() => {
       if (content?.questions && content.answer_key) {
         return content.questions.map(q => `${q.a} ${q.op} ${q.b}, key ${content.answer_key[q.id]}`);
       }
-      if (content?.blocks) return content.blocks.map(b => `${b.day}: ${b.item}, ${b.minutes} minutes`);
-      if (m.type === "verdict" && content?.result) return ["Verdict: " + content.result];
+      if (content?.blocks) return content.blocks.map(b => `${b.day}: ${b.item}, ${minutesText(b.minutes)}`);
+      if (m.type === "verdict" && content?.result) return [content.result === "pass" ? "Result: it passed" : "Result: it did not pass"];
       if (content?.kind === "lesson" && content.title) return ["Lesson: " + content.title];
+      if (content?.kind === "pack") return [content.summary];
+      if (m.type === "accept") return ["Only a yes to the task."];
+      if (content?.kind === "worksheet" && content.lesson) {
+        return ["Please write 5 questions for this lesson:", content.lesson];
+      }
+      if (content?.kind === "week" && content.free_minutes) {
+        return [`Lesson: ${minutesText(content.lesson_minutes)}. Worksheet: `
+            + `${minutesText(content.worksheet_minutes)}.`,
+          ...DAYS.map(day => `${day}: ${minutesText(content.free_minutes[day] ?? 0)} free`),
+          `At most ${minutesText(content.daily_limit)} a day.`, ...content.problems ?? []];
+      }
     } catch {
       // an odd shape: show it as it is
     }
@@ -88,7 +98,7 @@ const {startHall, drawHall, drawProfile, drawLesson} = (() => {
   // ---- The work: the four agent squares ----
 
   const TYPES = new Map([["task", "Task"], ["accept", "Accepted"], ["work", "Finished work"],
-    ["verdict", "Verdict"], ["redo", "Asked for a redo"], ["review", "Review"]]);
+    ["verdict", "Result of the check"], ["redo", "Please do it again"], ["review", "Review"]]);
 
   function talkRow(story, m) {
     if (isEvent(m)) {
@@ -98,6 +108,19 @@ const {startHall, drawHall, drawProfile, drawLesson} = (() => {
     return box("div", "say", null,
       box("p", "who", `${head} · ${TYPES.get(m.type) ?? m.type} · ${localTime(m.time)}`),
       el("p", m.reason), sentDetails(sentLines(story, m)));
+  }
+
+  // Show the newest messages, starting at the top edge of one, so none is cut in half.
+  function showNewest(talk) {
+    const rows = [...talk.children];
+    if (!rows.length) return;
+    talk.style.paddingBottom = "0";
+    const end = rows.at(-1).offsetTop + rows.at(-1).offsetHeight;
+    const first = rows.find(row => end - row.offsetTop <= talk.clientHeight) ?? rows.at(-1);
+    // Empty room at the end lets that message reach the top.
+    talk.style.paddingBottom = Math.max(0, talk.clientHeight - (end - first.offsetTop)) + "px";
+    talk.scrollTop = first.offsetTop;
+    talk.dataset.at = talk.scrollTop;
   }
 
   // Which agent is each of code's lines about? Returns [{about, line}].
@@ -126,7 +149,7 @@ const {startHall, drawHall, drawProfile, drawLesson} = (() => {
       const alone = story.wrong && story.tried.length === 1 ? story.wrong.rows.length : 0;
       const what = alone ? `${alone} wrong answer${alone === 1 ? "" : "s"}.` : "Wrong answer key.";
       const gone = story.village.get(id)?.home === false ? ", evicted" : "";
-      return `${who}${what} ${moved.from} to ${moved.to}${gone}.`;
+      return `${who}${what} Score ${moved.from} to ${moved.to}${gone}.`;
     }
     const offTopic = codeLines(story).some(m => readContent(m.content)?.matches_lesson === false);
     return who + (offTopic && story.wholeJob && !moved
@@ -175,7 +198,7 @@ const {startHall, drawHall, drawProfile, drawLesson} = (() => {
       const seen = mine.map(m => m.id).join();
       if (talk.clientHeight && talk.dataset.seen !== seen) {
         talk.dataset.seen = seen;
-        if (talk.dataset.stay !== "yes") talk.scrollTop = talk.scrollHeight;
+        if (talk.dataset.stay !== "yes") showNewest(talk);
       }
     });
   }
@@ -247,7 +270,7 @@ const {startHall, drawHall, drawProfile, drawLesson} = (() => {
     const most = Math.max(limit, 1, ...days.map(d => Math.max(d.free, d.plan)));
     const high = minutes => Math.min(100, minutes / most * 100) + "%";
     const bars = days.map(d => {
-      const free = box("div", "freebar"), plan = box("div", "planbar", d.plan || "");
+      const free = box("div", "freebar"), plan = box("div", "planbar", d.plan ? `${d.plan} min` : "");
       const line = box("div", "limitline");
       free.style.height = high(d.free);
       plan.style.height = high(d.plan);
@@ -258,9 +281,9 @@ const {startHall, drawHall, drawProfile, drawLesson} = (() => {
     const chart = box("div", "chart", null, ...bars);
     chart.ariaHidden = "true";
     const words = box("ul", "unseen", null, ...days.map(d =>
-      el("li", `${d.day}: ${d.plan} minutes planned, ${d.free} free`)));
-    return card("Week", `At most ${limit} minutes a day`, chart, words,
-      box("p", "small", "Number: planned. Plain bar: free time. Line: daily limit."));
+      el("li", `${d.day}: ${minutesText(d.plan)} planned, ${minutesText(d.free)} free`)));
+    return card("Week", `At most ${minutesText(limit)} a day`, chart, words,
+      box("p", "small", "Orange bar: planned minutes. Plain bar: free minutes. Line: the most for one day."));
   }
 
   // Whatever is finished of the pack, for after the job.
@@ -284,7 +307,7 @@ const {startHall, drawHall, drawProfile, drawLesson} = (() => {
         moved ? `${c.before} to ${c.after}` : c.after);
     });
     if (!story.changes.some(c => c.agent === "mayor") && story.scores.has("mayor")) {
-      rows.push(scoreRow("The Mayor", "Never moves", story.scores.get("mayor")));
+      rows.push(scoreRow("The Mayor", "Its score never changes", story.scores.get("mayor")));
     }
     return el("ul", null, ...rows);
   }
@@ -297,21 +320,15 @@ const {startHall, drawHall, drawProfile, drawLesson} = (() => {
     return [el("p", `Next time, ${first} ranks above ${second}.`)];
   }
 
-  function newJobButton() {
-    return plainButton("Start a new job", () => {
-      wantForm = true;
-      drawSide(story);
-      byId("goal").focus();
-    });
-  }
+  const newJobButton = () => plainButton("Start a new job", openStartCard); // in the chat
 
   function sidePanel(story) {
     const job = story.job;
-    if (!job) return [];
-    if (wantForm) {
-      return [plainButton("Back to the results", () => { wantForm = false; drawSide(story); }, "little")];
-    }
     const title = text => box("h2", "letters", text);
+    if (!job) {
+      return [title("No results yet"), el("p", "Tell the Mayor what Lia should learn. The results"
+        + " of each job will be shown here."), plainButton("Start the first job", openStartCard)];
+    }
     const scroll = (...children) => box("div", "scroll", null, ...children);
     if (job.status === "pack_review") {
       const cards = [job.lesson && lessonCard(job, true), job.worksheet && sheetCard(story),
@@ -321,19 +338,19 @@ const {startHall, drawHall, drawProfile, drawLesson} = (() => {
         parentButton("Reject pack", "decision", () => decidePack(job.id, false)))];
     }
     if (story.open) {
-      const calls = `Job ${job.id}. Claude calls so far: ${job.claude_calls}.`;
+      const calls = `Job ${job.id}. Times the agents asked Claude: ${job.claude_calls}.`;
       const read = job.status === "lesson_review"
         ? [plainButton("Read the lesson", () => openView("lesson"), "good")] : [];
       return [title("How the work goes"), scroll(steps(story)), ...read, box("p", "small", calls)];
     }
     if (job.status === "approved") {
-      return [scroll(title("Good work moves scores"), el("p", "Work passed and the parent approved."),
+      return [scroll(title("Good work moves scores"), el("p", "The work passed the checks, and you approved it."),
         scoreRows(story), ...nextTime(story),
         el("details", null, el("summary", "See the finished pack"), ...packCards(story))),
         newJobButton()];
     }
     const heading = job.status === "rejected" ? "You rejected the pack"
-      : job.status === "stopped" ? "This job was stopped" : "This job failed";
+      : job.status === "stopped" ? "This job was stopped" : "This job was not finished";
     const nothing = noScoreChanged(story);
     const scores = story.changes.length ? [scoreRows(story)] : nothing ? [el("p", nothing)] : [];
     const finished = packCards(story);
@@ -345,12 +362,9 @@ const {startHall, drawHall, drawProfile, drawLesson} = (() => {
 
   function drawSide(story) {
     const job = story.job;
-    if (story.open) wantForm = false;
-    const form = !job || (!story.open && wantForm);
-    byId("start-form").hidden = !form;
     byId("side").classList.toggle("pink", job?.status === "pack_review");
     byId("side").classList.toggle("sun", job?.status !== "pack_review");
-    redrawScrolled("side-now", [job, wantForm, story.changes, story.endReason, story.wholeJob,
+    redrawScrolled("side-now", [job, story.changes, story.endReason, story.wholeJob,
       story.tried, story.messages.length, job && answersRight(story),
       story.scores.get("quicksheets"), story.scores.get("brightpage")], () => sidePanel(story));
   }
@@ -432,6 +446,15 @@ const {startHall, drawHall, drawProfile, drawLesson} = (() => {
 
   // ---- Full log ----
 
+  // Why the mailroom refused a message, for a parent. The exact words stay in the record below.
+  function refusalWords(why) {
+    if (/^claimed /.test(why)) return "It was signed by someone else, so it is a fake.";
+    if (why === "unknown sender") return "No known account signed it.";
+    if (/ may not send /.test(why)) return "That agent is not allowed to send this kind of message.";
+    if (why === "this one-time number was already used") return "It is a copy of an older message.";
+    return capital(why) + (/[.!?]$/.test(why) ? "" : ".");
+  }
+
   function logTitle(story, m) {
     const who = id => capital(nameIn(story, id ?? "Someone"));
     if (m.status === "refused" && /^(claimed |unknown sender)/.test(m.refusal ?? "")) {
@@ -456,9 +479,10 @@ const {startHall, drawHall, drawProfile, drawLesson} = (() => {
       box("p", "who", null, box("span", `tag ${color}`, word),
         ` ${localTime(m.time)}${m.job ? ` · job ${m.job}` : ""}`),
       el("strong", logTitle(story, m)), el("p", m.reason));
-    if (m.status === "refused") row.append(box("p", "refusal", `Refused: ${m.refusal ?? ""}`));
-    row.append(el("details", null, el("summary", `Content: ${m.type ?? "unreadable"}`),
-      box("p", "raw", content ? JSON.stringify(content, null, 1) : m.content ?? "no content")));
+    if (m.status === "refused") row.append(box("p", "refusal", `Refused. ${refusalWords(m.refusal ?? "No reason was saved")}`));
+    row.append(el("details", null, el("summary", "The exact record"),
+      box("p", "raw", (m.refusal ? `refused: ${m.refusal}\n` : "")
+        + (content ? JSON.stringify(content, null, 1) : m.content ?? "no content"))));
     return row;
   }
 
@@ -491,8 +515,7 @@ const {startHall, drawHall, drawProfile, drawLesson} = (() => {
       talk.tabIndex = 0;
       talk.ariaLabel = "Messages";
       talk.addEventListener("scroll", () => {
-        const up = talk.scrollHeight - talk.scrollTop - talk.clientHeight > 30;
-        talk.dataset.stay = up ? "yes" : "no";
+        talk.dataset.stay = talk.scrollTop < Number(talk.dataset.at ?? 0) - 30 ? "yes" : "no";
       });
       byId("squares").append(box("section", "box square", null, head, strip, talk));
     }

@@ -181,6 +181,24 @@ input, textarea { background: var(--cream); border: 3px solid var(--line); borde
 #chat-card p:last-child { margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 #chat-card .button { min-height: 42px; padding: 5px 14px 9px; font: 19px/1.1 var(--text-font);
   --corner: 13px; }
+/* With a card, the window is taller, so the newest message still has room. */
+#chat-body:has(#chat-card:not(:empty)) { max-height: 460px; }
+#chat-body:has(#start-form:not([hidden])) { max-height: 620px; }
+#start-form { flex: none; display: flex; flex-direction: column; gap: 5px; padding: 9px 13px 12px;
+  font-size: 18px; line-height: 1.15; color: var(--on-bright); background: var(--sunshine);
+  border: 3px solid var(--line); border-bottom-width: 6px; border-radius: 14px 11px 15px 10px; }
+#start-form h2 { font-size: 21px; }
+#start-form input { width: 100%; min-width: 0; padding: 4px 9px; color: var(--ink); }
+#start-form fieldset { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px;
+  border: 0; padding: 0; min-width: 0; }
+#start-form fieldset input { padding: 4px 2px; text-align: center; appearance: textfield; }
+#start-form fieldset input::-webkit-inner-spin-button { display: none; }
+#start-form h2 + p { font-size: 16px; }
+#start-form legend { padding-bottom: 2px; }
+#start-form fieldset label { display: block; font-size: 16px; }
+#start-form .limit { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+#start-form .limit input { width: 90px; }
+#start-from { font-weight: bold; font-size: 16px; }
 .chat-box { flex: none; display: flex; gap: 10px; }
 .chat-box textarea { flex: 1; min-width: 0; height: 52px; resize: none; scrollbar-width: none; background: var(--paper);
   border-width: 4px; border-bottom-width: 7px; border-radius: 14px; }

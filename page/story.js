@@ -40,6 +40,14 @@ function readContent(text) {
   }
 }
 
+// "90 minutes (1 hour 30 minutes)": a time always says its unit.
+function minutesText(total) {
+  const part = (n, unit) => `${n} ${unit}${n === 1 ? "" : "s"}`;
+  const hours = Math.floor(total / 60), rest = total % 60;
+  if (!hours) return part(total, "minute");
+  return `${part(total, "minute")} (${part(hours, "hour")}${rest ? " " + part(rest, "minute") : ""})`;
+}
+
 const isMessage = m => m.status !== "event" && m.status !== "refused"; // passed the mailroom
 const isEvent = m => m.status === "event"; // only code writes these
 // Made-up history. A penalty for faking a message about an old job is real, not a sample.
@@ -182,13 +190,13 @@ function titles(story) {
   }
   if (!working) return say("The agents are working", "The next letter is on its way.");
   if (working.id === "mayor") {
-    if (!job.maker) return say("The Mayor is hiring", "It picks from the list code allows.");
+    if (!job.maker) return say("The Mayor is hiring", "It picks from the helpers our rules allow.");
     if (job.week) return say("The Mayor packs it up", "Almost ready for you.");
     return say("The Mayor is choosing", "The next helper gets a letter.");
   }
   if (working.step === "accept") return say(`${name(working.id)} moves in`, "The Mayor just hired it.");
   if (working.id === job.maker) return say(`${name(working.id)} moves in`,
-    "It is writing 5 questions.");
+    "It is writing five questions.");
   if (working.id === job.checker) return say("Checking the answers", `${name(working.id)} reads the worksheet.`);
   if (working.id === job.balancer) return say("Planning the week", `${name(working.id)} fits it into Lia's week.`);
   return say("The agents are working", `${name(working.id)} is on it.`);

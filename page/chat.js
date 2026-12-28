@@ -7,18 +7,19 @@ const STATUS_WORDS = { // the Mayor is speaking
   pack_review: "The pack is waiting for your decision.",
   approved: "Finished: you approved the pack.",
   rejected: "Finished: you rejected the pack.",
-  failed: "This job failed. The Town Hall has the reason.",
+  failed: "This job could not be finished. The Town Hall has the reason.",
   stopped: "Everything has stopped."
 };
 const QUESTIONS = { // the start questions: field -> [question, short repeat]
-  goal: ["What should Lia learn?", "So, what should Lia learn?"],
-  free_minutes: ["How much free time does Lia have each day? For example: Mon 60, Tue 30",
-                 "So, how much free time each day?"],
-  daily_limit: ["What is the most minutes in one day?", "So, the most minutes in one day?"]
+  goal: ["What should Lia learn? Answer here, or change the card below.", "So, what should Lia learn?"],
+  free_minutes: ["How many minutes is Lia free each day? For example: Mon 60 minutes, Tue 30 minutes."
+                 + " You can also say hours.", "So, how many minutes is Lia free each day?"],
+  daily_limit: ["What is the most work for one day? For example: 45 minutes, or 1 hour.",
+                "So, what is the most work for one day, in minutes or hours?"]
 };
 let seenJob = null;         // "id:status" the chat has already reacted to
 let asking = null;          // the start question on screen
-const answered = new Set(); // start questions already answered
+const answered = new Set(); // start questions the parent answered, here or on the card
 let chatRequest = null;     // the running chat request
 let chatCount = 0;          // raised by every send and by STOP, so late answers are dropped
 
@@ -37,6 +38,7 @@ function act(action, value) {
     setTheme(value);
   }
   if (action === "fill") applyFill(value);
+  if (action === "card") applyCard(value);
 }
 
 function removeCard() {
@@ -52,8 +54,6 @@ function showCard(label, lines, buttons) {
   card.role = "group";
   card.ariaLabel = label;
   byId("chat-card").append(card);
-  // The card takes room from the messages, so show the newest one again.
-  byId("chat-log").scrollTop = byId("chat-log").scrollHeight;
 }
 
 // A choice that sends something. A refusal leaves the card there.
@@ -76,56 +76,49 @@ function look(label, action, work) {
   });
 }
 
+// ---- The start card: the one start form, in the chat ----
+
+const FORM = {goal: ["goal"], free_minutes: DAYS.map(day => "free-" + day), daily_limit: ["limit"]};
+
 // What the form now holds, in words.
 function understood(field) {
   if (field === "goal") return `Goal: ${byId("goal").value}`;
-  if (field === "daily_limit") return `At most ${byId("limit").value || "?"} minutes a day`;
-  const days = DAYS.map(day => `${day} ${byId("free-" + day).value || "?"}`);
-  return `Free minutes: ${days.join(", ")}`;
+  if (field === "daily_limit") return `At most ${minutesText(Number(byId("limit").value))} a day.`;
+  const free = DAYS.map(day => [day, Number(byId("free-" + day).value)]);
+  const some = free.filter(([, n]) => n).map(([day, n]) => `${day} ${minutesText(n)}`);
+  const none = free.filter(([, n]) => !n).map(([day]) => day);
+  return `Free time: ${some.join(", ") || "none"}.`
+    + (some.length && none.length ? ` No free time on ${none.join(", ")}.` : "");
 }
 
-function showStartCard() {
-  asking = null;
-  showCard("Start this job?", Object.keys(QUESTIONS).map(field => el("p", understood(field))), [
-    choice("Start job", "start", startJob, "good"), " ",
-    look("Change something", "start", showChangeCard)]);
-  byId("chat-card").dataset.kind = "start";
-  updateButtons();
+// What the parent did not say comes from the last job, or else from the sample values.
+function prepareForm() {
+  const old = id => !job ? byId(id).defaultValue : id === "goal" ? job.goal
+    : id === "limit" ? job.daily_limit : job.free_minutes?.[id.slice("free-".length)] ?? 0;
+  for (const [field, ids] of Object.entries(FORM)) {
+    if (!answered.has(field)) ids.forEach(id => { byId(id).value = old(id); });
+  }
+  showSource();
 }
 
-function showChangeCard() {
-  const names = {goal: "Goal", free_minutes: "Free time", daily_limit: "Daily limit"};
-  showCard("What do you want to change?", [], Object.keys(names).map(field =>
-    look(names[field], "start", () => {
-      removeCard();
-      asking = field;
-      say(QUESTIONS[field][0]);
-    })));
-  byId("chat-card").dataset.kind = "change";
-  updateButtons();
-}
-
-// The form was edited by hand: the card must not show old values.
-function refreshStartCard() {
-  if (byId("chat-card").dataset.kind === "start" && byId("chat-card").firstChild) showStartCard();
+function showSource() {
+  const names = {goal: "goal", free_minutes: "free time", daily_limit: "daily limit"};
+  const list = mine => Object.keys(names).filter(field => answered.has(field) === mine)
+    .map(field => names[field]).join(", ");
+  const from = job ? "From your last job" : "Sample values";
+  show("start-from", !answered.size
+    ? `${job ? "Values from your last job" : "Sample values"}. You can change them.`
+    : [list(true) && `From you: ${list(true)}.`,
+                      list(false) && `${from}: ${list(false)}.`].filter(Boolean).join(" "));
 }
 
 function nextQuestion() {
-  const next = Object.keys(QUESTIONS).find(field => !answered.has(field));
-  if (!next) {
-    const wasUp = byId("chat-card").dataset.kind === "start" && byId("chat-card").firstChild;
-    showStartCard();
-    if (!wasUp) say("Check the summary below, then choose Start job or Change something.");
-    return;
-  }
-  removeCard();
-  asking = next;
-  say(QUESTIONS[next][0]);
+  asking = Object.keys(QUESTIONS).find(field => !answered.has(field)) ?? null;
+  say(asking ? QUESTIONS[asking][0] : "Please check the card below, then press Start job.");
 }
 
-// Puts what the Mayor understood into the normal form. The parent still has to confirm.
-function applyFill(value) {
-  if (!value || job === undefined || OPEN_STATUSES.includes(job?.status)) return;
+// Puts what the Mayor understood into the form. Returns the fields it filled.
+function putInForm(value) {
   const minutes = n => Number.isInteger(n) && n >= 0 && n <= 1440;
   const got = [];
   if (typeof value.goal === "string" && value.goal.trim() && value.goal.length <= 500) {
@@ -134,7 +127,7 @@ function applyFill(value) {
   }
   const days = DAYS.filter(day => minutes(value.free_minutes?.[day]));
   if (days.length) {
-    // The form starts with sample values, so the first answer clears the days not named.
+    // The form starts with old values, so the first answer clears the days not named.
     if (!answered.has("free_minutes")) DAYS.forEach(day => { byId("free-" + day).value = 0; });
     days.forEach(day => { byId("free-" + day).value = value.free_minutes[day]; });
     got.push("free_minutes");
@@ -143,12 +136,47 @@ function applyFill(value) {
     byId("limit").value = value.daily_limit;
     got.push("daily_limit");
   }
-  if (!got.length) return;
   for (const field of got) {
     answered.add(field);
     say(understood(field));
   }
-  nextQuestion();
+  showSource();
+  return got;
+}
+
+const canStart = () => job !== undefined && !OPEN_STATUSES.includes(job?.status);
+
+// An answer to a start question.
+function applyFill(value) {
+  if (value && canStart() && putInForm(value).length) nextQuestion();
+}
+
+// The parent wants to start: no more questions, the card is ready. Only its button starts a job.
+function applyCard(value) {
+  if (!canStart()) return;
+  asking = null;
+  if (value === "last") answered.clear();
+  else if (value) putInForm(value);
+  prepareForm();
+}
+
+// For the Town Hall's button.
+function openStartCard() {
+  shrunkByPage = false;
+  setChatOpen(true);
+  byId(byId("start-form").hidden ? "chat-toggle" : "goal").focus();
+}
+
+function formEdited(event) {
+  const field = Object.keys(FORM).find(name => FORM[name].includes(event.target.id));
+  answered.add(field);
+  showSource();
+  if (event.type === "change" && asking === field) nextQuestion();
+}
+
+async function pressStart() {
+  const result = await startJob();
+  if (result) say(result.message);
 }
 
 function showDecisionCard(id, status) {
@@ -166,7 +194,6 @@ function showDecisionCard(id, status) {
       choice("Reject pack", "decision", () => decidePack(id, false)), " ",
       look("Look at it first", "decision", lookInside)]);
   }
-  byId("chat-card").dataset.kind = "decision";
   updateButtons();
 }
 
@@ -179,12 +206,14 @@ function syncChat() {
   seenJob = now;
   removeCard();
   const open = OPEN_STATUSES.includes(job?.status);
+  byId("start-form").hidden = open;
   if (job && (open || !first)) say(STATUS_WORDS[job.status] ?? job.status);
   if (open) {
     asking = null;
     showDecisionCard(job.id, job.status);
   } else {
     answered.clear();
+    prepareForm();
     nextQuestion();
   }
 }
@@ -230,14 +259,20 @@ async function sendChat() {
   show("chat-warn", "");
   if (!ok && !input.value) input.value = text; // not answered: the parent can send it again
   if (!answer) {
-    say("No answer from the program. Check that it is running, then try again.");
+    say("The program did not answer. Please check that it is running, then try again.");
   } else if (!ok) {
-    say("Refused: " + (answer.refusal ?? "no reason given"));
+    say(`That did not work: ${answer.refusal ?? "the program gave no reason"}.`);
   } else {
     if (answer.reply) say(answer.reply);
     act(answer.action, answer.value);
     if (answer.action === "none" && sent && sent === asking) say(QUESTIONS[sent][1]);
   }
+}
+
+// The choices on screen now: a decision, or Start job.
+function cardButtons() {
+  return [...document.querySelectorAll("#chat-card button:not(:disabled),"
+                                       + " #start-form:not([hidden]) button:not(:disabled)")];
 }
 
 // Enter sends, Shift+Enter is a new line. Arrows go to the card only when the box is empty.
@@ -247,7 +282,7 @@ function boxKey(event) {
     event.preventDefault();
     if (!event.repeat) sendChat();
   } else if ((event.key === "ArrowUp" || event.key === "ArrowDown") && !event.target.value) {
-    const buttons = byId("chat-card").querySelectorAll("button:not(:disabled)");
+    const buttons = cardButtons();
     const found = buttons[event.key === "ArrowUp" ? buttons.length - 1 : 0];
     if (found) {
       event.preventDefault();
@@ -257,7 +292,8 @@ function boxKey(event) {
 }
 
 function cardKey(event) {
-  const buttons = [...byId("chat-card").querySelectorAll("button:not(:disabled)")];
+  if (event.target.tagName !== "BUTTON") return; // typing in the start card's boxes
+  const buttons = cardButtons();
   const at = buttons.indexOf(event.target);
   const step = {ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1}[event.key];
   if (step) {
@@ -307,6 +343,8 @@ function shrinkChat() {
 // Inside a house the window shrinks to its title bar, so it covers nothing, unless the parent
 // is typing in it. It opens again on the map, unless the parent hid it.
 function chatFollows(where) {
+  byId("chat").classList.remove("moved"); // back to its own corner on every new screen
+  byId("chat").style.left = byId("chat").style.top = "";
   const isOpen = !byId("chat-body").hidden;
   if (where !== "map" && isOpen && !byId("chat").contains(document.activeElement)) {
     shrinkChat();
@@ -320,10 +358,11 @@ function chatFollows(where) {
 
 function moveChat(left, top) {
   const chat = byId("chat"), app = byId("app");
-  const fit = (value, most) => Math.max(8, Math.min(value, most - 8));
+  const roof = place.now === "hall" ? 140 : 8; // in the Town Hall, keep off the signs on the roof
+  const fit = (value, most, least = 8) => Math.max(least, Math.min(value, most - 8));
   chat.classList.add("moved");
   chat.style.left = fit(left, app.offsetWidth - chat.offsetWidth) + "px";
-  chat.style.top = fit(top, app.offsetHeight - chat.offsetHeight) + "px";
+  chat.style.top = fit(top, app.offsetHeight - chat.offsetHeight, roof) + "px";
 }
 
 function keepChatOnScreen() {
@@ -375,7 +414,15 @@ function startChat() {
   byId("chat-bar").addEventListener("pointerdown", dragChat);
   byId("chat-bar").addEventListener("keydown", nudgeChat);
   window.addEventListener("resize", keepChatOnScreen);
-  for (const id of ["goal", "limit", ...DAYS.map(day => "free-" + day)]) {
-    byId(id).addEventListener("input", refreshStartCard);
-  }
+  byId("start").addEventListener("click", pressStart);
+  byId("start-form").addEventListener("keydown", cardKey);
+  byId("start-form").addEventListener("input", formEdited);
+  byId("start-form").addEventListener("change", formEdited);
+  // Keep the newest message in view when a card or a new line takes room from the messages.
+  const list = byId("chat-log");
+  let atEnd = true;
+  list.addEventListener("scroll", () => {
+    atEnd = list.scrollHeight - list.scrollTop - list.clientHeight < 30;
+  });
+  new ResizeObserver(() => { if (atEnd) list.scrollTop = list.scrollHeight; }).observe(list);
 }
