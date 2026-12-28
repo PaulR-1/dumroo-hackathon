@@ -195,7 +195,11 @@ Code can prove a fraction answer is right. It can't do that for reading or scien
 - **What Paul wants:** math in general up to grade 6. The Mayor also looks for materials online, or the user uploads materials. Logic or code helps the Mayor tell which materials are good to use. The agents then use that knowledge to make what is needed.
 - **Planner's proposal for checking without the internet:** Claude already knows grade 1 to 6 math, so the internet is not needed to teach it. Each question carries its sum in a strict form, and code calculates it exactly. For word problems the Checker solves the question from its words alone, without seeing the sum or the answer key, and code compares the results. Questions nobody can calculate, such as drawings or "explain why", are left out.
 - **Planner's concerns about online materials:** a page can be wrong, belong to someone else, or hide orders for the agent. PRD.md rules out web access today.
-- **Open:** what comes first tonight; who reads online pages, the Mayor or a separate Librarian agent; which sites; what counts as good material; which outputs.
+- **Settled 3:27 PM, the order for tonight:** (1) your own student information, asked by the Mayor; (2) math with the stronger checking; (3) uploads; (4) PDF worksheet and lesson; (5) online search only if there is time.
+- **Settled 3:27 PM, grades:** the Mayor asks for the grade and makes sure of it. The code sets no grade limit and never says it is only for certain grades. Paul will mention grade 6 himself in the demo.
+- **Settled 3:27 PM, uploads:** the Mayor says it helps to add materials the parent trusts, so the result is better and more tailor-made for their child. Uploading is optional.
+- **Next step, in Paul's order:** once the fixes are tested and uploaded, the Planner writes one whole plan for all of this and works it out with him before anything is built.
+- **Still open:** what counts as good material; who reads online pages if we get to it; what his rule-checking agent says about entering a child's information.
 
 ## Good to know (end of phase 2)
 - **Not tested with real Claude yet:** a wrong answer key (the bad work attack will cover it), an off-topic worksheet, a second try at the week plan, and hitting the usage limit. Code-only checks cover the first three.
