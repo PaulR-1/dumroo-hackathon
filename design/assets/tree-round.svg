@@ -1,0 +1,6 @@
+<svg width="60" height="90" viewBox="0 0 60 90" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M30 89C41.0457 89 50 86.7614 50 84C50 81.2386 41.0457 79 30 79C18.9543 79 10 81.2386 10 84C10 86.7614 18.9543 89 30 89Z" fill="var(--art-ground-deep, #93c245)"/>
+<path d="M32 50H28C26.8954 50 26 50.8954 26 52V82C26 83.1046 26.8954 84 28 84H32C33.1046 84 34 83.1046 34 82V52C34 50.8954 33.1046 50 32 50Z" fill="var(--art-bark, #9a5b36)"/>
+<path d="M30 60C44.3594 60 56 48.3594 56 34C56 19.6406 44.3594 8 30 8C15.6406 8 4 19.6406 4 34C4 48.3594 15.6406 60 30 60Z" fill="var(--art-leaf, #2f9e62)"/>
+<path d="M22 30L27 36M38 22L33 29M36 42L41 36" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="var(--art-leaf-light, #4db873)"/>
+</svg>

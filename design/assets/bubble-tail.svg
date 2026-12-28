@@ -1,0 +1,4 @@
+<svg width="34" height="30" viewBox="0 0 34 30" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M4 0V24L30 0" fill="var(--paper, #ffffff)" stroke="var(--ink, #2a1f3d)" stroke-width="4"/>
+<path d="M2 -3H32V3H2V-3Z" fill="var(--paper, #ffffff)"/>
+</svg>

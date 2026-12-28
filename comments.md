@@ -100,6 +100,15 @@ Why things are the way they are. Read this before changing a decision or asking 
 - **Still Paul's alone:** recording the video, submitting, making the repository public or inviting judges, changing scope or trust rules, spending money.
 - **Consequences:** nothing waits for an answer. If something needs one of Paul's own steps, leave it ready and list it in PROGRESS.md under "For Paul when he is back".
 
+### D16. How the design is built
+- **Status:** decided by the Planner while Paul is away (D15), Dec 28, 12:39 PM. Paul can change any of it.
+- **Follow the Figma file, "The Neighborhood", closely.** It is a map with one house per agent owner. It looks different from the reference picture (no wobbly lines, cream page or paper grain), but it is detailed, has its own written rules, and keeps the picture's thick outlines, rounded boxes and playful feel. Mixing the two would weaken both. Everything from Figma is saved in design/.
+- **Fonts:** Grandstander and Poppins, as in Figma. Both are free under the SIL Open Font License. They were downloaded from Google's official font repository on GitHub, are kept in fonts/ with their licences, and are served by our own program, never from Google.
+- **Show only true things.** Where a Figma screen shows something the program doesn't know (family names in a score history, "Seen in questions...", a robot saying it did something), the page uses real data or leaves it out. Agent messages show the real reason, not Figma's sample wording.
+- **Missing screens** (rejected, failed, off-topic worksheet, other working steps, other agents' profiles) reuse the nearest Figma screen.
+- **Night mode** is included, because the design depends on it. **No phone version**, as Figma says.
+- **attack.py waits for Enter before closing** when a person runs it, so the page can show the blocked attack on video.
+
 ## Good to know (end of phase 2)
 - **Not tested with real Claude yet:** a wrong answer key (the bad work attack will cover it), an off-topic worksheet, a second try at the week plan, and hitting the usage limit. Code-only checks cover the first three.
 - **Checker mistakes:** if the Checker wrongly calls a good worksheet off-topic, it is thrown away. No scores change, but it costs time and Claude calls. This is in PRD.md's Weaknesses.
