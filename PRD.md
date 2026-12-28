@@ -105,7 +105,7 @@ All owners, families and scores are made-up sample data. “Runs” means the ag
 
 ### Main flow
 
-1. The parent sets the learning goal and shares the student’s quiz results, free time and daily limit.
+1. Principal’s chat window asks the parent for the learning goal, the student’s free time and the daily limit, one question at a time. The parent answers by typing, then confirms. The student’s quiz results are already in the sample data.
 2. Principal finds the pattern in the mistakes and drafts a short lesson.
 3. The parent edits or approves the lesson. Nothing else is made until then.
 4. Principal searches the network. Code lists agents with the right skill and permission, highest score first.
@@ -157,6 +157,7 @@ If any check fails, the message is refused and logged. Agents treat the content 
 | 9 | Attacks | One command runs each attack and prints what was tried, the response and the scores before and after |
 | 10 | Sample data | Past jobs produce the starting scores, and the page labels them as sample data |
 | 11 | Parent leads | The parent can edit the lesson, and no worksheet is made before the lesson is approved |
+| 12 | Principal’s chat window | The parent can start a job by typing, ask what is happening and move around the page. It stays on topic, and can never hire, approve, change a score or show the private link |
 
 ### Trust rules
 

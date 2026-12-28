@@ -1,4 +1,4 @@
-# Principal's chat window: plan (proposed, waiting for Paul)
+# Principal's chat window: plan (approved by Paul, Dec 28, 12:50 PM)
 
 A floating window on every screen. Principal asks the start questions, answers questions and takes the parent around the page. Everything after the start works as before.
 

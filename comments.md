@@ -114,14 +114,14 @@ Why things are the way they are. Read this before changing a decision or asking 
 - **Decision:** everything was stopped. Paul makes the decisions again: one question at a time with the Planner's pick, and his OK before each phase and each upload.
 
 ### D18. Principal becomes a floating chat window
-- **Status:** the idea is accepted, Dec 28, 12:41 PM; the details are proposed and being settled one question at a time
+- **Status:** accepted, Dec 28, 12:50 PM
 - **What Paul asked for:** Principal acts like a terminal: a floating window that helps with everything. It asks the start questions (goal, free minutes, daily limit) one by one, and Paul answers by typing. He can check things with it, and it can take him around the page.
 - **Fixed limits:** hiring stays with the agent (D9); the chat can't be used to choose or order a hire. The rest of the flow stays as it is.
 - **Settled 12:44 PM, a mix:** code asks the start questions and handles simple commands such as "show the log" at once. Claude reads free answers and questions. Code checks what Claude understood before using it.
 - **Settled 12:44 PM, guardrails:** the chat may only talk about and do things in scope. Paul left the timing to the Planner: the basic limits are built in from the start (a fixed list of actions, code checks every one, no access to scores, hiring or the database), and a separate round of trying to break it comes after the chat works and before the final test.
 - **Settled 12:46 PM, sending:** like Claude. Enter sends the message, and an arrow button beside the box does the same. Shift+Enter makes a new line.
 - **Settled 12:47 PM, approvals:** decisions (start, approve, reject) show as a small choice card in the chat, like Claude's own prompts. Click a choice, or pick it with the arrow keys and press Enter. Free text never approves anything. The page's normal buttons stay too.
-- **Proposed 12:47 PM:** the rest is in CHAT_PLAN.md, including Sonnet for the chat. Waiting for Paul's approval.
+- **Settled 12:50 PM, the rest:** Paul approved CHAT_PLAN.md: Sonnet, the fixed list of actions, the topics, no lesson editing, silent after STOP, and the limits. PRD.md has a new requirement 12 and a new step 1.
 
 ## Good to know (end of phase 2)
 - **Not tested with real Claude yet:** a wrong answer key (the bad work attack will cover it), an off-topic worksheet, a second try at the week plan, and hitting the usage limit. Code-only checks cover the first three.
