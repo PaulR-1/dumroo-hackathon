@@ -122,10 +122,11 @@ Why things are the way they are. Read this before changing a decision or asking 
 - **Settled 12:47 PM, approvals:** decisions (start, approve, reject) show as a small choice card in the chat, like Claude's own prompts. Click a choice, or pick it with the arrow keys and press Enter. Free text never approves anything. The page's normal buttons stay too.
 - **Settled 12:50 PM, the rest:** Paul approved CHAT_PLAN.md: Sonnet, the fixed list of actions, the topics, no lesson editing, silent after STOP, and the limits. PRD.md has a new requirement 12 and a new step 1.
 
-### D19. The Village and the town hall
-- **Status:** proposed by Paul, Dec 28, 1:06 PM. Details not settled. Nothing gets built until they are.
-- **What Paul said:** the agent network becomes "the Village". The control panel, until now "Your house", becomes a town hall and should look like one. He wants to reread the original concept first, then work out the new concept note, then the design.
-- **Still open from before:** whether agents that aren't working are faded, hidden or always in color (D16), and his yes to the hand-drawn sample.
+### D19. The Village and the Town Hall
+- **Status:** the concept is accepted, Dec 28, 1:10 PM. It replaces "Your house" and the faded houses idea in D16. The map, colors and hand-drawn style from D16 stay.
+- **What Paul decided:** it is a new story only; the system works as before. On the very first start only the Town Hall is there, with empty lots. It is the control panel and keeps the records (the lesson, pack and log screens from Figma). When the Mayor chooses an agent, its building appears on an empty lot in a puff of smoke. Clicking a building shows that agent's information. Written up in CONCEPT.md.
+- **Samples:** design/village-sample/, waiting for Paul's OK. New drawings: design/assets/town-hall.svg and empty-lot.svg.
+- **Planner's readings, not confirmed:** the Mayor is Principal under a new name; buildings stay for later jobs until the data is reset; the three profile-only agents never move in, so their lots stay empty and their profiles are listed in the Town Hall.
 
 ## Good to know (end of phase 2)
 - **Not tested with real Claude yet:** a wrong answer key (the bad work attack will cover it), an off-topic worksheet, a second try at the week plan, and hitting the usage limit. Code-only checks cover the first three.

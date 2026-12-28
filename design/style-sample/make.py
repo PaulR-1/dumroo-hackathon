@@ -23,9 +23,7 @@ for THEME in ('day','night'):
 *{{box-sizing:border-box;margin:0}}body{{width:1440px;height:900px;position:relative;overflow:hidden;font:20px/1.2 P;color:var(--ink)}}
 #map>svg{{position:absolute;inset:0}}
 #map-ground{{filter:url(#wob);transform:scale(1.03);transform-origin:50% 50%}} .map-piece{{filter:url(#wob)}}
-.map-piece path,.map-piece rect,.map-piece circle,.map-piece ellipse{{stroke:var(--line);stroke-width:2.6;stroke-linejoin:round}}
-.map-piece [fill*="ground"],.map-piece [stroke]{{stroke-width:0}}
-.map-piece [stroke][fill="none"],.map-piece path[stroke]{{stroke:inherit;stroke-width:revert-layer}}
+.map-piece :is(path,rect,circle,ellipse):not([stroke]):not([fill*="ground"]){{stroke:var(--line);stroke-width:2.6;stroke-linejoin:round}}
 .box{{position:absolute;isolation:isolate}}
 .box::before{{content:"";position:absolute;inset:0;z-index:-1;background:var(--bg,var(--paper));border:4px solid var(--line);border-bottom-width:8px;border-radius:var(--r,16px);filter:url(#wob)}}
 .let{{font:800 26px/1.1 G;text-transform:uppercase;letter-spacing:2.5px;color:#fff;-webkit-text-stroke:6px var(--line);paint-order:stroke fill}}
